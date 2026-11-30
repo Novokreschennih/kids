@@ -76,23 +76,23 @@ export const Level4Sentences: React.FC<Level4SentencesProps> = ({
 
   return (
     <div className="space-y-6" data-testid="level-4-stage">
-      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 pb-4">
-        <div className="text-sm text-slate-500 font-mono-num">
+      <div className="flex flex-wrap items-center justify-between gap-4 border-b-2 border-sky-200/80 pb-4">
+        <div className="text-sm text-slate-600 font-mono-num font-semibold">
           Предложение {idx + 1} из {SENTENCES.length} · Уровень 4: Понимание фразы
         </div>
         <button
           type="button"
           onClick={() => speakRussian(sentence.text, soundEnabled, 0.85)}
-          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-100 text-slate-800 font-semibold hover:bg-slate-200 transition-colors cursor-pointer"
+          className="btn-toy inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-amber-100 text-amber-950 border-2 border-b-4 border-amber-300 font-display font-extrabold hover:bg-amber-200 cursor-pointer"
         >
-          <Volume2 className="w-5 h-5 text-sky-600" />
+          <Volume2 className="w-5 h-5 text-amber-800" />
           Послушать всё предложение
         </button>
       </div>
 
-      <div className="hc-surface bg-white border border-slate-200 rounded-2xl p-6 sm:p-8 max-w-4xl mx-auto space-y-6">
+      <div className="hc-surface bg-white/95 border-2 border-amber-200 rounded-3xl p-6 sm:p-8 max-w-4xl mx-auto space-y-6 shadow-sm">
         <div className="text-center space-y-3">
-          <div className="text-xs text-slate-500">
+          <div className="text-xs font-semibold text-slate-600">
             Прочитай предложение (нажми на любое слово для подсказки) и выбери подходящую картинку
           </div>
           <div className="flex flex-wrap items-center justify-center gap-2.5 py-3">
@@ -103,7 +103,7 @@ export const Level4Sentences: React.FC<Level4SentencesProps> = ({
                 onClick={() => {
                   speakRussian(word, soundEnabled, 0.82);
                 }}
-                className="px-4 py-2 rounded-xl border border-slate-200 bg-slate-50 hover:bg-sky-50 hover:border-sky-300 text-2xl sm:text-3xl font-bold text-slate-900 transition-colors cursor-pointer"
+                className="btn-toy px-4 py-2.5 rounded-2xl border-2 border-b-4 border-sky-200 bg-sky-50 hover:bg-sky-100 hover:border-sky-400 font-display text-2xl sm:text-3xl font-black text-slate-900 cursor-pointer"
               >
                 {word}
               </button>
@@ -120,31 +120,31 @@ export const Level4Sentences: React.FC<Level4SentencesProps> = ({
                 key={scene.key}
                 type="button"
                 onClick={() => handleChoose(scene.key)}
-                className={`rounded-2xl border p-3 text-left transition-all cursor-pointer ${
+                className={`rounded-3xl border-2 border-b-4 p-3 text-left transition-all cursor-pointer ${
                   isSelected && isRight
-                    ? 'border-emerald-600 ring-2 ring-emerald-500/20 bg-emerald-50/40'
+                    ? 'border-emerald-500 ring-2 ring-emerald-400/30 bg-emerald-50/60 animate-card-pop'
                     : isSelected && !isRight
-                      ? 'border-amber-500 bg-amber-50/40'
-                      : 'border-slate-200 hover:border-sky-400 bg-white'
+                      ? 'border-amber-400 bg-amber-50/60 animate-gentle-wobble'
+                      : 'border-sky-200 hover:border-sky-400 bg-white hover:-translate-y-0.5'
                 }`}
               >
-                <StoryIllustration illustrationKey={scene.key} alt={scene.caption} className="w-full h-36 mb-2.5" />
-                <div className="text-sm font-medium text-slate-700">{scene.caption}</div>
+                <StoryIllustration illustrationKey={scene.key} alt={scene.caption} className="w-full h-36 mb-2.5 rounded-2xl" />
+                <div className="font-display text-sm font-bold text-slate-800">{scene.caption}</div>
               </button>
             );
           })}
         </div>
 
         {result === 'success' && (
-          <div className="rounded-xl bg-emerald-50 border border-emerald-300 p-4 flex flex-wrap items-center justify-between gap-4">
-            <div className="flex items-center gap-2 text-emerald-950 font-semibold">
+          <div className="animate-card-pop rounded-2xl bg-emerald-50 border-2 border-emerald-300 p-4 flex flex-wrap items-center justify-between gap-4">
+            <div className="flex items-center gap-2 text-emerald-950 font-bold">
               <CheckCircle2 className="w-5 h-5 text-emerald-700" />
               Точно! Картинка полностью подходит к предложению.
             </div>
             <button
               type="button"
               onClick={handleNext}
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-emerald-700 text-white font-semibold hover:bg-emerald-800 transition-colors cursor-pointer"
+              className="btn-toy inline-flex items-center gap-2 px-5 py-2.5 rounded-2xl bg-emerald-600 text-white font-display font-extrabold border-b-4 border-emerald-800 hover:bg-emerald-700 cursor-pointer"
             >
               {idx < SENTENCES.length - 1 ? 'Следующее предложение' : 'Завершить мини-урок'}
               <ArrowRight className="w-4 h-4" />
@@ -153,7 +153,7 @@ export const Level4Sentences: React.FC<Level4SentencesProps> = ({
         )}
 
         {result === 'retry' && (
-          <div className="rounded-xl bg-amber-50 border border-amber-300 p-4 text-sm text-amber-950 font-medium">
+          <div className="animate-gentle-wobble rounded-2xl bg-amber-50 border-2 border-amber-300 p-4 text-sm text-amber-950 font-medium">
             Нажми на слова выше, чтобы проверить каждое слово, и посмотри на картинки ещё раз.
           </div>
         )}

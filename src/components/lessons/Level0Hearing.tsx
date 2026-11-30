@@ -79,14 +79,14 @@ export const Level0Hearing: React.FC<Level0HearingProps> = ({
 
   return (
     <div className="space-y-8" data-testid="level-0-stage">
-      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 pb-4">
-        <div className="text-sm text-slate-500 font-mono-num">
+      <div className="flex flex-wrap items-center justify-between gap-4 border-b-2 border-sky-200/80 pb-4">
+        <div className="text-sm text-slate-600 font-mono-num font-semibold">
           Задание {taskIdx + 1} из {AUDITORY_TASKS.length} · Уровень 0: Фонематический слух
         </div>
         <button
           type="button"
           onClick={handleListen}
-          className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-sky-600 text-white font-semibold hover:bg-sky-700 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+          className="btn-toy inline-flex items-center gap-2 px-5 py-3 rounded-2xl bg-sky-500 text-white font-display font-extrabold border-b-4 border-sky-700 hover:bg-sky-600 cursor-pointer whitespace-nowrap shrink-0"
         >
           <Volume2 className="w-5 h-5" />
           Послушать задание
@@ -94,7 +94,7 @@ export const Level0Hearing: React.FC<Level0HearingProps> = ({
       </div>
 
       <div className="text-center max-w-2xl mx-auto space-y-4">
-        <h2 className="text-2xl sm:text-3xl font-bold text-slate-900" style={{ textWrap: 'balance' }}>
+        <h2 className="font-display text-2xl sm:text-3xl font-black text-slate-900" style={{ textWrap: 'balance' }}>
           {task.promptText}
         </h2>
         <p className="text-slate-600 text-base">
@@ -106,12 +106,12 @@ export const Level0Hearing: React.FC<Level0HearingProps> = ({
             <button
               type="button"
               onClick={handleClap}
-              className="inline-flex items-center gap-3 px-6 py-3.5 rounded-xl bg-amber-50 border border-amber-300 text-amber-900 font-semibold hover:bg-amber-100 transition-colors cursor-pointer"
+              className="btn-toy inline-flex items-center gap-3 px-6 py-3.5 rounded-2xl bg-amber-100 border-2 border-b-4 border-amber-400 text-amber-950 font-display font-extrabold hover:bg-amber-200 cursor-pointer"
             >
               <Hand className="w-5 h-5 text-amber-700" />
               Хлопнуть в ладоши ({claps})
             </button>
-            <span className="text-xs text-slate-500">Хлопни на каждую часть слова: «ЛИ» — «МОН»</span>
+            <span className="text-xs font-medium text-slate-600">Хлопни на каждую часть слова: «ЛИ» — «МОН»</span>
           </div>
         )}
       </div>
@@ -121,21 +121,21 @@ export const Level0Hearing: React.FC<Level0HearingProps> = ({
           const isSelected = selectedId === opt.id;
           const borderStyle =
             isSelected && opt.isCorrect
-              ? 'border-emerald-600 ring-2 ring-emerald-500/20 bg-emerald-50/40'
+              ? 'border-emerald-500 ring-2 ring-emerald-400/30 bg-emerald-50/70 animate-card-pop'
               : isSelected && !opt.isCorrect
-                ? 'border-amber-500 bg-amber-50/40'
-                : 'border-slate-200 hover:border-sky-400 bg-white';
+                ? 'border-amber-400 bg-amber-50/70 animate-gentle-wobble'
+                : 'border-sky-200 hover:border-sky-400 bg-white/95 hover:-translate-y-0.5';
 
           return (
             <div
               key={opt.id}
-              className={`hc-surface rounded-2xl border p-4 transition-all flex flex-col gap-3 ${borderStyle}`}
+              className={`hc-surface rounded-3xl border-2 border-b-4 p-4 transition-all flex flex-col gap-3 shadow-sm ${borderStyle}`}
             >
               <button
                 type="button"
                 onClick={() => handleChoose(opt.id, opt.isCorrect, opt.audioText)}
                 aria-label={`Выбрать ${opt.label}`}
-                className="w-full text-left cursor-pointer focus-visible:outline-2 focus-visible:outline-sky-600 rounded-xl"
+                className="w-full text-left cursor-pointer focus-visible:outline-2 focus-visible:outline-sky-600 rounded-2xl overflow-hidden"
               >
                 <StoryIllustration illustrationKey={opt.iconKey} alt={opt.label} className="w-full h-36" />
               </button>
@@ -144,7 +144,7 @@ export const Level0Hearing: React.FC<Level0HearingProps> = ({
                 <button
                   type="button"
                   onClick={() => handleChoose(opt.id, opt.isCorrect, opt.audioText)}
-                  className="text-lg font-bold text-slate-900 hover:text-sky-700 cursor-pointer text-left"
+                  className="font-display text-xl font-extrabold text-slate-900 hover:text-sky-700 cursor-pointer text-left"
                 >
                   {opt.label}
                 </button>
@@ -152,7 +152,7 @@ export const Level0Hearing: React.FC<Level0HearingProps> = ({
                   type="button"
                   onClick={() => speakRussian(opt.audioText, soundEnabled, 0.82)}
                   aria-label={`Послушать слово ${opt.label}`}
-                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-sky-50 text-sky-700 hover:bg-sky-100 text-xs font-semibold cursor-pointer shrink-0"
+                  className="btn-toy inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-sky-100 text-sky-900 border-b-2 border-sky-300 hover:bg-sky-200 text-xs font-bold cursor-pointer shrink-0"
                 >
                   <Volume2 className="w-4 h-4" />
                   Послушать
@@ -166,13 +166,13 @@ export const Level0Hearing: React.FC<Level0HearingProps> = ({
       {feedback && (
         <div
           role="status"
-          className={`max-w-2xl mx-auto rounded-xl border px-5 py-4 flex flex-wrap items-center justify-between gap-4 ${
+          className={`max-w-2xl mx-auto rounded-3xl border-2 px-5 py-4 flex flex-wrap items-center justify-between gap-4 ${
             feedback.kind === 'success'
-              ? 'bg-emerald-50 border-emerald-300 text-emerald-950'
-              : 'bg-amber-50 border-amber-300 text-amber-950'
+              ? 'animate-card-pop bg-emerald-50 border-emerald-300 text-emerald-950'
+              : 'animate-gentle-wobble bg-amber-50 border-amber-300 text-amber-950'
           }`}
         >
-          <div className="flex items-center gap-3 font-medium">
+          <div className="flex items-center gap-3 font-semibold">
             {feedback.kind === 'success' && <CheckCircle2 className="w-5 h-5 text-emerald-700 shrink-0" />}
             <span>{feedback.text}</span>
           </div>
@@ -180,7 +180,7 @@ export const Level0Hearing: React.FC<Level0HearingProps> = ({
             <button
               type="button"
               onClick={handleNext}
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-emerald-700 text-white font-semibold hover:bg-emerald-800 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+              className="btn-toy inline-flex items-center gap-2 px-5 py-2.5 rounded-2xl bg-emerald-600 text-white font-display font-extrabold border-b-4 border-emerald-800 hover:bg-emerald-700 cursor-pointer whitespace-nowrap shrink-0"
             >
               {isLast ? 'Завершить мини-урок' : 'Дальше'}
               <ArrowRight className="w-4 h-4" />

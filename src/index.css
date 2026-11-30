@@ -3,13 +3,14 @@
 @layer base {
   :root {
     --font-sans: 'Manrope', system-ui, -apple-system, sans-serif;
-    --font-serif: 'Lora', Georgia, serif;
+    --font-display: 'Nunito', 'Manrope', system-ui, sans-serif;
     --font-mono: 'IBM Plex Mono', monospace;
   }
 
   body {
     font-family: var(--font-sans);
-    background-color: #f8fafc;
+    background: linear-gradient(180deg, #eff8ff 0%, #fffdf5 52%, #f1fcf6 100%);
+    background-attachment: fixed;
     color: #0f172a;
     -webkit-font-smoothing: antialiased;
     margin: 0;
@@ -17,12 +18,122 @@
 }
 
 .font-display {
-  font-family: var(--font-serif);
+  font-family: var(--font-display);
 }
 
 .font-mono-num {
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
+}
+
+/* Tactile toy-block buttons & playful cards */
+.btn-toy {
+  transition: transform 150ms cubic-bezier(0.16, 1, 0.3, 1), background-color 150ms ease, border-color 150ms ease;
+}
+.btn-toy:hover:not(:disabled) {
+  transform: translateY(-2px);
+}
+.btn-toy:active:not(:disabled) {
+  transform: translateY(2px);
+}
+
+/* Compositor-only playful animations */
+@keyframes owlFloat {
+  0%, 100% {
+    transform: translateY(0px) rotate(0deg);
+  }
+  50% {
+    transform: translateY(-5px) rotate(1.5deg);
+  }
+}
+
+@keyframes owlCelebrate {
+  0% {
+    transform: translateY(0px) scale(1) rotate(0deg);
+  }
+  25% {
+    transform: translateY(-10px) scale(1.06) rotate(-5deg);
+  }
+  55% {
+    transform: translateY(-6px) scale(1.08) rotate(5deg);
+  }
+  80% {
+    transform: translateY(-3px) scale(1.03) rotate(-2deg);
+  }
+  100% {
+    transform: translateY(0px) scale(1) rotate(0deg);
+  }
+}
+
+@keyframes gentleWobble {
+  0%, 100% {
+    transform: translateX(0px);
+  }
+  25% {
+    transform: translateX(-5px);
+  }
+  50% {
+    transform: translateX(5px);
+  }
+  75% {
+    transform: translateX(-3px);
+  }
+}
+
+@keyframes cardPop {
+  0% {
+    opacity: 0;
+    transform: scale(0.94) translateY(6px);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translateY(0px);
+  }
+}
+
+@keyframes starTwinkle {
+  0%, 100% {
+    opacity: 0.75;
+    transform: scale(1) rotate(0deg);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.18) rotate(10deg);
+  }
+}
+
+.animate-owl-float {
+  animation: owlFloat 3.6s ease-in-out infinite;
+}
+
+.animate-owl-celebrate {
+  animation: owlCelebrate 0.65s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.animate-gentle-wobble {
+  animation: gentleWobble 0.38s ease-in-out;
+}
+
+.animate-card-pop {
+  animation: cardPop 220ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.animate-star-twinkle {
+  animation: starTwinkle 1.8s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-owl-float,
+  .animate-owl-celebrate,
+  .animate-gentle-wobble,
+  .animate-card-pop,
+  .animate-star-twinkle {
+    animation: none !important;
+  }
+  .btn-toy:hover:not(:disabled),
+  .btn-toy:active:not(:disabled) {
+    transform: none !important;
+  }
 }
 
 .dyslexia-mode {
@@ -32,14 +143,19 @@
 }
 
 .high-contrast-mode {
-  background-color: #ffffff !important;
+  background: #ffffff !important;
   color: #000000 !important;
 }
 
+.high-contrast-mode .playful-backdrop {
+  display: none !important;
+}
+
 .high-contrast-mode .hc-surface {
-  background-color: #fffbeb !important;
+  background: #fffbeb !important;
   border-color: #000000 !important;
   color: #000000 !important;
+  box-shadow: none !important;
 }
 
 .high-contrast-mode .hc-muted {
@@ -47,7 +163,8 @@
 }
 
 @media print {
-  .no-print {
+  .no-print,
+  .playful-backdrop {
     display: none !important;
   }
   body {

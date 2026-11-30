@@ -1,8 +1,25 @@
 import React from 'react';
-import { ArrowRight, Volume2, VolumeX, Eye, Type, BookOpen, CheckCircle2, Lock } from 'lucide-react';
+import {
+  ArrowRight,
+  Volume2,
+  VolumeX,
+  Eye,
+  Type,
+  BookOpen,
+  CheckCircle2,
+  Lock,
+  Music,
+  Pencil,
+  TrainFront,
+  Sparkles,
+  Image as ImageIcon,
+  Star,
+} from 'lucide-react';
 import { LEVELS, PHONEMES, SYLLABLES } from '../engine/curriculum';
 import { getCurrentCompanionStatus } from '../engine/gamification';
 import { getDueSrsItems, getLevelReadiness, LearnerState } from '../engine/mastery';
+import { playSoftChime, speakRussian } from '../utils/speech';
+import { UmkaAvatar } from './UmkaAvatar';
 
 interface JourneyMapViewProps {
   state: LearnerState;
@@ -10,6 +27,45 @@ interface JourneyMapViewProps {
   onToggleSetting: (key: 'dyslexiaMode' | 'highContrast' | 'soundEnabled') => void;
   onOpenAlbum: () => void;
 }
+
+const LEVEL_STATIONS = [
+  {
+    Icon: Music,
+    badgeBg: 'bg-sky-500 border-sky-700 text-white',
+    cardTone: 'bg-sky-50/75 border-sky-200',
+    barColor: 'bg-sky-500',
+  },
+  {
+    Icon: Pencil,
+    badgeBg: 'bg-rose-500 border-rose-700 text-white',
+    cardTone: 'bg-rose-50/70 border-rose-200',
+    barColor: 'bg-rose-500',
+  },
+  {
+    Icon: TrainFront,
+    badgeBg: 'bg-indigo-500 border-indigo-700 text-white',
+    cardTone: 'bg-indigo-50/70 border-indigo-200',
+    barColor: 'bg-indigo-500',
+  },
+  {
+    Icon: Sparkles,
+    badgeBg: 'bg-emerald-500 border-emerald-700 text-white',
+    cardTone: 'bg-emerald-50/70 border-emerald-200',
+    barColor: 'bg-emerald-500',
+  },
+  {
+    Icon: ImageIcon,
+    badgeBg: 'bg-amber-500 border-amber-700 text-white',
+    cardTone: 'bg-amber-50/75 border-amber-200',
+    barColor: 'bg-amber-500',
+  },
+  {
+    Icon: BookOpen,
+    badgeBg: 'bg-violet-500 border-violet-700 text-white',
+    cardTone: 'bg-violet-50/70 border-violet-200',
+    barColor: 'bg-violet-500',
+  },
+];
 
 export const JourneyMapView: React.FC<JourneyMapViewProps> = ({
   state,
@@ -22,22 +78,27 @@ export const JourneyMapView: React.FC<JourneyMapViewProps> = ({
   const masteredLettersCount = Object.values(state.items).filter((i) => i.level === 1 && i.score >= 0.75).length;
   const masteredSyllablesCount = Object.values(state.items).filter((i) => i.level === 2 && i.score >= 0.75).length;
 
+  const handleUmkaTap = () => {
+    playSoftChime('celebrate', state.settings.soundEnabled);
+    speakRussian(`Привет, ${state.childName}! Давай поиграем со звуками!`, state.settings.soundEnabled, 0.9);
+  };
+
   return (
     <div className="space-y-6" data-testid="journey-map-view">
-      {/* Compact Workspace Accessibility Toolbar (below header, per design rules) */}
-      <div className="flex flex-wrap items-center justify-between gap-3 pb-3.5 border-b border-slate-200">
-        <div className="text-sm text-slate-600">
-          Ученик: <strong className="text-slate-900">{state.childName}</strong> · Мини-урок 5–8 минут · Без таймеров и штрафов
+      {/* Compact Workspace Accessibility Toolbar */}
+      <div className="flex flex-wrap items-center justify-between gap-3 pb-3.5 border-b border-sky-200/80">
+        <div className="text-sm text-slate-700">
+          Ученик: <strong className="text-slate-950 font-bold">{state.childName}</strong> · Мини-урок 5–8 минут · Без таймеров и штрафов
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
             onClick={() => onToggleSetting('dyslexiaMode')}
             aria-pressed={state.settings.dyslexiaMode}
-            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+            className={`btn-toy inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold border border-b-2 cursor-pointer whitespace-nowrap shrink-0 ${
               state.settings.dyslexiaMode
-                ? 'bg-sky-600 text-white border-sky-700'
-                : 'bg-white text-slate-700 border-slate-200 hover:border-slate-400'
+                ? 'bg-sky-600 text-white border-sky-800'
+                : 'bg-white text-slate-700 border-slate-300 hover:border-sky-400'
             }`}
           >
             <Type className="w-3.5 h-3.5" />
@@ -48,10 +109,10 @@ export const JourneyMapView: React.FC<JourneyMapViewProps> = ({
             type="button"
             onClick={() => onToggleSetting('highContrast')}
             aria-pressed={state.settings.highContrast}
-            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+            className={`btn-toy inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold border border-b-2 cursor-pointer whitespace-nowrap shrink-0 ${
               state.settings.highContrast
                 ? 'bg-slate-900 text-white border-slate-950'
-                : 'bg-white text-slate-700 border-slate-200 hover:border-slate-400'
+                : 'bg-white text-slate-700 border-slate-300 hover:border-slate-500'
             }`}
           >
             <Eye className="w-3.5 h-3.5" />
@@ -62,10 +123,10 @@ export const JourneyMapView: React.FC<JourneyMapViewProps> = ({
             type="button"
             onClick={() => onToggleSetting('soundEnabled')}
             aria-pressed={state.settings.soundEnabled}
-            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+            className={`btn-toy inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold border border-b-2 cursor-pointer whitespace-nowrap shrink-0 ${
               state.settings.soundEnabled
-                ? 'bg-emerald-50 text-emerald-900 border-emerald-300'
-                : 'bg-white text-slate-600 border-slate-200'
+                ? 'bg-emerald-50 text-emerald-900 border-emerald-400'
+                : 'bg-white text-slate-600 border-slate-300'
             }`}
           >
             {state.settings.soundEnabled ? <Volume2 className="w-3.5 h-3.5" /> : <VolumeX className="w-3.5 h-3.5" />}
@@ -76,9 +137,9 @@ export const JourneyMapView: React.FC<JourneyMapViewProps> = ({
 
       {/* Gentle screen-time break banner when limit reached */}
       {companion.shouldSuggestBreak && (
-        <div className="rounded-2xl border border-amber-300 bg-amber-50 p-4 flex flex-wrap items-center justify-between gap-4">
+        <div className="rounded-3xl border-2 border-amber-300 bg-amber-50 p-4 flex flex-wrap items-center justify-between gap-4 animate-card-pop">
           <div className="space-y-0.5">
-            <div className="font-bold text-amber-950">Время отдохнуть и погулять!</div>
+            <div className="font-display font-extrabold text-amber-950">Время отдохнуть и погулять!</div>
             <div className="text-sm text-amber-900">
               Сегодня уже пройдено {state.minutesPracticedToday} мин (дневная норма {state.settings.dailyLimitMinutes} мин). Поиграйте в звуки без экрана!
             </div>
@@ -86,39 +147,34 @@ export const JourneyMapView: React.FC<JourneyMapViewProps> = ({
         </div>
       )}
 
-      {/* Hero Split: Companion & Active Micro-Lesson vs Mastery Ladder */}
+      {/* Hero Split: Companion & Active Micro-Lesson vs Adventure Island Path */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
         {/* Left Hero Card */}
-        <div className="lg:col-span-5 hc-surface bg-white border border-slate-200 rounded-2xl p-6 flex flex-col justify-between gap-5">
+        <div className="lg:col-span-5 hc-surface bg-gradient-to-b from-amber-50/90 via-white to-sky-50/60 border-2 border-amber-200 rounded-3xl p-6 flex flex-col justify-between gap-5 shadow-sm">
           <div className="space-y-4">
             <div className="flex items-center gap-4">
-              <img
-                src="/src/assets/images/companion_owl_umka_1796011483290.jpg"
-                alt="Совёнок Умка с книжкой"
-                referrerPolicy="no-referrer"
-                className="w-24 h-24 rounded-2xl object-cover border border-slate-200 shrink-0"
-              />
+              <UmkaAvatar size="lg" onClick={handleUmkaTap} title="Нажми на Умку, чтобы услышать приветствие!" />
               <div>
-                <div className="text-xs font-medium text-slate-500">
+                <div className="text-xs font-bold text-amber-800">
                   Глава {companion.activeChapter.chapterNumber} · Спутник чтения
                 </div>
-                <h1 className="font-display text-2xl font-bold text-slate-900 mt-1" style={{ textWrap: 'balance' }}>
+                <h1 className="font-display text-2xl font-black text-slate-900 mt-1" style={{ textWrap: 'balance' }}>
                   {companion.activeChapter.title}
                 </h1>
               </div>
             </div>
 
-            <p className="text-slate-600 text-sm sm:text-base leading-relaxed">
+            <p className="text-slate-700 text-sm sm:text-base leading-relaxed">
               {companion.activeChapter.storyLine}
             </p>
 
-            <div className="rounded-xl bg-slate-50 p-4 space-y-2.5 text-sm">
-              <div className="font-semibold text-slate-900">Звуковой принцип без ошибок</div>
-              <p className="text-slate-600 text-xs leading-relaxed">
+            <div className="rounded-2xl bg-sky-50/80 border border-sky-200 p-4 space-y-2 text-sm">
+              <div className="font-display font-extrabold text-sky-950">Звуковой принцип без ошибок</div>
+              <p className="text-slate-700 text-xs leading-relaxed">
                 Учимся читать чистыми звуками («м», «л», «р»), а не названиями букв («эм», «эль»). Это помогает сразу сливать слоги.
               </p>
               {companion.nextMilestoneWords !== null && (
-                <div className="text-xs text-slate-700 pt-1 border-t border-slate-200/80">
+                <div className="text-xs text-sky-900 pt-1.5 border-t border-sky-200/80">
                   До следующей главы с Умкой: ещё{' '}
                   <strong className="font-mono-num">
                     {Math.max(1, companion.nextMilestoneWords - state.unlockedWords.length)}
@@ -129,8 +185,8 @@ export const JourneyMapView: React.FC<JourneyMapViewProps> = ({
             </div>
 
             {dueSrs.length > 0 && (
-              <div className="rounded-xl bg-sky-50/60 border border-sky-200/70 px-4 py-3 text-xs sm:text-sm text-slate-700">
-                <span className="font-semibold text-slate-900">Повторная вспышка SRS:</span>{' '}
+              <div className="rounded-2xl bg-emerald-50/80 border border-emerald-200 px-4 py-3 text-xs sm:text-sm text-emerald-950">
+                <span className="font-bold">Повторная вспышка SRS:</span>{' '}
                 закрепим {dueSrs.slice(0, 3).map((d) => `«${d.label}»`).join(', ')} за пару минут.
               </div>
             )}
@@ -140,84 +196,114 @@ export const JourneyMapView: React.FC<JourneyMapViewProps> = ({
             <button
               type="button"
               onClick={() => onStartLevel(state.currentLevel)}
-              className="flex-1 inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-sky-600 text-white font-bold text-sm sm:text-base hover:bg-sky-700 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+              className="btn-toy flex-1 inline-flex items-center justify-center gap-2 px-5 py-3.5 rounded-2xl bg-sky-500 text-white font-display font-extrabold text-base border-b-4 border-sky-700 hover:bg-sky-600 cursor-pointer whitespace-nowrap shrink-0"
             >
               Начать мини-урок
-              <ArrowRight className="w-4 h-4" />
+              <ArrowRight className="w-5 h-5" />
             </button>
 
             <button
               type="button"
               onClick={onOpenAlbum}
-              className="inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl border border-slate-300 bg-white text-slate-800 font-semibold text-sm hover:bg-slate-50 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+              className="btn-toy inline-flex items-center justify-center gap-2 px-4 py-3.5 rounded-2xl border-2 border-b-4 border-amber-300 bg-amber-50 text-amber-950 font-display font-extrabold text-sm hover:bg-amber-100 cursor-pointer whitespace-nowrap shrink-0"
             >
-              <BookOpen className="w-4 h-4 text-sky-600" />
+              <BookOpen className="w-4 h-4 text-amber-700" />
               Альбом ({state.unlockedWords.length})
             </button>
           </div>
         </div>
 
-        {/* Right: 6 Mastery-Based Program Levels */}
-        <div className="lg:col-span-7 hc-surface bg-white border border-slate-200 rounded-2xl p-6 flex flex-col justify-between">
+        {/* Right: Colorful Adventure Trail Map */}
+        <div className="lg:col-span-7 hc-surface bg-white/95 border-2 border-sky-200 rounded-3xl p-6 flex flex-col justify-between shadow-sm">
           <div className="flex flex-wrap items-baseline justify-between gap-2 mb-4">
-            <h2 className="font-display text-xl font-bold text-slate-900">
+            <h2 className="font-display text-2xl font-black text-slate-900">
               Программа «С нуля» по уровням
             </h2>
-            <span className="text-xs text-slate-500">Переход только после освоения навыка</span>
+            <span className="text-xs font-semibold text-slate-500">Переход только после освоения навыка</span>
           </div>
 
-          <div className="divide-y divide-slate-200">
-            {LEVELS.map((lvl) => {
+          <div className="relative space-y-2.5">
+            {LEVELS.map((lvl, idx) => {
               const readiness = getLevelReadiness(state, lvl.id);
               const isCurrent = lvl.id === state.currentLevel;
               const prevReady = lvl.id === 0 || getLevelReadiness(state, lvl.id - 1).isReadyForNext;
+              const station = LEVEL_STATIONS[idx % LEVEL_STATIONS.length];
+              const StationIcon = station.Icon;
+              const starsEarned =
+                readiness.progressPct >= 80 ? 3 : readiness.progressPct >= 40 ? 2 : readiness.progressPct > 0 ? 1 : 0;
 
               return (
                 <div
                   key={lvl.id}
-                  className="py-2.5 first:pt-0 last:pb-0 flex flex-wrap sm:flex-nowrap items-center justify-between gap-4"
+                  className={`relative rounded-2xl border-2 px-3.5 py-2.5 flex flex-wrap sm:flex-nowrap items-center justify-between gap-3 transition-colors ${
+                    isCurrent
+                      ? `${station.cardTone} ring-2 ring-sky-400/40`
+                      : 'bg-white border-slate-200 hover:border-sky-300'
+                  }`}
                 >
-                  <div className="min-w-0 flex-1 space-y-0.5">
-                    <div className="flex flex-wrap items-center gap-2 text-sm">
-                      <span className="font-mono-num text-xs font-semibold text-slate-500">
-                        Уровень {lvl.id}
-                      </span>
-                      <span aria-hidden="true" className="text-slate-300">·</span>
-                      <span className="font-bold text-slate-900">{lvl.title}</span>
-                      <span aria-hidden="true" className="text-slate-300">·</span>
-                      <span className="text-xs text-slate-500">{lvl.ageRange}</span>
+                  <div className="flex items-center gap-3 min-w-0 flex-1">
+                    <div
+                      className={`w-11 h-11 rounded-2xl border-b-4 flex items-center justify-center shrink-0 ${station.badgeBg}`}
+                      aria-hidden="true"
+                    >
+                      <StationIcon className="w-5 h-5" />
                     </div>
-                    <p className="text-xs sm:text-sm text-slate-600">{lvl.goal}</p>
-                    <div className="flex items-center gap-3 pt-1">
-                      <div className="w-28 h-1.5 bg-slate-100 rounded-full overflow-hidden">
-                        <div
-                          className={`h-full rounded-full ${
-                            readiness.isReadyForNext ? 'bg-emerald-600' : 'bg-sky-600'
-                          }`}
-                          style={{ width: `${readiness.progressPct}%` }}
-                        />
-                      </div>
-                      <span className="font-mono-num text-xs text-slate-500">
-                        {readiness.progressPct}%
-                      </span>
-                      {readiness.isReadyForNext && (
-                        <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700">
-                          <CheckCircle2 className="w-3.5 h-3.5" />
-                          Освоено
+
+                    <div className="min-w-0 flex-1 space-y-0.5">
+                      <div className="flex flex-wrap items-center gap-2 text-sm">
+                        <span className="font-mono-num text-xs font-bold text-slate-500">
+                          Уровень {lvl.id}
                         </span>
-                      )}
+                        <span aria-hidden="true" className="text-slate-300">·</span>
+                        <span className="font-display font-extrabold text-slate-900">{lvl.title}</span>
+                        <span aria-hidden="true" className="text-slate-300">·</span>
+                        <span className="text-xs font-medium text-slate-500">{lvl.ageRange}</span>
+                      </div>
+                      <p className="text-xs sm:text-sm text-slate-600 leading-snug">{lvl.goal}</p>
+
+                      <div className="flex flex-wrap items-center gap-3 pt-1">
+                        <div className="w-28 h-2.5 bg-slate-100 rounded-full overflow-hidden border border-slate-200/70">
+                          <div
+                            className={`h-full rounded-full transition-all duration-300 ${
+                              readiness.isReadyForNext ? 'bg-emerald-500' : station.barColor
+                            }`}
+                            style={{ width: `${readiness.progressPct}%` }}
+                          />
+                        </div>
+                        <span className="font-mono-num text-xs font-bold text-slate-600">
+                          {readiness.progressPct}%
+                        </span>
+                        <span className="inline-flex items-center gap-0.5" aria-label={`Звёзд: ${starsEarned} из 3`}>
+                          {[1, 2, 3].map((starNum) => (
+                            <Star
+                              key={starNum}
+                              className={`w-3.5 h-3.5 ${
+                                starNum <= starsEarned
+                                  ? 'text-amber-500 fill-amber-400'
+                                  : 'text-slate-200 fill-slate-100'
+                              }`}
+                            />
+                          ))}
+                        </span>
+                        {readiness.isReadyForNext && (
+                          <span className="inline-flex items-center gap-1 text-xs font-bold text-emerald-700">
+                            <CheckCircle2 className="w-3.5 h-3.5" />
+                            Освоено
+                          </span>
+                        )}
+                      </div>
                     </div>
                   </div>
 
                   <button
                     type="button"
                     onClick={() => onStartLevel(lvl.id)}
-                    className={`px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0 inline-flex items-center gap-1.5 ${
+                    className={`btn-toy px-4 py-2 rounded-xl text-xs sm:text-sm font-display font-extrabold cursor-pointer whitespace-nowrap shrink-0 inline-flex items-center gap-1.5 ${
                       isCurrent
-                        ? 'bg-sky-600 text-white hover:bg-sky-700'
+                        ? 'bg-sky-500 text-white border-b-4 border-sky-700 hover:bg-sky-600'
                         : prevReady
-                          ? 'bg-slate-100 text-slate-800 hover:bg-slate-200'
-                          : 'bg-white border border-slate-200 text-slate-600 hover:border-slate-400'
+                          ? 'bg-emerald-50 text-emerald-900 border border-b-4 border-emerald-300 hover:bg-emerald-100'
+                          : 'bg-white border border-b-4 border-slate-300 text-slate-700 hover:border-sky-400'
                     }`}
                   >
                     {!prevReady && <Lock className="w-3.5 h-3.5 text-slate-400" />}
@@ -232,33 +318,33 @@ export const JourneyMapView: React.FC<JourneyMapViewProps> = ({
 
       {/* Full-width 4-column Progress & Pedagogical Metrics Strip */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="hc-surface bg-white border border-slate-200 rounded-2xl p-5">
-          <div className="text-xs text-slate-500">Освоено звуков</div>
-          <div className="font-mono-num text-2xl font-bold text-slate-900 mt-1">
+        <div className="hc-surface bg-white/95 border-2 border-sky-200 rounded-3xl p-5">
+          <div className="text-xs font-bold text-sky-700">Освоено звуков</div>
+          <div className="font-mono-num text-2xl font-extrabold text-slate-900 mt-1">
             {masteredLettersCount} / {PHONEMES.length}
           </div>
           <div className="text-xs text-slate-500 mt-1">Без названий букв</div>
         </div>
 
-        <div className="hc-surface bg-white border border-slate-200 rounded-2xl p-5">
-          <div className="text-xs text-slate-500">Уверенно читает слогов</div>
-          <div className="font-mono-num text-2xl font-bold text-slate-900 mt-1">
+        <div className="hc-surface bg-white/95 border-2 border-indigo-200 rounded-3xl p-5">
+          <div className="text-xs font-bold text-indigo-700">Уверенно читает слогов</div>
+          <div className="font-mono-num text-2xl font-extrabold text-slate-900 mt-1">
             {masteredSyllablesCount} / {SYLLABLES.length}
           </div>
           <div className="text-xs text-slate-500 mt-1">Слогослияние</div>
         </div>
 
-        <div className="hc-surface bg-white border border-slate-200 rounded-2xl p-5">
-          <div className="text-xs text-slate-500">Прочитано слов сам</div>
-          <div className="font-mono-num text-2xl font-bold text-slate-900 mt-1">
+        <div className="hc-surface bg-white/95 border-2 border-amber-200 rounded-3xl p-5">
+          <div className="text-xs font-bold text-amber-700">Прочитано слов сам</div>
+          <div className="font-mono-num text-2xl font-extrabold text-slate-900 mt-1">
             {state.unlockedWords.length}
           </div>
           <div className="text-xs text-slate-500 mt-1">В альбоме открытий</div>
         </div>
 
-        <div className="hc-surface bg-white border border-slate-200 rounded-2xl p-5">
-          <div className="text-xs text-slate-500">Сегодня на занятии</div>
-          <div className="font-mono-num text-2xl font-bold text-slate-900 mt-1">
+        <div className="hc-surface bg-white/95 border-2 border-emerald-200 rounded-3xl p-5">
+          <div className="text-xs font-bold text-emerald-700">Сегодня на занятии</div>
+          <div className="font-mono-num text-2xl font-extrabold text-slate-900 mt-1">
             {state.minutesPracticedToday} / {state.settings.dailyLimitMinutes} мин
           </div>
           <div className="text-xs text-slate-500 mt-1">Мягкий темп</div>

@@ -4,6 +4,7 @@ import { LEVELS } from '../engine/curriculum';
 import { ErrorPatternId, LearnerState } from '../engine/mastery';
 import { playSoftChime } from '../utils/speech';
 import { ConfettiBurst } from './ConfettiBurst';
+import { UmkaAvatar } from './UmkaAvatar';
 import { Level0Hearing } from './lessons/Level0Hearing';
 import { Level1Letters } from './lessons/Level1Letters';
 import { Level2Syllables } from './lessons/Level2Syllables';
@@ -15,6 +16,7 @@ interface LessonRunnerViewProps {
   state: LearnerState;
   activeLevel: number;
   voiceResetToken: number;
+  celebrationTick?: number;
   onSelectLevel: (levelId: number) => void;
   onAttempt: (params: {
     itemId: string;
@@ -35,6 +37,7 @@ export const LessonRunnerView: React.FC<LessonRunnerViewProps> = ({
   state,
   activeLevel,
   voiceResetToken,
+  celebrationTick = 0,
   onSelectLevel,
   onAttempt,
   onStoryComplete,
@@ -81,17 +84,20 @@ export const LessonRunnerView: React.FC<LessonRunnerViewProps> = ({
           onComplete={() => setShowConfetti(false)}
         />
         <div
-          className="max-w-xl mx-auto hc-surface bg-white border border-slate-200 rounded-2xl p-8 text-center space-y-6"
+          className="animate-card-pop max-w-xl mx-auto hc-surface bg-gradient-to-b from-amber-50/70 via-white to-emerald-50/50 border-2 border-emerald-300 rounded-3xl p-8 text-center space-y-6 shadow-sm"
           data-testid="lesson-complete-card"
         >
-          <div className="w-16 h-16 rounded-2xl bg-emerald-50 border border-emerald-200 flex items-center justify-center mx-auto text-emerald-700">
-            <CheckCircle2 className="w-9 h-9" />
+          <div className="flex items-center justify-center gap-4">
+            <UmkaAvatar size="lg" celebrateTick={celebrationTick + 1} />
+            <div className="w-16 h-16 rounded-2xl bg-emerald-100 border-2 border-emerald-300 flex items-center justify-center text-emerald-700">
+              <CheckCircle2 className="w-9 h-9" />
+            </div>
           </div>
           <div className="space-y-2">
-            <h2 className="font-display text-3xl font-bold text-slate-900">Уровень успешно завершён!</h2>
-            <p className="text-slate-600">
+            <h2 className="font-display text-3xl font-black text-slate-900">Уровень успешно завершён!</h2>
+            <p className="text-slate-700">
               Отличная короткая тренировка без усталости. Прочитано слов самостоятельно:{' '}
-              <strong className="font-mono-num text-slate-900">{state.unlockedWords.length}</strong>.
+              <strong className="font-mono-num text-slate-950">{state.unlockedWords.length}</strong>.
             </p>
           </div>
           <div className="flex flex-wrap items-center justify-center gap-3">
@@ -104,7 +110,7 @@ export const LessonRunnerView: React.FC<LessonRunnerViewProps> = ({
                 setShowConfetti(false);
                 onExitToMap();
               }}
-              className="px-6 py-3 rounded-xl bg-sky-600 text-white font-bold hover:bg-sky-700 transition-colors cursor-pointer"
+              className="btn-toy px-6 py-3 rounded-2xl bg-sky-500 text-white font-display font-extrabold border-b-4 border-sky-700 hover:bg-sky-600 cursor-pointer"
             >
               На карту пути
             </button>
@@ -115,7 +121,7 @@ export const LessonRunnerView: React.FC<LessonRunnerViewProps> = ({
                 setSessionAttempts(0);
                 setSessionCorrectAttempts(0);
               }}
-              className="px-5 py-3 rounded-xl border border-slate-300 bg-white text-slate-800 font-semibold hover:bg-slate-50 transition-colors cursor-pointer"
+              className="btn-toy px-5 py-3 rounded-2xl border-2 border-b-4 border-slate-300 bg-white text-slate-800 font-display font-bold hover:bg-slate-50 cursor-pointer"
             >
               Позаниматься ещё
             </button>
@@ -133,22 +139,25 @@ export const LessonRunnerView: React.FC<LessonRunnerViewProps> = ({
         onComplete={() => setShowConfetti(false)}
       />
 
-      {/* Level switcher & back button */}
+      {/* Level switcher, Umka cheerleader & back button */}
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <button
-          type="button"
-          onClick={() => {
-            setShowConfetti(false);
-            onExitToMap();
-          }}
-          className="inline-flex items-center gap-2 text-sm font-semibold text-slate-600 hover:text-slate-900 cursor-pointer"
-        >
-          <ArrowLeft className="w-4 h-4" />
-          К карте уровней
-        </button>
+        <div className="flex items-center gap-3">
+          <UmkaAvatar size="sm" celebrateTick={celebrationTick} />
+          <button
+            type="button"
+            onClick={() => {
+              setShowConfetti(false);
+              onExitToMap();
+            }}
+            className="btn-toy inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white border border-b-2 border-slate-300 text-sm font-bold text-slate-700 hover:text-sky-700 hover:border-sky-400 cursor-pointer"
+          >
+            <ArrowLeft className="w-4 h-4" />
+            К карте уровней
+          </button>
+        </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <div className="flex flex-wrap items-center gap-1 p-1 bg-slate-100 rounded-lg">
+          <div className="flex flex-wrap items-center gap-1 p-1.5 bg-white/90 border border-sky-200 rounded-2xl">
             {LEVELS.map((lvl) => (
               <button
                 key={lvl.id}
@@ -159,10 +168,10 @@ export const LessonRunnerView: React.FC<LessonRunnerViewProps> = ({
                   setShowConfetti(false);
                   onSelectLevel(lvl.id);
                 }}
-                className={`px-3 py-1.5 rounded-md text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
                   activeLevel === lvl.id
-                    ? 'bg-white text-slate-900 shadow-sm'
-                    : 'text-slate-600 hover:text-slate-900'
+                    ? 'bg-sky-500 text-white shadow-sm'
+                    : 'text-slate-600 hover:text-sky-700 hover:bg-sky-50'
                 }`}
               >
                 {lvl.id}. {lvl.title}
@@ -180,7 +189,7 @@ export const LessonRunnerView: React.FC<LessonRunnerViewProps> = ({
                 onExitToMap();
               }
             }}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-emerald-300 bg-emerald-50 text-emerald-900 text-xs font-semibold hover:bg-emerald-100 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+            className="btn-toy inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-b-4 border-emerald-400 bg-emerald-50 text-emerald-900 text-xs font-extrabold hover:bg-emerald-100 cursor-pointer whitespace-nowrap shrink-0"
           >
             <Sparkles className="w-3.5 h-3.5 text-emerald-700" />
             {sessionAttempts > 0 ? 'Завершить урок' : 'Выйти из урока'}

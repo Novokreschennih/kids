@@ -47,6 +47,7 @@ export default function App() {
   const [albumBanner, setAlbumBanner] = useState(false);
   const [spokenPhrase, setSpokenPhrase] = useState<string | null>(null);
   const [audioInitState, setAudioInitState] = useState(() => getAudioInitState());
+  const [celebrationTick, setCelebrationTick] = useState(0);
   const prevWordsCountRef = useRef(state.unlockedWords.length);
 
   useEffect(() => {
@@ -99,6 +100,7 @@ export default function App() {
     if (prevCount < WORDS.length && nextCount >= WORDS.length) {
       setAlbumConfetti(true);
       setAlbumBanner(true);
+      setCelebrationTick((t) => t + 1);
       if (isAudioInitialized()) {
         playSoftChime('celebrate', state.settings.soundEnabled);
       }
@@ -142,6 +144,7 @@ export default function App() {
       const isNewWordCollected =
         Boolean(params.unlockedWord) && !state.unlockedWords.includes(params.unlockedWord!);
       triggerCelebration();
+      setCelebrationTick((t) => t + 1);
       playSoftChime(isNewWordCollected ? 'celebrate' : 'success', state.settings.soundEnabled);
     }
     setState((prev) => recordPracticeAttempt(prev, params));
@@ -181,7 +184,7 @@ export default function App() {
   };
 
   const rootClasses = [
-    'min-h-screen flex flex-col bg-slate-50 text-slate-900',
+    'min-h-screen flex flex-col text-slate-900 relative overflow-x-clip',
     state.settings.dyslexiaMode ? 'dyslexia-mode' : '',
     state.settings.highContrast ? 'high-contrast-mode' : '',
   ]
@@ -190,15 +193,25 @@ export default function App() {
 
   return (
     <div className={rootClasses} data-tab={activeTab} data-audio-state={audioInitState}>
+      {/* Soft Sunny Sky & Meadow Decorative Backdrop */}
+      <div
+        aria-hidden="true"
+        className="playful-backdrop fixed inset-0 -z-10 pointer-events-none overflow-hidden"
+      >
+        <div className="absolute -top-24 -left-20 w-80 h-80 rounded-full bg-amber-200/35 blur-3xl" />
+        <div className="absolute top-12 right-6 w-72 h-72 rounded-full bg-sky-200/40 blur-3xl" />
+        <div className="absolute -bottom-24 left-1/3 w-96 h-72 rounded-full bg-emerald-200/35 blur-3xl" />
+      </div>
+
       <ConfettiBurst listenGlobal active={albumConfetti} onComplete={() => setAlbumConfetti(false)} />
       {/* Strict 3-Zone Top Bar Contract */}
-      <header className="no-print bg-white border-b border-slate-200 sticky top-0 z-30">
+      <header className="no-print bg-white/90 backdrop-blur-md border-b-2 border-sky-100 sticky top-0 z-30">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3 sm:gap-8">
           {/* Zone 1: Single wordmark */}
           <button
             type="button"
             onClick={() => setActiveTab('map')}
-            className="font-display text-lg sm:text-xl font-bold tracking-tight text-slate-900 whitespace-nowrap shrink-0 cursor-pointer"
+            className="font-display text-xl sm:text-2xl font-black tracking-tight text-sky-800 hover:text-sky-600 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
           >
             Слогомир
           </button>
@@ -208,10 +221,10 @@ export default function App() {
             <button
               type="button"
               onClick={() => setActiveTab('map')}
-              className={`text-xs sm:text-sm font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer py-1 border-b-2 ${
+              className={`text-xs sm:text-sm font-bold transition-colors whitespace-nowrap shrink-0 cursor-pointer py-1 border-b-2 ${
                 activeTab === 'map'
-                  ? 'text-slate-900 border-sky-600'
-                  : 'text-slate-600 border-transparent hover:text-slate-900'
+                  ? 'text-sky-800 border-sky-500'
+                  : 'text-slate-600 border-transparent hover:text-sky-700'
               }`}
             >
               Карта
@@ -220,10 +233,10 @@ export default function App() {
             <button
               type="button"
               onClick={() => setActiveTab('lesson')}
-              className={`text-xs sm:text-sm font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer py-1 border-b-2 ${
+              className={`text-xs sm:text-sm font-bold transition-colors whitespace-nowrap shrink-0 cursor-pointer py-1 border-b-2 ${
                 activeTab === 'lesson'
-                  ? 'text-slate-900 border-sky-600'
-                  : 'text-slate-600 border-transparent hover:text-slate-900'
+                  ? 'text-sky-800 border-sky-500'
+                  : 'text-slate-600 border-transparent hover:text-sky-700'
               }`}
             >
               Урок
@@ -232,10 +245,10 @@ export default function App() {
             <button
               type="button"
               onClick={() => setActiveTab('album')}
-              className={`text-xs sm:text-sm font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer py-1 border-b-2 ${
+              className={`text-xs sm:text-sm font-bold transition-colors whitespace-nowrap shrink-0 cursor-pointer py-1 border-b-2 ${
                 activeTab === 'album'
-                  ? 'text-slate-900 border-sky-600'
-                  : 'text-slate-600 border-transparent hover:text-slate-900'
+                  ? 'text-sky-800 border-sky-500'
+                  : 'text-slate-600 border-transparent hover:text-sky-700'
               }`}
             >
               Альбом
@@ -244,10 +257,10 @@ export default function App() {
             <button
               type="button"
               onClick={handleOpenParent}
-              className={`text-xs sm:text-sm font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer py-1 border-b-2 ${
+              className={`text-xs sm:text-sm font-bold transition-colors whitespace-nowrap shrink-0 cursor-pointer py-1 border-b-2 ${
                 activeTab === 'parent'
-                  ? 'text-slate-900 border-sky-600'
-                  : 'text-slate-600 border-transparent hover:text-slate-900'
+                  ? 'text-sky-800 border-sky-500'
+                  : 'text-slate-600 border-transparent hover:text-sky-700'
               }`}
             >
               Родителям
@@ -259,7 +272,7 @@ export default function App() {
             <button
               type="button"
               onClick={() => handleStartLevel(activeLevel)}
-              className="px-4 py-2 rounded-xl bg-sky-600 text-white text-xs font-bold hover:bg-sky-700 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              className="btn-toy px-4 py-2 rounded-xl bg-sky-500 text-white text-xs font-extrabold border-b-4 border-sky-700 hover:bg-sky-600 whitespace-nowrap shrink-0 cursor-pointer"
             >
               Начать урок
             </button>
@@ -317,6 +330,7 @@ export default function App() {
             state={state}
             activeLevel={activeLevel}
             voiceResetToken={voiceResetToken}
+            celebrationTick={celebrationTick}
             onSelectLevel={(lvl) => {
               setActiveLevel(lvl);
               setState((prev) => ({ ...prev, currentLevel: lvl }));

@@ -1,8 +1,9 @@
 import React, { useEffect, useState } from 'react';
-import { Sparkles } from 'lucide-react';
+import { Glasses, GraduationCap, Sparkles, Star } from 'lucide-react';
 
 interface UmkaAvatarProps {
   size?: 'sm' | 'md' | 'lg';
+  stage?: number;
   celebrateTick?: number;
   onClick?: () => void;
   title?: string;
@@ -10,6 +11,7 @@ interface UmkaAvatarProps {
 
 export const UmkaAvatar: React.FC<UmkaAvatarProps> = ({
   size = 'lg',
+  stage = 0,
   celebrateTick = 0,
   onClick,
   title,
@@ -30,6 +32,9 @@ export const UmkaAvatar: React.FC<UmkaAvatarProps> = ({
       : size === 'md'
         ? 'w-16 h-16 rounded-2xl'
         : 'w-24 h-24 rounded-3xl';
+  const normalizedStage = Number.isFinite(stage)
+    ? Math.max(0, Math.min(4, Math.floor(stage)))
+    : 0;
 
   const handlePress = () => {
     setIsCelebrating(true);
@@ -39,27 +44,59 @@ export const UmkaAvatar: React.FC<UmkaAvatarProps> = ({
 
   const inner = (
     <div
-      className={`relative ${sizeClass} border-2 border-amber-300 bg-gradient-to-b from-amber-100 to-sky-100 overflow-hidden shrink-0 ${
+      data-stage={normalizedStage}
+      className={`umka-avatar relative overflow-visible ${sizeClass} shrink-0 ${
         isCelebrating ? 'animate-owl-celebrate' : 'animate-owl-float'
       }`}
     >
-      {!imgFailed ? (
-        <img
-          src="/src/assets/images/companion_owl_umka_1796011483290.jpg"
-          alt="Совёнок Умка с книжкой"
-          referrerPolicy="no-referrer"
-          onError={() => setImgFailed(true)}
-          className="w-full h-full object-cover"
-        />
-      ) : (
-        <div className="w-full h-full flex items-center justify-center font-display font-black text-amber-800 text-lg">
-          Умка
-        </div>
-      )}
+      <div className="umka-avatar__frame border-2 border-amber-300 bg-gradient-to-b from-amber-100 to-sky-100">
+        {!imgFailed ? (
+          <img
+            src="/src/assets/images/companion_owl_umka_1796011483290.jpg"
+            alt="Совёнок Умка с книжкой"
+            referrerPolicy="no-referrer"
+            onError={() => setImgFailed(true)}
+            className="w-full h-full object-cover"
+          />
+        ) : (
+          <div className="w-full h-full flex items-center justify-center font-display font-black text-amber-800 text-lg">
+            Умка
+          </div>
+        )}
+      </div>
+
+      <span className="absolute inset-0 z-10 overflow-visible pointer-events-none" aria-hidden="true">
+        {normalizedStage >= 1 && (
+          <span className="umka-accessory umka-scarf umka-accessory-pop">
+            <span className="umka-scarf__band" />
+            <span className="umka-scarf__tail" />
+          </span>
+        )}
+        {normalizedStage >= 2 && (
+          <Glasses
+            className="umka-accessory umka-glasses umka-accessory-pop"
+            strokeWidth={2.3}
+          />
+        )}
+        {normalizedStage >= 3 && (
+          <GraduationCap
+            className="umka-accessory umka-scholar-cap umka-accessory-pop"
+            strokeWidth={2.1}
+          />
+        )}
+        {normalizedStage >= 4 && (
+          <Star
+            className="umka-accessory umka-celebration-star"
+            fill="currentColor"
+            strokeWidth={1.8}
+          />
+        )}
+      </span>
+
       {isCelebrating && (
         <span
           aria-hidden="true"
-          className="absolute top-1 right-1 text-amber-500 animate-star-twinkle drop-shadow-sm"
+          className="absolute -top-2 -right-2 z-20 text-amber-500 animate-star-twinkle drop-shadow-sm"
         >
           <Sparkles className="w-4 h-4 fill-amber-300" />
         </span>

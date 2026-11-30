@@ -1,3 +1,7 @@
+import { PHONEMES, SYLLABLES } from '../engine/curriculum';
+
+export type RussianSpeechKind = 'default' | 'phoneme' | 'syllable' | 'word' | 'sentence';
+
 let audioCtx: AudioContext | null = null;
 let audioInitialized = false;
 let activeUtterance: SpeechSynthesisUtterance | null = null;
@@ -393,32 +397,88 @@ function speakViaBrowserTts(text: string, rate: number, playbackSeq: number): vo
 const inFlightTts = new Map<string, Promise<ArrayBuffer | null>>();
 let ttsCooldownUntil = 0;
 
-async function fetchTtsWavBuffer(trimmed: string, slow: boolean): Promise<ArrayBuffer | null> {
-  const cacheKey = `${slow ? 'slow' : 'norm'}:${trimmed.toLowerCase()}`;
+/** Returns a bundled clip for the fixed phonics curriculum, bypassing AI TTS entirely. */
+export function getLocalSpeechClipPath(text: string, kind: RussianSpeechKind): string | null {
+  const normalized = text.trim().toLowerCase();
+
+  if (kind === 'phoneme') {
+    const phoneme = PHONEMES.find(
+      (unit) =>
+        unit.soundCue.toLowerCase() === normalized || unit.letter.toLowerCase() === normalized
+    );
+    return phoneme ? `/audio/speech/${phoneme.id}.wav` : null;
+  }
+
+  if (kind === 'syllable') {
+    const syllable = SYLLABLES.find(
+      (unit) =>
+        unit.syllable.toLowerCase() === normalized || unit.mergeCue.toLowerCase() === normalized
+    );
+    if (syllable) {
+      const isMergeCue = syllable.mergeCue.toLowerCase() === normalized;
+      return `/audio/speech/${syllable.id}${isMergeCue ? '_merge' : ''}.wav`;
+    }
+
+    const extraWordSyllables: Record<string, string> = {
+      ло: 'syl_lo',
+      до: 'syl_do',
+      мон: 'syl_mon',
+    };
+    if (extraWordSyllables[normalized]) {
+      return `/audio/speech/${extraWordSyllables[normalized]}.wav`;
+    }
+
+    // One-letter tiles such as ДОМ → «М» and КОТ → «Т» reuse their phoneme clip.
+    const phoneme = PHONEMES.find((unit) => unit.letter.toLowerCase() === normalized);
+    return phoneme ? `/audio/speech/${phoneme.id}.wav` : null;
+  }
+
+  return null;
+}
+
+function getSpeechCacheKey(trimmed: string, rate: number, kind: RussianSpeechKind): string {
+  const localPath = getLocalSpeechClipPath(trimmed, kind);
+  if (localPath) return `local:${localPath}`;
+  return `remote:${kind}:${rate.toFixed(2)}:${trimmed.toLowerCase()}`;
+}
+
+async function fetchSpeechWavBuffer(
+  trimmed: string,
+  rate: number,
+  kind: RussianSpeechKind
+): Promise<ArrayBuffer | null> {
+  const localPath = getLocalSpeechClipPath(trimmed, kind);
+  const cacheKey = getSpeechCacheKey(trimmed, rate, kind);
   const cached = clientAudioCache.get(cacheKey);
   if (cached) return cached;
 
-  if (Date.now() < ttsCooldownUntil) return null;
+  // A remote API cooldown must never disable bundled curriculum audio.
+  if (!localPath && Date.now() < ttsCooldownUntil) return null;
 
   const existing = inFlightTts.get(cacheKey);
   if (existing) return existing;
 
   if (typeof fetch !== 'function') return null;
 
-  const promise = fetch('/api/tts', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ text: trimmed, slow }),
-  })
-    .then(async (res) => {
-      if (res.status === 429 || res.status === 503) {
-        ttsCooldownUntil = Date.now() + 30_000;
-        return null;
-      }
-      if (!res.ok) return null;
-      const data = (await res.json()) as { audioBase64?: string };
-      if (!data.audioBase64) return null;
-      const wavBuffer = base64ToArrayBuffer(data.audioBase64);
+  const request = localPath
+    ? fetch(localPath).then(async (res) => (res.ok ? res.arrayBuffer() : null))
+    : fetch('/api/tts', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ text: trimmed, speed: rate, kind }),
+      }).then(async (res) => {
+        if (res.status === 429 || res.status === 503) {
+          ttsCooldownUntil = Date.now() + 30_000;
+          return null;
+        }
+        if (!res.ok) return null;
+        const data = (await res.json()) as { audioBase64?: string };
+        return data.audioBase64 ? base64ToArrayBuffer(data.audioBase64) : null;
+      });
+
+  const promise = request
+    .then((wavBuffer) => {
+      if (!wavBuffer) return null;
       if (clientAudioCache.size >= 150) {
         const firstKey = clientAudioCache.keys().next().value;
         if (firstKey) clientAudioCache.delete(firstKey);
@@ -435,20 +495,31 @@ async function fetchTtsWavBuffer(trimmed: string, slow: boolean): Promise<ArrayB
   return promise;
 }
 
-export function prefetchRussianSpeech(texts: string[], enabled: boolean, slow = true): void {
+export function prefetchRussianSpeech(
+  texts: string[],
+  enabled: boolean,
+  slow = true,
+  kind: RussianSpeechKind = 'default'
+): void {
   if (!enabled || typeof window === 'undefined' || typeof fetch !== 'function') return;
   const unique = Array.from(new Set(texts.map((t) => t.trim()).filter(Boolean)));
+  const rate = slow ? 0.72 : 0.85;
   void (async () => {
     for (const trimmed of unique) {
-      const cacheKey = `${slow ? 'slow' : 'norm'}:${trimmed.toLowerCase()}`;
+      const cacheKey = getSpeechCacheKey(trimmed, rate, kind);
       if (!clientAudioCache.has(cacheKey) && !inFlightTts.has(cacheKey)) {
-        await fetchTtsWavBuffer(trimmed, slow);
+        await fetchSpeechWavBuffer(trimmed, rate, kind);
       }
     }
   })();
 }
 
-export function speakRussian(text: string, enabled: boolean, rate = 0.85): void {
+export function speakRussian(
+  text: string,
+  enabled: boolean,
+  rate = 0.85,
+  kind: RussianSpeechKind = 'default'
+): void {
   if (!enabled || typeof window === 'undefined') return;
 
   const trimmed = text.trim();
@@ -463,8 +534,8 @@ export function speakRussian(text: string, enabled: boolean, rate = 0.85): void 
   const playbackSeq = ++currentPlaybackSeq;
   notifyListeners(trimmed);
 
-  const slow = rate < 0.8;
-  const cacheKey = `${slow ? 'slow' : 'norm'}:${trimmed.toLowerCase()}`;
+  const normalizedRate = Math.max(0.5, Math.min(1.2, rate));
+  const cacheKey = getSpeechCacheKey(trimmed, normalizedRate, kind);
   const cached = clientAudioCache.get(cacheKey);
   if (cached) {
     void playWavBuffer(cached, playbackSeq).then((played) => {
@@ -475,9 +546,9 @@ export function speakRussian(text: string, enabled: boolean, rate = 0.85): void 
     return;
   }
 
-  // Prefer server-side natural Russian TTS (/api/tts) when available; fall back cleanly to browser TTS
+  // Bundled phonics clips bypass AI; other text uses Polza via /api/tts with browser fallback.
   if (typeof fetch === 'function') {
-    void fetchTtsWavBuffer(trimmed, slow).then(async (wavBuffer) => {
+    void fetchSpeechWavBuffer(trimmed, normalizedRate, kind).then(async (wavBuffer) => {
       if (!wavBuffer) {
         if (playbackSeq === currentPlaybackSeq) {
           speakViaBrowserTts(trimmed, rate, playbackSeq);

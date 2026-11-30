@@ -50,9 +50,13 @@ export interface DailyExercisePoint {
   needsPractice: number;
 }
 
+export const LEVEL_COMPLETION_XP = 50;
+
 export interface LearnerState {
   childName: string;
   currentLevel: number;
+  experience: number;
+  completedLevelIds: number[];
   items: Record<string, ItemMastery>;
   unlockedWords: string[];
   completedStoryIds: string[];
@@ -187,6 +191,8 @@ export function createInitialLearnerState(now = Date.now()): LearnerState {
   return {
     childName: 'Миша',
     currentLevel: 0,
+    experience: 0,
+    completedLevelIds: [],
     items: buildAllDefaultItems(),
     unlockedWords: [],
     completedStoryIds: [],
@@ -226,11 +232,30 @@ export function normalizeLearnerStateForToday(state: LearnerState, now = Date.no
       ? state.dailyActivity
       : buildFallbackDailyActivityFromItems(mergedItems);
 
-  const isSameDay = state.lastPracticeDate === todayKey;
-  return {
+  const normalizedBase = {
     ...state,
     items: mergedItems,
     dailyActivity,
+  };
+  const storedCompletedLevels = Array.isArray(state.completedLevelIds)
+    ? Array.from(
+        new Set(
+          state.completedLevelIds.filter(
+            (levelId) => Number.isInteger(levelId) && LEVELS.some((level) => level.id === levelId)
+          )
+        )
+      )
+    : LEVELS.filter((level) => isCurriculumLevelComplete(normalizedBase, level.id)).map(
+        (level) => level.id
+      );
+  const earnedExperience = storedCompletedLevels.length * LEVEL_COMPLETION_XP;
+  const storedExperience = Number.isFinite(state.experience) ? Math.max(0, state.experience) : 0;
+
+  const isSameDay = state.lastPracticeDate === todayKey;
+  return {
+    ...normalizedBase,
+    experience: Math.max(storedExperience, earnedExperience),
+    completedLevelIds: storedCompletedLevels,
     lastPracticeDate: todayKey,
     minutesPracticedToday: isSameDay ? state.minutesPracticedToday : 0,
   };
@@ -288,6 +313,8 @@ export function createSeededLearnerState(now = Date.now()): LearnerState {
 
   state.dailyActivity = buildFallbackDailyActivityFromItems(state.items);
   state.currentLevel = 2;
+  state.experience = 2 * LEVEL_COMPLETION_XP;
+  state.completedLevelIds = [0, 1];
   state.unlockedWords = ['МАМА', 'МЫЛО'];
   state.errors.r_articulation = 3;
   state.errors.syllable_pause = 2;
@@ -392,6 +419,55 @@ export function recordPracticeAttempt(
     dailyActivity: nextDailyActivity,
     unlockedWords,
     firstWordReadAt,
+  };
+}
+
+function getCurriculumItemIds(levelId: number): string[] {
+  switch (levelId) {
+    case 0:
+      return AUDITORY_TASKS.map((item) => item.id);
+    case 1:
+      return PHONEMES.map((item) => item.id);
+    case 2:
+      return SYLLABLES.map((item) => item.id);
+    case 3:
+      return WORDS.map((item) => item.id);
+    case 4:
+      return SENTENCES.map((item) => item.id);
+    default:
+      return [];
+  }
+}
+
+/** Checks actual curriculum coverage instead of relying on a final-position callback or mastery average. */
+export function isCurriculumLevelComplete(state: LearnerState, levelId: number): boolean {
+  if (levelId === 5) {
+    return (
+      STORIES.length > 0 &&
+      STORIES.every(
+        (story) =>
+          state.completedStoryIds.includes(story.id) || (state.items[story.id]?.correct ?? 0) > 0
+      )
+    );
+  }
+
+  const itemIds = getCurriculumItemIds(levelId);
+  return itemIds.length > 0 && itemIds.every((id) => (state.items[id]?.correct ?? 0) > 0);
+}
+
+/** Awards experience once for each fully completed curriculum level. */
+export function completeLearnerLevel(state: LearnerState, levelId: number): LearnerState {
+  if (
+    state.completedLevelIds.includes(levelId) ||
+    !isCurriculumLevelComplete(state, levelId)
+  ) {
+    return state;
+  }
+
+  return {
+    ...state,
+    experience: state.experience + LEVEL_COMPLETION_XP,
+    completedLevelIds: [...state.completedLevelIds, levelId].sort((a, b) => a - b),
   };
 }
 

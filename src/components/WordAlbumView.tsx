@@ -30,7 +30,7 @@ export const WordAlbumView: React.FC<WordAlbumViewProps> = ({ state, onGoToWords
 
   const handlePlayWord = (wordId: string, word: string) => {
     setSparklingWordId(wordId);
-    speakRussian(word.toLowerCase(), state.settings.soundEnabled, 0.85);
+    speakRussian(word.toLowerCase(), state.settings.soundEnabled, 0.85, 'word');
     setTimeout(() => {
       setSparklingWordId((curr) => (curr === wordId ? null : curr));
     }, 1100);

@@ -1,22 +1,82 @@
 import 'dotenv/config';
 import express from 'express';
 import path from 'path';
-import { GoogleGenAI, ThinkingLevel, Type } from '@google/genai';
 import { createServer as createViteServer } from 'vite';
 
-const PORT = 3000;
-const ttsCache = new Map<string, string>();
+const PORT = Number(process.env.PORT || 3000);
+const POLZA_BASE_URL = 'https://polza.ai/api/v1';
+const ttsCache = new Map<string, { data: string; mimeType: string }>();
 
-function createGeminiClient(apiKey: string, apiVersion?: 'v1beta') {
-  return new GoogleGenAI({
-    apiKey,
-    ...(apiVersion ? { apiVersion } : {}),
-    httpOptions: {
+type TtsKind = 'default' | 'phoneme' | 'syllable' | 'word' | 'sentence';
+
+const TTS_INSTRUCTIONS: Record<TtsKind, string> = {
+  default: 'Говори нейтрально, спокойно и отчётливо.',
+  phoneme: 'Произнеси чистый звук, а не название буквы. Не добавляй лишних звуков и слов.',
+  syllable: 'Произнеси слог слитно, без пауз между звуками.',
+  word: 'Произнеси слово медленно, естественно и отчётливо.',
+  sentence: 'Прочитай предложение выразительно, ясно и естественно.',
+};
+
+class PolzaApiError extends Error {
+  readonly status: number;
+
+  constructor(status: number, message: string) {
+    super(message);
+    this.name = 'PolzaApiError';
+    this.status = status;
+  }
+}
+
+function getPolzaApiKey(): string {
+  const apiKey = process.env.POLZA_AI_API_KEY;
+  if (!apiKey) {
+    throw new PolzaApiError(503, 'Polza.ai API key is not configured on the server.');
+  }
+  return apiKey;
+}
+
+async function polzaFetch(pathname: string, init: RequestInit): Promise<Response> {
+  const apiKey = getPolzaApiKey();
+  try {
+    return await fetch(`${POLZA_BASE_URL}${pathname}`, {
+      ...init,
       headers: {
-        'User-Agent': 'aistudio-build',
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${apiKey}`,
       },
-    },
-  });
+    });
+  } catch {
+    throw new PolzaApiError(503, 'Polza.ai is temporarily unavailable.');
+  }
+}
+
+function polzaResponseError(response: Response, operation: string): PolzaApiError {
+  return new PolzaApiError(
+    response.status,
+    `Polza.ai ${operation} request failed (HTTP ${response.status}).`
+  );
+}
+
+/** Polza may return a streamed WAV with unknown RIFF/data lengths; browsers need concrete sizes. */
+function repairWavBase64Header(base64: string): string {
+  const audio = Buffer.from(base64, 'base64');
+  if (audio.length < 44 || audio.toString('ascii', 0, 4) !== 'RIFF' || audio.toString('ascii', 8, 12) !== 'WAVE') {
+    return base64;
+  }
+
+  const dataOffset = audio.indexOf(Buffer.from('data', 'ascii'), 12);
+  if (dataOffset === -1 || dataOffset + 8 > audio.length) return base64;
+
+  const declaredDataSize = audio.readUInt32LE(dataOffset + 4);
+  if (declaredDataSize === 0xffffffff || dataOffset + 8 + declaredDataSize > audio.length) {
+    audio.writeUInt32LE(audio.length - dataOffset - 8, dataOffset + 4);
+  }
+  const declaredRiffSize = audio.readUInt32LE(4);
+  if (declaredRiffSize === 0xffffffff || declaredRiffSize + 8 > audio.length) {
+    audio.writeUInt32LE(audio.length - 8, 4);
+  }
+
+  return audio.toString('base64');
 }
 
 async function startServer() {
@@ -43,87 +103,101 @@ async function startServer() {
   app.post('/api/tts', async (req, res) => {
     const rawText = typeof req.body?.text === 'string' ? req.body.text.trim() : '';
     const slow = Boolean(req.body?.slow);
+    const requestedSpeed: unknown = req.body?.speed;
+    const requestedKind: unknown = req.body?.kind;
 
     if (!rawText || rawText.length > 300) {
       res.status(400).json({ error: 'Invalid text parameter' });
       return;
     }
-
-    const cacheKey = `${slow ? 'slow' : 'norm'}:${rawText.toLowerCase()}`;
-    const cached = ttsCache.get(cacheKey);
-    if (cached) {
-      res.json({ audioBase64: cached, mimeType: 'audio/wav', cached: true });
+    if (
+      requestedSpeed !== undefined &&
+      (typeof requestedSpeed !== 'number' || !Number.isFinite(requestedSpeed))
+    ) {
+      res.status(400).json({ error: 'Invalid speed parameter' });
+      return;
+    }
+    if (
+      requestedKind !== undefined &&
+      (typeof requestedKind !== 'string' ||
+        !['default', 'phoneme', 'syllable', 'word', 'sentence'].includes(requestedKind))
+    ) {
+      res.status(400).json({ error: 'Invalid kind parameter' });
       return;
     }
 
-    const apiKey = process.env.GEMINI_API_KEY;
-    if (!apiKey) {
-      res.status(503).json({ error: 'GEMINI_API_KEY is not configured on the server' });
+    const kind = (requestedKind ?? 'default') as TtsKind;
+    const speed =
+      requestedSpeed === undefined
+        ? slow
+          ? 0.72
+          : 0.85
+        : Math.max(0.5, Math.min(1.2, requestedSpeed));
+    const quantizedSpeed = Math.round(speed * 100) / 100;
+    const model = process.env.POLZA_TTS_MODEL || 'openai/gpt-4o-mini-tts';
+    const voice = process.env.POLZA_TTS_VOICE || 'alloy';
+    const cacheKey = JSON.stringify({ text: rawText, kind, speed: quantizedSpeed, model, voice });
+    const cached = ttsCache.get(cacheKey);
+    if (cached) {
+      res.json({ audioBase64: cached.data, mimeType: cached.mimeType, cached: true });
+      return;
+    }
+
+    if (!process.env.POLZA_AI_API_KEY) {
+      res.status(503).json({ error: 'Сервис озвучивания пока не настроен.' });
       return;
     }
 
     try {
       const result = await withTtsSlot(async () => {
-        const ai = new GoogleGenAI({
-          apiKey,
-          apiVersion: 'v1beta',
-          httpOptions: {
-            headers: {
-              'User-Agent': 'aistudio-build',
-            },
-          },
-        });
-
-        let lastErr: unknown;
-        for (let attempt = 0; attempt < 2; attempt++) {
-          try {
-            const response = await ai.models.generateContent({
-              model: 'gemini-3.8-flash-lite-tts',
-              contents: [
-                {
-                  role: 'user',
-                  parts: [{ text: rawText }],
-                },
-              ],
-              config: {
-                responseModalities: ['AUDIO'],
-                speechConfig: {
-                  voiceConfig: {
-                    prebuiltVoiceConfig: { voiceName: 'Kore' },
-                  },
-                },
-              },
-            });
-            const inlineData = response.candidates?.[0]?.content?.parts?.[0]?.inlineData;
-            if (inlineData?.data) {
-              return { data: inlineData.data, mimeType: inlineData.mimeType || 'audio/wav' };
-            }
-            lastErr = new Error('Empty audio payload from TTS model');
-          } catch (err) {
-            lastErr = err;
-            const msg = err instanceof Error ? err.message : '';
-            if (msg.includes('429') || msg.includes('RESOURCE_EXHAUSTED') || msg.includes('403')) {
-              break;
-            }
-            if (attempt < 1) {
-              await new Promise((r) => setTimeout(r, 250));
-            }
-          }
+        const requestBody: Record<string, unknown> = {
+          model,
+          input: rawText,
+          voice,
+          response_format: 'wav',
+          speed: quantizedSpeed,
+        };
+        if (model.includes('mini-tts')) {
+          requestBody.instructions = TTS_INSTRUCTIONS[kind];
         }
-        throw lastErr;
+
+        const response = await polzaFetch('/audio/speech', {
+          method: 'POST',
+          body: JSON.stringify(requestBody),
+        });
+        if (!response.ok) {
+          throw polzaResponseError(response, 'TTS');
+        }
+
+        const payload = (await response.json()) as { audio?: unknown; contentType?: unknown };
+        if (typeof payload.audio !== 'string' || !payload.audio) {
+          throw new PolzaApiError(502, 'Polza.ai TTS returned an empty audio payload.');
+        }
+        return {
+          data: repairWavBase64Header(payload.audio),
+          mimeType:
+            typeof payload.contentType === 'string' && payload.contentType
+              ? payload.contentType
+              : 'audio/wav',
+        };
       });
 
       if (ttsCache.size >= 200) {
         const firstKey = ttsCache.keys().next().value;
-        if (firstKey) ttsCache.delete(firstKey);
+        if (firstKey !== undefined) ttsCache.delete(firstKey);
       }
-      ttsCache.set(cacheKey, result.data);
+      ttsCache.set(cacheKey, result);
 
       res.json({ audioBase64: result.data, mimeType: result.mimeType, cached: false });
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'TTS generation failed';
-      const status = message.includes('429') || message.includes('RESOURCE_EXHAUSTED') ? 429 : 500;
-      console.error('TTS error:', status, message.slice(0, 180));
+      const status = extractErrorStatus(err);
+      const message =
+        status === 429
+          ? 'Сервис озвучивания временно перегружен. Попробуйте немного позже.'
+          : status === 503
+            ? 'Сервис озвучивания временно недоступен. Попробуйте немного позже.'
+            : 'Не удалось озвучить текст. Попробуйте ещё раз.';
+      console.error('TTS error:', status);
       res.status(status).json({ error: message });
     }
   });
@@ -145,65 +219,70 @@ async function startServer() {
   }
 
   function extractErrorStatus(err: unknown): number {
-    const maybeStatus = (err as { status?: number })?.status;
-    if (typeof maybeStatus === 'number' && maybeStatus >= 400) return maybeStatus;
-    const msg = err instanceof Error ? err.message : String(err);
-    if (msg.includes('429') || msg.includes('RESOURCE_EXHAUSTED')) return 429;
-    if (msg.includes('503') || msg.includes('UNAVAILABLE')) return 503;
-    if (msg.includes('403') || msg.includes('PERMISSION_DENIED')) return 403;
-    if (msg.includes('400') || msg.includes('INVALID_ARGUMENT')) return 400;
+    const maybeStatus = (err as { status?: unknown })?.status;
+    if (typeof maybeStatus === 'number' && maybeStatus >= 400 && maybeStatus <= 599) {
+      return maybeStatus;
+    }
     return 500;
   }
 
-  async function generateJsonWithRetry<T>(
-    apiKey: string,
-    params: {
-      prompt: string;
-      systemInstruction: string;
-      responseSchema: Record<string, unknown>;
-    }
-  ): Promise<T> {
-    const ai = createGeminiClient(apiKey);
-    const modelSequence: Array<{ model: string; thinkingLevel: ThinkingLevel }> = [
-      { model: 'gemini-4-hydrogen', thinkingLevel: ThinkingLevel.LOW },
-      { model: 'gemini-4-hydrogen', thinkingLevel: ThinkingLevel.LOW },
-      { model: 'gemini-3.1-flash-lite', thinkingLevel: ThinkingLevel.LOW },
-    ];
+  async function generateJsonWithRetry<T>(params: {
+    prompt: string;
+    systemInstruction: string;
+    responseSchema: Record<string, unknown>;
+    schemaName: string;
+    maxTokens: number;
+  }): Promise<T> {
+    const model = process.env.POLZA_TEXT_MODEL || 'openai/gpt-4o-mini';
     let lastErr: unknown;
-    for (let attempt = 0; attempt < modelSequence.length; attempt++) {
-      const { model, thinkingLevel } = modelSequence[attempt];
+
+    for (let attempt = 0; attempt < 3; attempt++) {
       try {
-        const response = await ai.models.generateContent({
-          model,
-          contents: params.prompt,
-          config: {
-            systemInstruction: params.systemInstruction,
-            thinkingConfig: { thinkingLevel },
-            responseMimeType: 'application/json',
-            responseSchema: params.responseSchema,
-          },
+        const response = await polzaFetch('/chat/completions', {
+          method: 'POST',
+          body: JSON.stringify({
+            model,
+            messages: [
+              { role: 'system', content: params.systemInstruction },
+              { role: 'user', content: params.prompt },
+            ],
+            response_format: {
+              type: 'json_schema',
+              json_schema: {
+                name: params.schemaName,
+                strict: true,
+                schema: params.responseSchema,
+              },
+            },
+            max_tokens: params.maxTokens,
+          }),
         });
-        const rawJson = response.text ?? '';
-        if (!rawJson.trim()) {
-          throw new Error('Empty response text from model');
+        if (!response.ok) {
+          throw polzaResponseError(response, 'chat completion');
+        }
+
+        const payload = (await response.json()) as {
+          choices?: Array<{ message?: { content?: unknown } }>;
+        };
+        const rawJson = payload.choices?.[0]?.message?.content;
+        if (typeof rawJson !== 'string' || !rawJson.trim()) {
+          throw new PolzaApiError(502, 'Empty response text from model.');
         }
         return parseModelJson<T>(rawJson);
       } catch (err) {
         lastErr = err;
         const status = extractErrorStatus(err);
-        if (status === 429 || status === 403 || status === 400) {
+        if ((status >= 400 && status < 500) || attempt === 2) {
           throw err;
         }
-        if (attempt < modelSequence.length - 1) {
-          await new Promise((r) => setTimeout(r, 500 * (attempt + 1)));
-        }
+        await new Promise((resolve) => setTimeout(resolve, 500 * (attempt + 1)));
       }
     }
     throw lastErr;
   }
 
   app.post('/api/ai/story', async (req, res) => {
-    const apiKey = process.env.GEMINI_API_KEY;
+    const apiKey = process.env.POLZA_AI_API_KEY;
     if (!apiKey) {
       res.status(503).json({ error: 'Сервер генерации историй пока не настроен.' });
       return;
@@ -248,30 +327,34 @@ async function startServer() {
         sentences?: string[];
         comprehensionQuestion?: string;
         options?: Array<{ text?: string; isCorrect?: boolean }>;
-      }>(apiKey, {
+      }>({
         prompt,
+        schemaName: 'story_response',
+        maxTokens: 1200,
         systemInstruction:
           'Ты опытный российский педагог-логопед и автор букваря для начинающих читателей. Пиши только на правильном, добром и простом русском языке. Выводи строго валидный JSON по схеме.',
         responseSchema: {
-          type: Type.OBJECT,
+          type: 'object',
+          additionalProperties: false,
           properties: {
-            title: { type: Type.STRING, description: 'Короткий заголовок из 2–3 слов' },
+            title: { type: 'string', description: 'Короткий заголовок из 2–3 слов' },
             sentences: {
-              type: Type.ARRAY,
-              items: { type: Type.STRING },
+              type: 'array',
+              items: { type: 'string' },
               description: 'Массив из 3–4 коротких простых предложений для чтения вслух',
             },
             comprehensionQuestion: {
-              type: Type.STRING,
+              type: 'string',
               description: 'Простой вопрос на понимание смысла текста',
             },
             options: {
-              type: Type.ARRAY,
+              type: 'array',
               items: {
-                type: Type.OBJECT,
+                type: 'object',
+                additionalProperties: false,
                 properties: {
-                  text: { type: Type.STRING },
-                  isCorrect: { type: Type.BOOLEAN },
+                  text: { type: 'string' },
+                  isCorrect: { type: 'boolean' },
                 },
                 required: ['text', 'isCorrect'],
               },
@@ -331,7 +414,7 @@ async function startServer() {
   });
 
   app.post('/api/ai/parent-insights', async (req, res) => {
-    const apiKey = process.env.GEMINI_API_KEY;
+    const apiKey = process.env.POLZA_AI_API_KEY;
     if (!apiKey) {
       res.status(503).json({ error: 'Сервер ИИ-разбора пока не настроен.' });
       return;
@@ -366,30 +449,34 @@ async function startServer() {
         summary?: string;
         focusItems?: string[];
         offlineGame?: { title?: string; durationMin?: number; steps?: string[] };
-      }>(apiKey, {
+      }>({
         prompt,
+        schemaName: 'parent_insights_response',
+        maxTokens: 1000,
         systemInstruction:
           'Ты детский логопед-методист, специалист по обучению чтению с нуля. Помни золотое правило: учим чистым звукам («м», «р»), не названиям букв («эм», «эр»). Пиши тепло, конкретно и коротко на русском языке.',
         responseSchema: {
-          type: Type.OBJECT,
+          type: 'object',
+          additionalProperties: false,
           properties: {
             summary: {
-              type: Type.STRING,
+              type: 'string',
               description: '2–3 предложения с оценкой темпа, сильных сторон и текущей зоны роста',
             },
             focusItems: {
-              type: Type.ARRAY,
-              items: { type: Type.STRING },
+              type: 'array',
+              items: { type: 'string' },
               description: '2–3 коротких практических совета для занятий дома',
             },
             offlineGame: {
-              type: Type.OBJECT,
+              type: 'object',
+              additionalProperties: false,
               properties: {
-                title: { type: Type.STRING },
-                durationMin: { type: Type.NUMBER },
+                title: { type: 'string' },
+                durationMin: { type: 'number' },
                 steps: {
-                  type: Type.ARRAY,
-                  items: { type: Type.STRING },
+                  type: 'array',
+                  items: { type: 'string' },
                 },
               },
               required: ['title', 'durationMin', 'steps'],

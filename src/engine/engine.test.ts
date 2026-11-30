@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { AUDITORY_TASKS, PHONEMES, SYLLABLES, WORDS } from './curriculum';
 import {
   buildAiContextFromState,
+  completeLearnerLevel,
   createInitialLearnerState,
   createSeededLearnerState,
   evaluateAsrAttempt,
@@ -11,20 +12,46 @@ import {
   getDueSrsItems,
   getLevelReadiness,
   getParentRecommendations,
+  isCurriculumLevelComplete,
+  LearnerState,
   normalizeLearnerStateForToday,
   orderItemsBySrs,
   recordPracticeAttempt,
 } from './mastery';
-import { getCompanionChapters, getCurrentCompanionStatus } from './gamification';
+import {
+  getCompanionChapters,
+  getCurrentCompanionStatus,
+  getPetProgress,
+  LEVEL_COMPLETION_XP,
+} from './gamification';
 
-test('curriculum teaches vowels before sonorants, pure sounds, and includes 20 syllables & 10 words', () => {
+function answerEveryItemCorrectly(state: LearnerState, levelId: number): LearnerState {
+  const levelItems = Object.values(state.items).filter((item) => item.level === levelId);
+  for (const item of levelItems) {
+    state = recordPracticeAttempt(state, {
+      itemId: item.id,
+      label: item.label,
+      level: item.level,
+      isCorrect: true,
+      responseMs: 1000,
+      now: 5000,
+    });
+  }
+  return state;
+}
+
+test('curriculum covers the full Russian alphabet and keeps the phonics teaching order', () => {
   const firstFive = PHONEMES.slice(0, 5).map((p) => p.letter);
   assert.deepEqual(firstFive, ['А', 'О', 'У', 'Ы', 'И']);
 
   const sonorants = PHONEMES.slice(5, 9).map((p) => p.letter);
   assert.deepEqual(sonorants, ['М', 'Н', 'Л', 'Р']);
 
-  assert.ok(PHONEMES.length >= 18);
+  assert.equal(PHONEMES.length, 33);
+  assert.equal(new Set(PHONEMES.map((unit) => unit.id)).size, 33);
+  for (const letter of 'АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯ') {
+    assert.ok(PHONEMES.some((unit) => unit.letter === letter), `Нет буквы ${letter}`);
+  }
   assert.equal(SYLLABLES.length, 20);
   assert.ok(WORDS.length >= 10);
   assert.ok(AUDITORY_TASKS.length >= 6);
@@ -34,6 +61,26 @@ test('curriculum teaches vowels before sonorants, pure sounds, and includes 20 s
   assert.equal(m.soundCue, 'ммм');
   assert.ok(!m.soundCue.includes('эм'));
   assert.ok(SYLLABLES.some((s) => s.syllable === 'МА'));
+});
+
+test('silent signs and iotated vowels have methodically accurate audio cues', () => {
+  const hardSign = PHONEMES.find((unit) => unit.id === 'ph_hard_sign');
+  const softSign = PHONEMES.find((unit) => unit.id === 'ph_soft_sign');
+  assert.equal(hardSign?.category, 'special');
+  assert.equal(softSign?.category, 'special');
+  assert.match(hardSign?.soundCue ?? '', /Сам звука не имеет/);
+  assert.match(softSign?.soundCue ?? '', /Сам звука не имеет/);
+
+  for (const [id, cue] of [
+    ['ph_e', 'йэ'],
+    ['ph_yo', 'йо'],
+    ['ph_yu', 'йу'],
+    ['ph_ya', 'йа'],
+  ]) {
+    const unit = PHONEMES.find((item) => item.id === id);
+    assert.equal(unit?.soundCue, cue);
+    assert.match(unit?.parentTip ?? '', /В начале слова/);
+  }
 });
 
 test('mastery recording updates scores gently without harsh punishment and unlocks first word', () => {
@@ -151,6 +198,66 @@ test('companion chapters unlock purely through words read without streak penalti
   const status = getCurrentCompanionStatus(state);
   assert.equal(status.activeChapter.chapterNumber, 2);
   assert.equal(status.shouldSuggestBreak, false);
+});
+
+test('level completion requires every answer and awards XP exactly once through all pet stages', () => {
+  let state = createInitialLearnerState(1000);
+  assert.equal(state.experience, 0);
+  assert.equal(getPetProgress(state).stage, 0);
+
+  const lastTask = AUDITORY_TASKS[AUDITORY_TASKS.length - 1];
+  state = recordPracticeAttempt(state, {
+    itemId: lastTask.id,
+    label: lastTask.word,
+    level: 0,
+    isCorrect: true,
+    responseMs: 1000,
+    now: 2000,
+  });
+  const prematureCompletion = completeLearnerLevel(state, 0);
+  assert.equal(prematureCompletion, state);
+  assert.equal(prematureCompletion.experience, 0);
+  assert.equal(isCurriculumLevelComplete(state, 0), false);
+
+  state = answerEveryItemCorrectly(state, 0);
+  assert.equal(isCurriculumLevelComplete(state, 0), true);
+  state = completeLearnerLevel(state, 0);
+  assert.equal(state.experience, LEVEL_COMPLETION_XP);
+  assert.deepEqual(state.completedLevelIds, [0]);
+  assert.equal(getPetProgress(state).stage, 1);
+  assert.equal(getPetProgress(state).accessories[0].id, 'scarf');
+
+  const afterRepeat = completeLearnerLevel(state, 0);
+  assert.equal(afterRepeat, state);
+  assert.equal(afterRepeat.experience, LEVEL_COMPLETION_XP);
+
+  for (const levelId of [1, 2, 3, 4, 5]) {
+    state = answerEveryItemCorrectly(state, levelId);
+    state = completeLearnerLevel(state, levelId);
+  }
+  assert.equal(state.experience, 6 * LEVEL_COMPLETION_XP);
+  assert.deepEqual(state.completedLevelIds, [0, 1, 2, 3, 4, 5]);
+  assert.equal(getPetProgress(state).stage, 4);
+  assert.equal(getPetProgress(state).nextThreshold, null);
+  assert.equal(getPetProgress(state).progressPct, 100);
+});
+
+test('legacy migration recognizes fully answered levels even below the mastery threshold', () => {
+  let completed = createInitialLearnerState(10_000);
+  completed = answerEveryItemCorrectly(completed, 0);
+  completed = answerEveryItemCorrectly(completed, 1);
+  assert.equal(completed.items.ph_m.score, 0.65);
+  assert.equal(getLevelReadiness(completed, 1).isReadyForNext, false);
+
+  const legacy = JSON.parse(JSON.stringify(completed)) as Partial<LearnerState>;
+  delete legacy.experience;
+  delete legacy.completedLevelIds;
+
+  const normalized = normalizeLearnerStateForToday(legacy as LearnerState, 11_000);
+  assert.deepEqual(normalized.completedLevelIds, [0, 1]);
+  assert.equal(normalized.experience, 2 * LEVEL_COMPLETION_XP);
+  assert.equal(normalized.items.ph_m.score, 0.65);
+  assert.equal(isCurriculumLevelComplete(normalized, 2), false);
 });
 
 test('dailyActivity records completed exercises by day and feeds getDailyExerciseSeries', () => {

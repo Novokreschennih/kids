@@ -40,7 +40,7 @@ export const Level4Sentences: React.FC<Level4SentencesProps> = ({
 
     if (isCorrect) {
       playSoftChime('success', soundEnabled);
-      speakRussian(sentence.text, soundEnabled, 0.88);
+      speakRussian(sentence.text, soundEnabled, 0.88, 'sentence');
       setResult('success');
       onAttempt({
         itemId: sentence.id,
@@ -78,15 +78,16 @@ export const Level4Sentences: React.FC<Level4SentencesProps> = ({
     <div className="space-y-6" data-testid="level-4-stage">
       <div className="flex flex-wrap items-center justify-between gap-4 border-b-2 border-sky-200/80 pb-4">
         <div className="text-sm text-slate-600 font-mono-num font-semibold">
-          Предложение {idx + 1} из {SENTENCES.length} · Уровень 4: Понимание фразы
+          Предложение {idx + 1} из {SENTENCES.length}
         </div>
         <button
           type="button"
-          onClick={() => speakRussian(sentence.text, soundEnabled, 0.85)}
+          onClick={() => speakRussian(sentence.text, soundEnabled, 0.85, 'sentence')}
+          aria-label="Послушать всё предложение"
           className="btn-toy inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-amber-100 text-amber-950 border-2 border-b-4 border-amber-300 font-display font-extrabold hover:bg-amber-200 cursor-pointer"
         >
           <Volume2 className="w-5 h-5 text-amber-800" />
-          Послушать всё предложение
+          Слушать
         </button>
       </div>
 
@@ -101,7 +102,7 @@ export const Level4Sentences: React.FC<Level4SentencesProps> = ({
                 key={`${word}-${i}`}
                 type="button"
                 onClick={() => {
-                  speakRussian(word, soundEnabled, 0.82);
+                  speakRussian(word, soundEnabled, 0.82, 'word');
                 }}
                 className="btn-toy px-4 py-2.5 rounded-2xl border-2 border-b-4 border-sky-200 bg-sky-50 hover:bg-sky-100 hover:border-sky-400 font-display text-2xl sm:text-3xl font-black text-slate-900 cursor-pointer"
               >

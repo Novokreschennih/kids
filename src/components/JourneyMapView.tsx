@@ -16,7 +16,7 @@ import {
   Star,
 } from 'lucide-react';
 import { LEVELS, PHONEMES, SYLLABLES } from '../engine/curriculum';
-import { getCurrentCompanionStatus } from '../engine/gamification';
+import { getCurrentCompanionStatus, getPetProgress } from '../engine/gamification';
 import { getDueSrsItems, getLevelReadiness, LearnerState } from '../engine/mastery';
 import { playSoftChime, speakRussian } from '../utils/speech';
 import { UmkaAvatar } from './UmkaAvatar';
@@ -74,6 +74,7 @@ export const JourneyMapView: React.FC<JourneyMapViewProps> = ({
   onOpenAlbum,
 }) => {
   const companion = getCurrentCompanionStatus(state);
+  const petStage = getPetProgress(state).stage;
   const dueSrs = getDueSrsItems(state);
   const masteredLettersCount = Object.values(state.items).filter((i) => i.level === 1 && i.score >= 0.75).length;
   const masteredSyllablesCount = Object.values(state.items).filter((i) => i.level === 2 && i.score >= 0.75).length;
@@ -153,7 +154,7 @@ export const JourneyMapView: React.FC<JourneyMapViewProps> = ({
         <div className="lg:col-span-5 hc-surface bg-gradient-to-b from-amber-50/90 via-white to-sky-50/60 border-2 border-amber-200 rounded-3xl p-6 flex flex-col justify-between gap-5 shadow-sm">
           <div className="space-y-4">
             <div className="flex items-center gap-4">
-              <UmkaAvatar size="lg" onClick={handleUmkaTap} title="Нажми на Умку, чтобы услышать приветствие!" />
+              <UmkaAvatar size="lg" stage={petStage} onClick={handleUmkaTap} title="Нажми на Умку, чтобы услышать приветствие!" />
               <div>
                 <div className="text-xs font-bold text-amber-800">
                   Глава {companion.activeChapter.chapterNumber} · Спутник чтения

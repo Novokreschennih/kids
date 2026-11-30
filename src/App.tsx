@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Volume2 } from 'lucide-react';
+import { CompanionPet } from './components/CompanionPet';
 import { ConfettiBurst, triggerCelebration } from './components/ConfettiBurst';
 import { JourneyMapView } from './components/JourneyMapView';
 import { LessonRunnerView } from './components/LessonRunnerView';
@@ -8,6 +9,7 @@ import { ParentGateModal } from './components/ParentGateModal';
 import { WordAlbumView } from './components/WordAlbumView';
 import { WORDS } from './engine/curriculum';
 import {
+  completeLearnerLevel,
   createInitialLearnerState,
   createSeededLearnerState,
   ErrorPatternId,
@@ -160,14 +162,21 @@ export default function App() {
     });
   };
 
-  const handleCompleteSession = (hadAttempts: boolean) => {
-    if (!hadAttempts) return;
-    setState((prev) => ({
-      ...prev,
-      totalSessionsCompleted: prev.totalSessionsCompleted + 1,
-      minutesPracticedToday: prev.minutesPracticedToday + 5,
-      lastPracticeDate: getTodayDateKey(),
-    }));
+  const handleCompleteSession = (params: {
+    hadAttempts: boolean;
+    levelId: number;
+    levelCompleted: boolean;
+  }) => {
+    if (!params.hadAttempts) return;
+    setState((prev) => {
+      const next = {
+        ...prev,
+        totalSessionsCompleted: prev.totalSessionsCompleted + 1,
+        minutesPracticedToday: prev.minutesPracticedToday + 5,
+        lastPracticeDate: getTodayDateKey(),
+      };
+      return params.levelCompleted ? completeLearnerLevel(next, params.levelId) : next;
+    });
   };
 
   const handleToggleSetting = (key: 'dyslexiaMode' | 'highContrast' | 'soundEnabled') => {
@@ -309,11 +318,21 @@ export default function App() {
           <div
             role="status"
             data-testid="speech-active-indicator"
-            className="mb-4 inline-flex items-center gap-2 rounded-xl border border-sky-200 bg-sky-50 px-4 py-2 text-xs font-semibold text-sky-900"
+            className={activeTab === 'lesson'
+              ? 'sr-only'
+              : 'mb-4 inline-flex items-center gap-2 rounded-xl border border-sky-200 bg-sky-50 px-4 py-2 text-xs font-semibold text-sky-900'}
           >
             <Volume2 className="w-4 h-4 text-sky-600" />
             <span>Озвучивается: «{spokenPhrase}»</span>
           </div>
+        )}
+
+        {activeTab !== 'parent' && (
+          <CompanionPet
+            state={state}
+            celebrateTick={celebrationTick}
+            compact={activeTab === 'lesson'}
+          />
         )}
 
         {activeTab === 'map' && (

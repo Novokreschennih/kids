@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Volume2, Hand, CheckCircle2, ArrowRight } from 'lucide-react';
 import { AUDITORY_TASKS } from '../../engine/curriculum';
 import { LearnerState, orderItemsBySrs } from '../../engine/mastery';
@@ -28,8 +28,15 @@ export const Level0Hearing: React.FC<Level0HearingProps> = ({
   const task = orderedTasks[taskIdx] ?? AUDITORY_TASKS[0];
   const isLast = taskIdx === orderedTasks.length - 1;
 
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      speakRussian(task.promptAudio, soundEnabled, 0.85, 'sentence');
+    }, 300);
+    return () => window.clearTimeout(timer);
+  }, [task.id, task.promptAudio, soundEnabled]);
+
   const handleListen = () => {
-    speakRussian(task.promptAudio, soundEnabled, 0.85);
+    speakRussian(task.promptAudio, soundEnabled, 0.85, 'sentence');
   };
 
   const handleClap = () => {
@@ -40,11 +47,11 @@ export const Level0Hearing: React.FC<Level0HearingProps> = ({
   const handleChoose = (optId: string, isCorrect: boolean, audioText: string) => {
     setSelectedId(optId);
     const elapsed = Date.now() - startTime;
-    speakRussian(audioText, soundEnabled, 0.85);
+    speakRussian(audioText, soundEnabled, 0.85, 'word');
 
     if (isCorrect) {
       playSoftChime('success', soundEnabled);
-      setFeedback({ kind: 'success', text: 'Верно! Ты отлично слышишь звуки.' });
+      setFeedback({ kind: 'success', text: 'Верно!' });
       onAttempt({
         itemId: task.id,
         label: task.word,
@@ -54,7 +61,7 @@ export const Level0Hearing: React.FC<Level0HearingProps> = ({
       });
     } else {
       playSoftChime('gentle', soundEnabled);
-      setFeedback({ kind: 'retry', text: 'Послушай ещё раз начало слова — попробуй другую картинку.' });
+      setFeedback({ kind: 'retry', text: 'Слушай ещё раз' });
       onAttempt({
         itemId: task.id,
         label: task.word,
@@ -80,16 +87,20 @@ export const Level0Hearing: React.FC<Level0HearingProps> = ({
   return (
     <div className="space-y-8" data-testid="level-0-stage">
       <div className="flex flex-wrap items-center justify-between gap-4 border-b-2 border-sky-200/80 pb-4">
-        <div className="text-sm text-slate-600 font-mono-num font-semibold">
-          Задание {taskIdx + 1} из {AUDITORY_TASKS.length} · Уровень 0: Фонематический слух
+        <div
+          aria-label={`Задание ${taskIdx + 1} из ${AUDITORY_TASKS.length}`}
+          className="text-lg text-slate-600 font-mono-num font-semibold"
+        >
+          {taskIdx + 1} / {AUDITORY_TASKS.length}
         </div>
         <button
           type="button"
           onClick={handleListen}
+          aria-label="Послушать задание ещё раз"
           className="btn-toy inline-flex items-center gap-2 px-5 py-3 rounded-2xl bg-sky-500 text-white font-display font-extrabold border-b-4 border-sky-700 hover:bg-sky-600 cursor-pointer whitespace-nowrap shrink-0"
         >
           <Volume2 className="w-5 h-5" />
-          Послушать задание
+          Слушать
         </button>
       </div>
 
@@ -97,21 +108,21 @@ export const Level0Hearing: React.FC<Level0HearingProps> = ({
         <h2 className="font-display text-2xl sm:text-3xl font-black text-slate-900" style={{ textWrap: 'balance' }}>
           {task.promptText}
         </h2>
-        <p className="text-slate-600 text-base">
-          Нажимай на картинки, чтобы услышать слова, и выбери правильный ответ.
-        </p>
 
         {task.kind === 'syllable_count' && (
-          <div className="pt-2 flex flex-col items-center gap-3">
+          <div className="pt-2 flex items-center justify-center gap-3">
             <button
               type="button"
               onClick={handleClap}
+              aria-label={`Хлопнуть в ладоши. Хлопков: ${claps}`}
               className="btn-toy inline-flex items-center gap-3 px-6 py-3.5 rounded-2xl bg-amber-100 border-2 border-b-4 border-amber-400 text-amber-950 font-display font-extrabold hover:bg-amber-200 cursor-pointer"
             >
               <Hand className="w-5 h-5 text-amber-700" />
-              Хлопнуть в ладоши ({claps})
+              Хлоп
             </button>
-            <span className="text-xs font-medium text-slate-600">Хлопни на каждую часть слова: «ЛИ» — «МОН»</span>
+            <span aria-live="polite" className="font-mono-num text-2xl font-black text-amber-800">
+              {claps}
+            </span>
           </div>
         )}
       </div>
@@ -150,12 +161,12 @@ export const Level0Hearing: React.FC<Level0HearingProps> = ({
                 </button>
                 <button
                   type="button"
-                  onClick={() => speakRussian(opt.audioText, soundEnabled, 0.82)}
+                  onClick={() => speakRussian(opt.audioText, soundEnabled, 0.82, 'word')}
                   aria-label={`Послушать слово ${opt.label}`}
                   className="btn-toy inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-sky-100 text-sky-900 border-b-2 border-sky-300 hover:bg-sky-200 text-xs font-bold cursor-pointer shrink-0"
                 >
                   <Volume2 className="w-4 h-4" />
-                  Послушать
+                  Слушать
                 </button>
               </div>
             </div>
@@ -182,7 +193,7 @@ export const Level0Hearing: React.FC<Level0HearingProps> = ({
               onClick={handleNext}
               className="btn-toy inline-flex items-center gap-2 px-5 py-2.5 rounded-2xl bg-emerald-600 text-white font-display font-extrabold border-b-4 border-emerald-800 hover:bg-emerald-700 cursor-pointer whitespace-nowrap shrink-0"
             >
-              {isLast ? 'Завершить мини-урок' : 'Дальше'}
+              {isLast ? 'Готово' : 'Дальше'}
               <ArrowRight className="w-4 h-4" />
             </button>
           )}

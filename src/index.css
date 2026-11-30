@@ -122,13 +122,145 @@
   animation: starTwinkle 1.8s ease-in-out infinite;
 }
 
+/* Umka's earned accessories sit outside the cropped portrait. */
+.umka-avatar {
+  isolation: isolate;
+}
+
+.umka-avatar__frame {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: inherit;
+}
+
+.umka-accessory {
+  position: absolute;
+  display: block;
+  pointer-events: none;
+}
+
+.umka-scarf {
+  left: 26%;
+  top: 43%;
+  z-index: 1;
+  width: 47%;
+  height: 12%;
+}
+
+.umka-scarf__band {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 48%;
+  border: 1px solid #0369a1;
+  border-radius: 999px;
+  background: #7dd3fc;
+  box-shadow: 0 1px 0 rgb(255 255 255 / 65%);
+}
+
+.umka-scarf__tail {
+  position: absolute;
+  left: 3%;
+  top: 38%;
+  width: 15%;
+  height: 135%;
+  border: 1px solid #0369a1;
+  border-radius: 999px;
+  background: #38bdf8;
+  transform: rotate(24deg);
+  transform-origin: top center;
+}
+
+.umka-glasses {
+  left: 29%;
+  top: 20%;
+  z-index: 2;
+  width: 42%;
+  height: 30%;
+  color: #334155;
+  filter: drop-shadow(0 1px 0 rgb(255 255 255 / 85%));
+}
+
+.umka-scholar-cap {
+  left: 23%;
+  top: -9%;
+  z-index: 3;
+  width: 58%;
+  height: 34%;
+  color: #075985;
+  filter: drop-shadow(0 1px 0 rgb(255 255 255 / 90%));
+}
+
+.umka-celebration-star {
+  top: -7%;
+  right: -2%;
+  z-index: 4;
+  width: 24%;
+  height: 24%;
+  color: #d97706;
+  filter: drop-shadow(0 1px 1px rgb(255 255 255 / 90%));
+  transform-origin: center;
+  animation: petStarGlow 2.8s ease-in-out infinite;
+}
+
+@keyframes petAccessoryPop {
+  0% {
+    opacity: 0;
+    transform: translateY(-2px) scale(0.9);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes petStarGlow {
+  0%, 100% {
+    opacity: 0.85;
+    transform: scale(1) rotate(-4deg);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.08) rotate(4deg);
+  }
+}
+
+@keyframes petStageMessage {
+  0% {
+    opacity: 0;
+    transform: translateY(3px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.umka-accessory-pop {
+  animation: petAccessoryPop 380ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.companion-pet-progress {
+  transition: width 450ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.animate-pet-stage-message {
+  animation: petStageMessage 300ms ease-out both;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-owl-float,
   .animate-owl-celebrate,
   .animate-gentle-wobble,
   .animate-card-pop,
-  .animate-star-twinkle {
+  .animate-star-twinkle,
+  .umka-accessory-pop,
+  .umka-celebration-star,
+  .animate-pet-stage-message {
     animation: none !important;
+  }
+  .companion-pet-progress {
+    transition: none !important;
   }
   .btn-toy:hover:not(:disabled),
   .btn-toy:active:not(:disabled) {

@@ -1,8 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { existsSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { PHONEMES, SYLLABLES, WORDS } from '../engine/curriculum';
 import {
   __resetAudioForTests,
   getAudioInitState,
+  getLocalSpeechClipPath,
   initAudioOnUserGesture,
   isAudioInitialized,
   playSoftChime,
@@ -214,6 +218,99 @@ test('speakRussian cleanly falls back to browser Russian speechSynthesis when /a
     await new Promise((r) => setTimeout(r, 30));
 
     assert.deepEqual(mock.getSpokenTexts(), ['лимон']);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test('fixed phonemes and syllables resolve to bundled audio paths', () => {
+  assert.equal(getLocalSpeechClipPath('ммм', 'phoneme'), '/audio/speech/ph_m.wav');
+  assert.equal(getLocalSpeechClipPath('Р', 'phoneme'), '/audio/speech/ph_r.wav');
+  assert.equal(getLocalSpeechClipPath('ма', 'syllable'), '/audio/speech/syl_ma.wav');
+  assert.equal(getLocalSpeechClipPath('ло', 'syllable'), '/audio/speech/syl_lo.wav');
+  assert.equal(getLocalSpeechClipPath('мон', 'syllable'), '/audio/speech/syl_mon.wav');
+  assert.equal(getLocalSpeechClipPath('м', 'syllable'), '/audio/speech/ph_m.wav');
+  assert.equal(
+    getLocalSpeechClipPath('мммааа — ма', 'syllable'),
+    '/audio/speech/syl_ma_merge.wav'
+  );
+  assert.equal(getLocalSpeechClipPath('мама', 'word'), null);
+
+  for (const word of WORDS) {
+    for (const syllable of word.syllables) {
+      assert.ok(
+        getLocalSpeechClipPath(syllable, 'syllable'),
+        `Для слога ${syllable} из слова ${word.word} должен быть локальный клип`
+      );
+    }
+  }
+});
+
+test('all resolved phonics clips are present in the application bundle', () => {
+  const clipPaths = new Set<string>();
+  for (const unit of PHONEMES) {
+    clipPaths.add(getLocalSpeechClipPath(unit.soundCue, 'phoneme')!);
+  }
+  for (const unit of SYLLABLES) {
+    clipPaths.add(getLocalSpeechClipPath(unit.syllable, 'syllable')!);
+    clipPaths.add(getLocalSpeechClipPath(unit.mergeCue, 'syllable')!);
+  }
+  for (const word of WORDS) {
+    for (const syllable of word.syllables) {
+      clipPaths.add(getLocalSpeechClipPath(syllable, 'syllable')!);
+    }
+  }
+
+  assert.equal(clipPaths.size, 76);
+  for (const clipPath of clipPaths) {
+    const filePath = fileURLToPath(new URL(`../../public${clipPath}`, import.meta.url));
+    assert.ok(existsSync(filePath), `Отсутствует локальный аудиофайл ${filePath}`);
+  }
+});
+
+test('speakRussian plays bundled phoneme audio without calling AI TTS', async () => {
+  __resetAudioForTests();
+  const mock = setupMockBrowserAudio('running', { withSpeechSynthesis: true, withDecode: true });
+  const requestedUrls: string[] = [];
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = (async (input: RequestInfo | URL) => {
+    requestedUrls.push(String(input));
+    const bytes = new TextEncoder().encode('RIFFlocalwav');
+    return {
+      ok: true,
+      arrayBuffer: async () => bytes.buffer,
+    };
+  }) as unknown as typeof fetch;
+
+  try {
+    speakRussian('ммм', true, 0.72, 'phoneme');
+    await new Promise((r) => setTimeout(r, 30));
+
+    assert.deepEqual(requestedUrls, ['/audio/speech/ph_m.wav']);
+    assert.equal(mock.getStartedBuffers().length, 1);
+    assert.equal(mock.getSpokenTexts().length, 0);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test('remote TTS receives speech kind and precise playback speed', async () => {
+  __resetAudioForTests();
+  setupMockBrowserAudio('running', { withSpeechSynthesis: true, withDecode: true });
+  let requestBody: { text?: string; speed?: number; kind?: string } = {};
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = (async (_input: RequestInfo | URL, init?: RequestInit) => {
+    requestBody = JSON.parse(String(init?.body));
+    return {
+      ok: true,
+      json: async () => ({ audioBase64: btoa('RIFFmockwav'), mimeType: 'audio/wav' }),
+    };
+  }) as unknown as typeof fetch;
+
+  try {
+    speakRussian('мама', true, 0.85, 'word');
+    await new Promise((r) => setTimeout(r, 30));
+    assert.deepEqual(requestBody, { text: 'мама', speed: 0.85, kind: 'word' });
   } finally {
     globalThis.fetch = originalFetch;
   }

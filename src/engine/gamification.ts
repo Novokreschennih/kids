@@ -1,5 +1,68 @@
 import { LearnerState } from './mastery';
 
+export { LEVEL_COMPLETION_XP } from './mastery';
+
+export type PetStage = 0 | 1 | 2 | 3 | 4;
+export type PetAccessoryId = 'scarf' | 'glasses' | 'scholar-cap' | 'celebration-star';
+
+export interface PetAccessory {
+  id: PetAccessoryId;
+  label: string;
+}
+
+export interface PetProgress {
+  stage: PetStage;
+  stageName: string;
+  experience: number;
+  currentThreshold: number;
+  nextThreshold: number | null;
+  progressPct: number;
+  accessories: PetAccessory[];
+  nextAccessory: PetAccessory | null;
+}
+
+const PET_STAGES = [
+  { threshold: 0, name: 'Умка' },
+  { threshold: 50, name: 'Умка в шарфе' },
+  { threshold: 100, name: 'Умка в очках' },
+  { threshold: 200, name: 'Умка-знаток' },
+  { threshold: 300, name: 'Праздничный Умка' },
+] as const;
+
+const PET_ACCESSORIES: readonly PetAccessory[] = [
+  { id: 'scarf', label: 'Тёплый шарф' },
+  { id: 'glasses', label: 'Очки читателя' },
+  { id: 'scholar-cap', label: 'Шапочка знатока' },
+  { id: 'celebration-star', label: 'Праздничная звезда' },
+];
+
+export function getPetProgress(state: LearnerState): PetProgress {
+  const experience = Number.isFinite(state.experience)
+    ? Math.max(0, Math.floor(state.experience))
+    : 0;
+  const stage = PET_STAGES.reduce<PetStage>(
+    (currentStage, item, index) => (experience >= item.threshold ? (index as PetStage) : currentStage),
+    0,
+  );
+  const currentThreshold = PET_STAGES[stage].threshold;
+  const nextThreshold = stage < PET_STAGES.length - 1 ? PET_STAGES[stage + 1].threshold : null;
+  const progressPct = nextThreshold === null
+    ? 100
+    : Math.round(((experience - currentThreshold) / (nextThreshold - currentThreshold)) * 100);
+  const nextAccessory = nextThreshold === null ? null : PET_ACCESSORIES[stage];
+
+  return {
+    stage,
+    stageName: PET_STAGES[stage].name,
+    experience,
+    currentThreshold,
+    nextThreshold,
+    progressPct,
+    accessories: PET_ACCESSORIES.slice(0, stage).map((accessory) => ({ ...accessory })),
+    nextAccessory: nextAccessory ? { ...nextAccessory } : null,
+  };
+}
+
 export interface CompanionChapter {
   id: string;
   chapterNumber: number;

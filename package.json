@@ -9,10 +9,13 @@
     "start": "node server.ts",
     "preview": "vite preview",
     "clean": "rm -rf dist server.js",
-    "lint": "tsc --noEmit"
+    "lint": "tsc --noEmit",
+    "test": "tsx --test src/engine/engine.test.ts src/utils/speech.test.ts",
+    "speech:generate": "tsx scripts/generate-local-speech.ts",
+    "speech:generate:polza": "tsx scripts/generate-local-speech.ts --provider polza",
+    "speech:normalize": "tsx scripts/generate-local-speech.ts --provider normalize"
   },
   "dependencies": {
-    "@google/genai": "^3.6.1",
     "@tailwindcss/vite": "^4.3.3",
     "@vitejs/plugin-react": "^6.1.1",
     "dotenv": "^17.2.3",

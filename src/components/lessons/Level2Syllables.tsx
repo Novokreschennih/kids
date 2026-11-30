@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Volume2, Merge, CheckCircle2, ArrowRight, RotateCcw } from 'lucide-react';
 import { SYLLABLES, SyllableUnit } from '../../engine/curriculum';
 import { LearnerState, orderItemsBySrs } from '../../engine/mastery';
@@ -31,12 +31,20 @@ export const Level2Syllables: React.FC<Level2SyllablesProps> = ({
   const [startTime, setStartTime] = useState(() => Date.now());
 
   const current: SyllableUnit = orderedSyllables[sylIdx] ?? SYLLABLES[0];
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      speakRussian(current.mergeCue, soundEnabled, 0.72, 'syllable');
+    }, 300);
+    return () => window.clearTimeout(timer);
+  }, [current.id, current.mergeCue, soundEnabled]);
+
   const distractors = orderedSyllables.filter((s) => s.id !== current.id).slice(0, 2);
   const quizChoices = [current, ...distractors].sort((a, b) => a.syllable.localeCompare(b.syllable, 'ru'));
 
   const handleMerge = () => {
     setMerged(true);
-    speakRussian(current.mergeCue, soundEnabled, 0.72);
+    speakRussian(current.mergeCue, soundEnabled, 0.72, 'syllable');
   };
 
   const handleResetMerge = () => {
@@ -45,7 +53,7 @@ export const Level2Syllables: React.FC<Level2SyllablesProps> = ({
 
   const handleChooseSyllable = (chosen: SyllableUnit) => {
     const elapsed = Date.now() - startTime;
-    speakRussian(chosen.syllable.toLowerCase(), soundEnabled, 0.8);
+    speakRussian(chosen.syllable.toLowerCase(), soundEnabled, 0.8, 'syllable');
 
     if (chosen.id === current.id) {
       playSoftChime('success', soundEnabled);
@@ -84,9 +92,7 @@ export const Level2Syllables: React.FC<Level2SyllablesProps> = ({
 
   return (
     <div className="space-y-8" data-testid="level-2-stage">
-      {/* Syllable quick selector */}
-      <div className="flex flex-wrap items-center gap-2 border-b-2 border-sky-200/80 pb-4">
-        <span className="text-xs font-bold text-slate-600 mr-2">Слоги-слияния:</span>
+      <div className="flex flex-nowrap items-center gap-2 overflow-x-auto border-b-2 border-sky-200/80 pb-3" aria-label="Слоги">
         {orderedSyllables.map((s, idx) => (
           <button
             key={s.id}
@@ -111,22 +117,18 @@ export const Level2Syllables: React.FC<Level2SyllablesProps> = ({
       {/* Visual Syllable Merging Stage */}
       <div className="hc-surface bg-white/95 border-2 border-indigo-200 rounded-3xl p-6 sm:p-8 max-w-4xl mx-auto space-y-6 shadow-sm">
         <div className="flex flex-wrap items-center justify-between gap-4">
-          <div>
-            <div className="text-xs font-bold text-indigo-700">
-              Слогослияние · Тянем первый звук, пока он не встретит гласный
-            </div>
-            <h2 className="font-display text-2xl sm:text-3xl font-black text-slate-900 mt-1">
-              Соедини «{current.consonant}» и «{current.vowel}» в слог
-            </h2>
-          </div>
+          <h2 className="font-display text-2xl sm:text-3xl font-black text-slate-900">
+            Соедини «{current.consonant}» и «{current.vowel}»
+          </h2>
 
           <button
             type="button"
-            onClick={() => speakRussian(current.mergeCue, soundEnabled, 0.72)}
+            onClick={() => speakRussian(current.mergeCue, soundEnabled, 0.72, 'syllable')}
+            aria-label={`Послушать слог ${current.syllable}`}
             className="btn-toy inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-sky-50 text-sky-900 border-2 border-b-4 border-sky-200 font-display font-extrabold hover:bg-sky-100 cursor-pointer whitespace-nowrap shrink-0"
           >
             <Volume2 className="w-5 h-5 text-sky-600" />
-            Послушать образец
+            Слушать
           </button>
         </div>
 
@@ -144,12 +146,11 @@ export const Level2Syllables: React.FC<Level2SyllablesProps> = ({
 
           <div className="relative flex items-center justify-center">
             <div
-              className={`w-24 h-24 sm:w-28 sm:h-28 rounded-3xl bg-sky-500 border-2 border-b-4 border-sky-700 text-white flex flex-col items-center justify-center shadow-sm transition-transform duration-500 ease-out ${
+              className={`w-24 h-24 sm:w-28 sm:h-28 rounded-3xl bg-sky-500 border-2 border-b-4 border-sky-700 text-white flex items-center justify-center shadow-sm transition-transform duration-500 ease-out ${
                 merged ? 'translate-x-2 rounded-r-none' : '-translate-x-10 sm:-translate-x-16'
               }`}
             >
               <span className="font-display text-5xl font-black leading-none">{current.consonant}</span>
-              <span className="text-[11px] font-bold opacity-90 mt-1">Согласный</span>
             </div>
 
             {!merged && (
@@ -159,12 +160,11 @@ export const Level2Syllables: React.FC<Level2SyllablesProps> = ({
             )}
 
             <div
-              className={`w-24 h-24 sm:w-28 sm:h-28 rounded-3xl bg-rose-500 border-2 border-b-4 border-rose-700 text-white flex flex-col items-center justify-center shadow-sm transition-transform duration-500 ease-out ${
+              className={`w-24 h-24 sm:w-28 sm:h-28 rounded-3xl bg-rose-500 border-2 border-b-4 border-rose-700 text-white flex items-center justify-center shadow-sm transition-transform duration-500 ease-out ${
                 merged ? '-translate-x-2 rounded-l-none' : 'translate-x-10 sm:translate-x-16'
               }`}
             >
               <span className="font-display text-5xl font-black leading-none">{current.vowel}</span>
-              <span className="text-[11px] font-bold opacity-90 mt-1">Гласный</span>
             </div>
           </div>
         </div>
@@ -177,23 +177,21 @@ export const Level2Syllables: React.FC<Level2SyllablesProps> = ({
               className="btn-toy inline-flex items-center gap-2.5 px-7 py-3.5 rounded-2xl bg-indigo-500 text-white font-display text-lg font-extrabold border-b-4 border-indigo-700 hover:bg-indigo-600 cursor-pointer"
             >
               <Merge className="w-5 h-5" />
-              Соединить в слог
+              Соедини
             </button>
           ) : (
             <div className="animate-card-pop flex flex-wrap items-center justify-center gap-4">
-              <div className="font-display text-2xl font-black text-slate-900">
-                Получился слог:{' '}
-                <span className="px-3 py-1 rounded-xl bg-amber-100 border border-amber-300 text-indigo-800">
-                  {current.syllable}
-                </span>
+              <div className="px-5 py-3 rounded-2xl bg-amber-100 border-2 border-amber-300 text-indigo-800 font-display text-4xl font-black">
+                {current.syllable}
               </div>
               <button
                 type="button"
                 onClick={handleResetMerge}
+                aria-label="Разъединить звуки и попробовать снова"
                 className="btn-toy inline-flex items-center gap-1.5 px-4 py-2.5 rounded-2xl border-2 border-b-4 border-slate-300 bg-white text-slate-700 font-bold hover:bg-slate-100 cursor-pointer"
               >
                 <RotateCcw className="w-4 h-4" />
-                Разъединить
+                Ещё раз
               </button>
             </div>
           )}
@@ -203,15 +201,16 @@ export const Level2Syllables: React.FC<Level2SyllablesProps> = ({
         <div className="border-t-2 border-slate-100 pt-6 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h3 className="font-display text-xl font-black text-slate-900">
-              Поймай слог «{current.syllable}» среди других:
+              Найди «{current.syllable}»
             </h3>
             <button
               type="button"
-              onClick={() => speakRussian(current.syllable.toLowerCase(), soundEnabled, 0.78)}
+              onClick={() => speakRussian(current.syllable.toLowerCase(), soundEnabled, 0.78, 'syllable')}
+              aria-label={`Послушать слог ${current.syllable}`}
               className="inline-flex items-center gap-1.5 text-sm font-bold text-sky-700 hover:underline cursor-pointer"
             >
               <Volume2 className="w-4 h-4" />
-              Озвучить слог
+              Слушать
             </button>
           </div>
 
@@ -232,14 +231,14 @@ export const Level2Syllables: React.FC<Level2SyllablesProps> = ({
             <div className="animate-card-pop rounded-2xl bg-emerald-50 border-2 border-emerald-300 p-4 flex flex-wrap items-center justify-between gap-4">
               <div className="flex items-center gap-2 text-emerald-950 font-bold">
                 <CheckCircle2 className="w-5 h-5 text-emerald-700" />
-                Отлично! Слог «{current.syllable}» освоен.
+                Верно!
               </div>
               <button
                 type="button"
                 onClick={handleNext}
                 className="btn-toy inline-flex items-center gap-2 px-5 py-2.5 rounded-2xl bg-emerald-600 text-white font-display font-extrabold border-b-4 border-emerald-800 hover:bg-emerald-700 cursor-pointer"
               >
-                {sylIdx < SYLLABLES.length - 1 ? 'Следующий слог' : 'Завершить мини-урок'}
+                {sylIdx < SYLLABLES.length - 1 ? 'Дальше' : 'Готово'}
                 <ArrowRight className="w-4 h-4" />
               </button>
             </div>
@@ -247,7 +246,7 @@ export const Level2Syllables: React.FC<Level2SyllablesProps> = ({
 
           {quizState === 'retry' && (
             <div className="animate-gentle-wobble rounded-2xl bg-amber-50 border-2 border-amber-300 p-4 text-sm text-amber-950 font-medium">
-              Не страшно! Потяни первый звук и посмотри на гласную на конце слога.
+              Ещё раз
             </div>
           )}
         </div>

@@ -254,7 +254,7 @@ export const Level5Fluency: React.FC<Level5FluencyProps> = ({
     <div className="space-y-6" data-testid="level-5-stage">
       <div className="flex flex-wrap items-center justify-between gap-4 border-b-2 border-sky-200/80 pb-4">
         <div className="text-sm text-slate-600 font-mono-num font-semibold">
-          История {storyIdx + 1} из {allStories.length} · Уровень 5: Микротекст и чтение вслух
+          История {storyIdx + 1} из {allStories.length}
         </div>
         <div className="flex flex-wrap items-center gap-2.5">
           <button
@@ -273,11 +273,12 @@ export const Level5Fluency: React.FC<Level5FluencyProps> = ({
 
           <button
             type="button"
-            onClick={() => speakRussian(story.sentences.join(' '), soundEnabled, 0.88)}
+            onClick={() => speakRussian(story.sentences.join(' '), soundEnabled, 0.88, 'sentence')}
+            aria-label="Послушать всю историю"
             className="btn-toy inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-sky-50 text-sky-900 border-2 border-b-4 border-sky-200 font-display font-extrabold hover:bg-sky-100 cursor-pointer whitespace-nowrap shrink-0"
           >
             <Volume2 className="w-5 h-5 text-sky-600" />
-            Образец интонации
+            Слушать
           </button>
         </div>
       </div>
@@ -313,7 +314,7 @@ export const Level5Fluency: React.FC<Level5FluencyProps> = ({
                   type="button"
                   onClick={() => {
                     setActiveLine(idx);
-                    speakRussian(line, soundEnabled, 0.85);
+                    speakRussian(line, soundEnabled, 0.85, 'sentence');
                   }}
                   className={`btn-toy w-full text-left px-5 py-4 rounded-2xl border-2 border-b-4 cursor-pointer text-xl sm:text-2xl font-display font-bold ${
                     isActive

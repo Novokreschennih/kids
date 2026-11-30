@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Volume2, CheckCircle2, ArrowRight, RotateCcw } from 'lucide-react';
 import { IllustrationKey, WORDS, WordUnit } from '../../engine/curriculum';
 import { LearnerState, orderItemsBySrs } from '../../engine/mastery';
@@ -54,6 +54,13 @@ export const Level3Words: React.FC<Level3WordsProps> = ({
 
   const current: WordUnit = orderedWords[wordIdx] ?? WORDS[0];
 
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      speakRussian(current.word.toLowerCase(), soundEnabled, 0.85, 'word');
+    }, 300);
+    return () => window.clearTimeout(timer);
+  }, [current.id, current.word, soundEnabled]);
+
   const pictureOptions: IllustrationKey[] = [
     current.illustrationKey,
     ...current.distractorKeys.slice(0, 2),
@@ -69,7 +76,7 @@ export const Level3Words: React.FC<Level3WordsProps> = ({
 
     if (isCorrect) {
       playSoftChime('success', soundEnabled);
-      speakRussian(current.word.toLowerCase(), soundEnabled, 0.85);
+      speakRussian(current.word.toLowerCase(), soundEnabled, 0.85, 'word');
       setStatus('success');
       onAttempt({
         itemId: current.id,
@@ -94,7 +101,7 @@ export const Level3Words: React.FC<Level3WordsProps> = ({
   };
 
   const handleAddTile = (syl: string) => {
-    speakRussian(syl.toLowerCase(), soundEnabled, 0.82);
+    speakRussian(syl.toLowerCase(), soundEnabled, 0.82, 'syllable');
     const next = [...builtSyllables, syl];
     setBuiltSyllables(next);
 
@@ -103,7 +110,7 @@ export const Level3Words: React.FC<Level3WordsProps> = ({
       const elapsed = Date.now() - startTime;
       if (assembled === current.word) {
         playSoftChime('success', soundEnabled);
-        speakRussian(current.word.toLowerCase(), soundEnabled, 0.85);
+        speakRussian(current.word.toLowerCase(), soundEnabled, 0.85, 'word');
         setStatus('success');
         onAttempt({
           itemId: current.id,
@@ -134,10 +141,12 @@ export const Level3Words: React.FC<Level3WordsProps> = ({
 
   return (
     <div className="space-y-6" data-testid="level-3-stage">
-      {/* Mode switch & progress */}
       <div className="flex flex-wrap items-center justify-between gap-4 border-b-2 border-sky-200/80 pb-4">
-        <div className="text-sm text-slate-600 font-mono-num font-semibold">
-          Слово {wordIdx + 1} из {orderedWords.length} · Уровень 3: Чтение со смыслом
+        <div
+          aria-label={`Слово ${wordIdx + 1} из ${orderedWords.length}`}
+          className="text-lg text-slate-600 font-mono-num font-semibold"
+        >
+          {wordIdx + 1} / {orderedWords.length}
         </div>
         <div className="flex items-center gap-1 p-1.5 bg-white/90 border border-sky-200 rounded-2xl">
           <button
@@ -147,11 +156,12 @@ export const Level3Words: React.FC<Level3WordsProps> = ({
               setStatus('idle');
               setSelectedKey(null);
             }}
+            aria-label="Прочитать слово и выбрать картинку"
             className={`px-3.5 py-1.5 text-xs font-bold rounded-xl transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
               mode === 'match' ? 'bg-emerald-500 text-white shadow-sm' : 'text-slate-600 hover:text-emerald-700'
             }`}
           >
-            Прочитай и покажи
+            Картинки
           </button>
           <button
             type="button"
@@ -160,11 +170,12 @@ export const Level3Words: React.FC<Level3WordsProps> = ({
               setStatus('idle');
               setBuiltSyllables([]);
             }}
+            aria-label="Собрать слово из слогов"
             className={`px-3.5 py-1.5 text-xs font-bold rounded-xl transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
               mode === 'build' ? 'bg-emerald-500 text-white shadow-sm' : 'text-slate-600 hover:text-emerald-700'
             }`}
           >
-            Составь слово
+            Собери
           </button>
         </div>
       </div>
@@ -172,11 +183,9 @@ export const Level3Words: React.FC<Level3WordsProps> = ({
       {/* Word Display with Syllable Blocks */}
       <div className="hc-surface bg-white/95 border-2 border-emerald-200 rounded-3xl p-6 sm:p-8 max-w-4xl mx-auto space-y-6 shadow-sm">
         <div className="flex flex-col items-center text-center space-y-4">
-          <div className="text-sm font-medium text-slate-600">
-            {mode === 'match'
-              ? 'Нажимай на слоги, если нужна подсказка, затем выбери подходящую картинку'
-              : `Собери слово по подсказке: «${current.meaningHint}»`}
-          </div>
+          <h2 className="font-display text-xl font-black text-slate-800">
+            {mode === 'match' ? 'Выбери картинку' : 'Собери слово'}
+          </h2>
 
           {mode === 'match' ? (
             <div className="flex flex-wrap items-center justify-center gap-3">
@@ -185,7 +194,7 @@ export const Level3Words: React.FC<Level3WordsProps> = ({
                   key={`${syl}-${i}`}
                   type="button"
                   onClick={() => {
-                    speakRussian(syl.toLowerCase(), soundEnabled, 0.78);
+                    speakRussian(syl.toLowerCase(), soundEnabled, 0.78, 'syllable');
                   }}
                   aria-label={`Прослушать слог ${syl}`}
                   className={`btn-toy px-5 py-3 rounded-2xl border-2 border-b-4 font-display text-4xl sm:text-5xl font-black cursor-pointer ${
@@ -199,7 +208,7 @@ export const Level3Words: React.FC<Level3WordsProps> = ({
               ))}
               <button
                 type="button"
-                onClick={() => speakRussian(current.word.toLowerCase(), soundEnabled, 0.85)}
+                onClick={() => speakRussian(current.word.toLowerCase(), soundEnabled, 0.85, 'word')}
                 aria-label="Послушать слово целиком"
                 className="btn-toy ml-2 p-3.5 rounded-2xl bg-amber-100 border-2 border-b-4 border-amber-300 text-amber-900 hover:bg-amber-200 cursor-pointer"
               >
@@ -265,12 +274,12 @@ export const Level3Words: React.FC<Level3WordsProps> = ({
                     </button>
                     <button
                       type="button"
-                      onClick={() => speakRussian(LABELS_RU[key].toLowerCase(), soundEnabled, 0.82)}
+                      onClick={() => speakRussian(LABELS_RU[key].toLowerCase(), soundEnabled, 0.82, 'word')}
                       aria-label={`Послушать картинку ${LABELS_RU[key]}`}
                       className="btn-toy inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-sky-100 text-sky-900 border-b-2 border-sky-300 hover:bg-sky-200 text-xs font-bold cursor-pointer"
                     >
                       <Volume2 className="w-3.5 h-3.5" />
-                      Озвучить
+                      Слушать
                     </button>
                   </div>
                 </div>
@@ -306,14 +315,14 @@ export const Level3Words: React.FC<Level3WordsProps> = ({
           <div className="animate-card-pop rounded-2xl bg-emerald-50 border-2 border-emerald-300 p-4 flex flex-wrap items-center justify-between gap-4">
             <div className="flex items-center gap-2 text-emerald-950 font-bold">
               <CheckCircle2 className="w-5 h-5 text-emerald-700" />
-              Браво! Слово «{current.word}» добавлено в альбом «Я прочитал сам».
+              Верно!
             </div>
             <button
               type="button"
               onClick={handleNextWord}
               className="btn-toy inline-flex items-center gap-2 px-5 py-2.5 rounded-2xl bg-emerald-600 text-white font-display font-extrabold border-b-4 border-emerald-800 hover:bg-emerald-700 cursor-pointer"
             >
-              {wordIdx < orderedWords.length - 1 ? 'Следующее слово' : 'Завершить мини-урок'}
+              {wordIdx < orderedWords.length - 1 ? 'Дальше' : 'Готово'}
               <ArrowRight className="w-4 h-4" />
             </button>
           </div>
@@ -321,7 +330,7 @@ export const Level3Words: React.FC<Level3WordsProps> = ({
 
         {status === 'retry' && (
           <div className="animate-gentle-wobble rounded-2xl bg-amber-50 border-2 border-amber-300 p-4 text-sm text-amber-950 font-medium">
-            Попробуй прочитать слоги по порядку ещё раз — подсказка рядом с тобой!
+            Ещё раз
           </div>
         )}
       </div>

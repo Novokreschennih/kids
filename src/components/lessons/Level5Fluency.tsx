@@ -1,0 +1,429 @@
+import React, { useEffect, useRef, useState } from 'react';
+import { Mic, Square, Play, Volume2, CheckCircle2, ArrowRight, ShieldCheck, Sparkles, Loader2 } from 'lucide-react';
+import { STORIES } from '../../engine/curriculum';
+import { buildAiContextFromState, evaluateAsrAttempt, LearnerState } from '../../engine/mastery';
+import {
+  playSoftChime,
+  speakRussian,
+  startRussianRecognition,
+  SpeechRecognitionHandle,
+} from '../../utils/speech';
+
+type FluencyStory = (typeof STORIES)[number] & { isAiGenerated?: boolean };
+
+interface Level5FluencyProps {
+  state: LearnerState;
+  soundEnabled: boolean;
+  localVoiceConsent: boolean;
+  voiceResetToken: number;
+  onAttempt: (params: {
+    itemId: string;
+    label: string;
+    level: number;
+    isCorrect: boolean;
+    responseMs: number;
+  }) => void;
+  onStoryComplete: (storyId: string) => void;
+  onFinishMicroLesson: () => void;
+  onRecordedClipChange: (hasClip: boolean) => void;
+}
+
+export const Level5Fluency: React.FC<Level5FluencyProps> = ({
+  state,
+  soundEnabled,
+  localVoiceConsent,
+  voiceResetToken,
+  onAttempt,
+  onStoryComplete,
+  onFinishMicroLesson,
+  onRecordedClipChange,
+}) => {
+  const [customStories, setCustomStories] = useState<FluencyStory[]>([]);
+  const [storyIdx, setStoryIdx] = useState(0);
+  const [activeLine, setActiveLine] = useState(0);
+  const [isListening, setIsListening] = useState(false);
+  const [isGeneratingStory, setIsGeneratingStory] = useState(false);
+  const [storyGenError, setStoryGenError] = useState<string | null>(null);
+  const [asrFeedback, setAsrFeedback] = useState<{
+    status: 'accepted' | 'low_confidence' | 'retry_gentle';
+    feedback: string;
+    transcript?: string;
+  } | null>(null);
+  const [audioUrl, setAudioUrl] = useState<string | null>(null);
+  const [questionSolved, setQuestionSolved] = useState(false);
+
+  const recHandleRef = useRef<SpeechRecognitionHandle | null>(null);
+  const mediaRecorderRef = useRef<MediaRecorder | null>(null);
+  const chunksRef = useRef<Blob[]>([]);
+  const audioUrlRef = useRef<string | null>(null);
+
+  const allStories: FluencyStory[] = [...STORIES, ...customStories];
+  const story = allStories[storyIdx] ?? allStories[0];
+  const currentSentence = story.sentences[activeLine] ?? story.sentences[0];
+
+  const clearLocalClip = () => {
+    if (audioUrlRef.current) {
+      URL.revokeObjectURL(audioUrlRef.current);
+      audioUrlRef.current = null;
+    }
+    setAudioUrl(null);
+    onRecordedClipChange(false);
+  };
+
+  useEffect(() => {
+    clearLocalClip();
+  }, [voiceResetToken]);
+
+  useEffect(() => {
+    return () => {
+      if (audioUrlRef.current) {
+        URL.revokeObjectURL(audioUrlRef.current);
+      }
+    };
+  }, []);
+
+  const handleStartReadAloud = async () => {
+    setAsrFeedback(null);
+
+    if (!localVoiceConsent) {
+      setAsrFeedback({
+        status: 'low_confidence',
+        feedback:
+          'Запись с микрофона отключена в настройках приватности («Родителям → Время и приватность»). Прочитайте историю вслух вместе и нажмите «Подтвердить чтение».',
+      });
+      return;
+    }
+
+    setIsListening(true);
+
+    // Local-only recording for child self-playback ("Послушай себя")
+    if (typeof navigator !== 'undefined' && navigator.mediaDevices?.getUserMedia) {
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        const recorder = new MediaRecorder(stream);
+        chunksRef.current = [];
+        recorder.ondataavailable = (e) => {
+          if (e.data.size > 0) chunksRef.current.push(e.data);
+        };
+        recorder.onstop = () => {
+          const blob = new Blob(chunksRef.current, { type: 'audio/webm' });
+          if (audioUrlRef.current) {
+            URL.revokeObjectURL(audioUrlRef.current);
+          }
+          const url = URL.createObjectURL(blob);
+          audioUrlRef.current = url;
+          setAudioUrl(url);
+          onRecordedClipChange(true);
+          stream.getTracks().forEach((t) => t.stop());
+        };
+        mediaRecorderRef.current = recorder;
+        recorder.start();
+      } catch {
+        // Microphone permission denied or unavailable in headless browser; graceful fallback below
+      }
+    }
+
+    const handle = startRussianRecognition({
+      onResult: (transcript, confidence) => {
+        const evaluated = evaluateAsrAttempt(currentSentence, transcript, confidence);
+        setAsrFeedback({ ...evaluated, transcript });
+        if (evaluated.status === 'accepted') {
+          playSoftChime('success', soundEnabled);
+        }
+      },
+      onError: () => {
+        // Never punish child if mic/ASR fails
+        const fallback = evaluateAsrAttempt(currentSentence, '', 0.2);
+        setAsrFeedback(fallback);
+      },
+      onEnd: () => {
+        setIsListening(false);
+        if (mediaRecorderRef.current && mediaRecorderRef.current.state === 'recording') {
+          mediaRecorderRef.current.stop();
+        }
+      },
+    });
+
+    recHandleRef.current = handle;
+    if (!handle.supported) {
+      // Headless or browser without Web Speech ASR: enter gentle non-punitive parent-confirm flow
+      setTimeout(() => {
+        setIsListening(false);
+        if (mediaRecorderRef.current && mediaRecorderRef.current.state === 'recording') {
+          mediaRecorderRef.current.stop();
+        }
+        setAsrFeedback({
+          status: 'low_confidence',
+          feedback:
+            'Микрофон или распознавание речи в этом браузере недоступны. Прочитайте вслух вместе и нажмите «Подтвердить чтение».',
+        });
+      }, 500);
+    }
+  };
+
+  const handleStopReadAloud = () => {
+    recHandleRef.current?.stop();
+    if (mediaRecorderRef.current && mediaRecorderRef.current.state === 'recording') {
+      mediaRecorderRef.current.stop();
+    }
+    setIsListening(false);
+  };
+
+  const handleParentConfirm = () => {
+    playSoftChime('success', soundEnabled);
+    setAsrFeedback({
+      status: 'accepted',
+      feedback: 'Чтение подтверждено! Молодец, что читаешь выразительно.',
+    });
+    if (activeLine < story.sentences.length - 1) {
+      setActiveLine((l) => l + 1);
+    }
+  };
+
+  const handlePlaySelf = () => {
+    if (!audioUrl) return;
+    const audio = new Audio(audioUrl);
+    audio.play().catch(() => {});
+  };
+
+  const handleAnswerQuestion = (isCorrect: boolean) => {
+    onAttempt({
+      itemId: story.id,
+      label: story.title,
+      level: 5,
+      isCorrect,
+      responseMs: 2500,
+    });
+    if (isCorrect) {
+      playSoftChime('success', soundEnabled);
+      setQuestionSolved(true);
+      onStoryComplete(story.id);
+    } else {
+      playSoftChime('gentle', soundEnabled);
+    }
+  };
+
+  const handleGeneratePersonalStory = async () => {
+    if (isGeneratingStory) return;
+    setStoryGenError(null);
+    setIsGeneratingStory(true);
+    try {
+      const ctx = buildAiContextFromState(state);
+      const res = await fetch('/api/ai/story', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          childName: ctx.childName,
+          masteredLetters: ctx.masteredLetters,
+          masteredSyllables: ctx.masteredSyllables,
+          unlockedWords: ctx.unlockedWords,
+        }),
+      });
+      const data = (await res.json()) as { story?: FluencyStory; error?: string };
+      if (!res.ok || !data.story) {
+        setStoryGenError(data.error || 'Не удалось составить личную историю. Попробуйте ещё раз.');
+        return;
+      }
+      clearLocalClip();
+      const nextIndex = allStories.length;
+      setCustomStories((prev) => [...prev, data.story!]);
+      setStoryIdx(nextIndex);
+      setActiveLine(0);
+      setAsrFeedback(null);
+      setQuestionSolved(false);
+    } catch {
+      setStoryGenError('Не удалось подключиться к серверу историй. Попробуйте ещё раз.');
+    } finally {
+      setIsGeneratingStory(false);
+    }
+  };
+
+  const handleNextStory = () => {
+    clearLocalClip();
+    if (storyIdx < allStories.length - 1) {
+      setStoryIdx((i) => i + 1);
+      setActiveLine(0);
+      setAsrFeedback(null);
+      setQuestionSolved(false);
+    } else {
+      onFinishMicroLesson();
+    }
+  };
+
+  return (
+    <div className="space-y-6" data-testid="level-5-stage">
+      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 pb-4">
+        <div className="text-sm text-slate-500 font-mono-num">
+          История {storyIdx + 1} из {allStories.length} · Уровень 5: Микротекст и чтение вслух
+        </div>
+        <div className="flex flex-wrap items-center gap-2.5">
+          <button
+            type="button"
+            onClick={handleGeneratePersonalStory}
+            disabled={isGeneratingStory}
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-sky-300 bg-sky-50 text-sky-900 font-semibold hover:bg-sky-100 disabled:opacity-60 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+          >
+            {isGeneratingStory ? (
+              <Loader2 className="w-4 h-4 text-sky-700 animate-spin" />
+            ) : (
+              <Sparkles className="w-4 h-4 text-sky-700" />
+            )}
+            {isGeneratingStory ? 'Сочиняем историю...' : 'Личная история'}
+          </button>
+
+          <button
+            type="button"
+            onClick={() => speakRussian(story.sentences.join(' '), soundEnabled, 0.88)}
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-100 text-slate-800 font-semibold hover:bg-slate-200 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+          >
+            <Volume2 className="w-5 h-5 text-sky-600" />
+            Образец интонации
+          </button>
+        </div>
+      </div>
+
+      {storyGenError && (
+        <div
+          role="alert"
+          data-testid="ai-story-error"
+          className="rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-950 font-medium"
+        >
+          {storyGenError}
+        </div>
+      )}
+
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+        {/* Story text with reading guide */}
+        <div className="lg:col-span-7 hc-surface bg-white border border-slate-200 rounded-2xl p-6 sm:p-8 space-y-6">
+          <div className="space-y-1">
+            {story.isAiGenerated && (
+              <div className="text-xs font-medium text-sky-700">
+                Подобрано по знакомым словам · Для {state.childName}
+              </div>
+            )}
+            <h2 className="font-display text-2xl sm:text-3xl font-bold text-slate-900">{story.title}</h2>
+          </div>
+
+          <div className="space-y-3">
+            {story.sentences.map((line, idx) => {
+              const isActive = idx === activeLine;
+              return (
+                <button
+                  key={line}
+                  type="button"
+                  onClick={() => {
+                    setActiveLine(idx);
+                    speakRussian(line, soundEnabled, 0.85);
+                  }}
+                  className={`w-full text-left px-5 py-4 rounded-xl border transition-colors cursor-pointer text-xl sm:text-2xl font-medium ${
+                    isActive
+                      ? 'bg-sky-50 border-sky-400 text-slate-950'
+                      : 'bg-slate-50 border-slate-200 text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  {line}
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="flex flex-wrap items-center gap-3 pt-2">
+            {!isListening ? (
+              <button
+                type="button"
+                onClick={handleStartReadAloud}
+                className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-sky-600 text-white font-semibold hover:bg-sky-700 transition-colors cursor-pointer"
+              >
+                <Mic className="w-5 h-5" />
+                Прочитать строку вслух
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={handleStopReadAloud}
+                className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-red-600 text-white font-semibold hover:bg-red-700 transition-colors cursor-pointer"
+              >
+                <Square className="w-4 h-4" />
+                Остановить запись
+              </button>
+            )}
+
+            {audioUrl && (
+              <button
+                type="button"
+                onClick={handlePlaySelf}
+                className="inline-flex items-center gap-2 px-4 py-3 rounded-xl border border-slate-300 bg-white text-slate-800 font-semibold hover:bg-slate-50 cursor-pointer"
+              >
+                <Play className="w-4 h-4 text-sky-600" />
+                Послушать себя
+              </button>
+            )}
+
+            <button
+              type="button"
+              onClick={handleParentConfirm}
+              className="inline-flex items-center gap-2 px-4 py-3 rounded-xl border border-emerald-300 bg-emerald-50 text-emerald-900 font-semibold hover:bg-emerald-100 transition-colors cursor-pointer"
+            >
+              <ShieldCheck className="w-4 h-4 text-emerald-700" />
+              Подтвердить чтение
+            </button>
+          </div>
+
+          {asrFeedback && (
+            <div
+              role="status"
+              className={`rounded-xl border p-4 text-sm font-medium ${
+                asrFeedback.status === 'accepted'
+                  ? 'bg-emerald-50 border-emerald-300 text-emerald-950'
+                  : 'bg-amber-50 border-amber-300 text-amber-950'
+              }`}
+            >
+              <div>{asrFeedback.feedback}</div>
+              {asrFeedback.transcript && (
+                <div className="text-xs text-slate-600 mt-1">Услышано: «{asrFeedback.transcript}»</div>
+              )}
+            </div>
+          )}
+        </div>
+
+        {/* Comprehension Check */}
+        <div className="lg:col-span-5 hc-surface bg-white border border-slate-200 rounded-2xl p-6 space-y-5">
+          <div>
+            <div className="text-xs font-medium text-slate-500">Проверка понимания</div>
+            <h3 className="text-xl font-bold text-slate-900 mt-1">{story.comprehensionQuestion}</h3>
+          </div>
+
+          <div className="space-y-3">
+            {story.options.map((opt) => (
+              <button
+                key={opt.id}
+                type="button"
+                onClick={() => handleAnswerQuestion(opt.isCorrect)}
+                className="w-full text-left px-4 py-3.5 rounded-xl border border-slate-200 bg-slate-50 hover:border-sky-500 hover:bg-sky-50 font-medium text-slate-900 transition-colors cursor-pointer"
+              >
+                {opt.text}
+              </button>
+            ))}
+          </div>
+
+          {questionSolved && (
+            <div className="rounded-xl bg-emerald-50 border border-emerald-300 p-4 space-y-3">
+              <div className="flex items-center gap-2 text-emerald-950 font-semibold">
+                <CheckCircle2 className="w-5 h-5 text-emerald-700" />
+                История прочитана и понята!
+              </div>
+              <button
+                type="button"
+                onClick={handleNextStory}
+                className="w-full inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-emerald-700 text-white font-semibold hover:bg-emerald-800 transition-colors cursor-pointer"
+              >
+                {storyIdx < allStories.length - 1 ? 'Следующая история' : 'Завершить мини-урок'}
+                <ArrowRight className="w-4 h-4" />
+              </button>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+};

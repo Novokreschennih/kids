@@ -1,0 +1,63 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --font-sans: 'Manrope', system-ui, -apple-system, sans-serif;
+    --font-serif: 'Lora', Georgia, serif;
+    --font-mono: 'IBM Plex Mono', monospace;
+  }
+
+  body {
+    font-family: var(--font-sans);
+    background-color: #f8fafc;
+    color: #0f172a;
+    -webkit-font-smoothing: antialiased;
+    margin: 0;
+  }
+}
+
+.font-display {
+  font-family: var(--font-serif);
+}
+
+.font-mono-num {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.dyslexia-mode {
+  letter-spacing: 0.08em;
+  word-spacing: 0.22em;
+  line-height: 1.75;
+}
+
+.high-contrast-mode {
+  background-color: #ffffff !important;
+  color: #000000 !important;
+}
+
+.high-contrast-mode .hc-surface {
+  background-color: #fffbeb !important;
+  border-color: #000000 !important;
+  color: #000000 !important;
+}
+
+.high-contrast-mode .hc-muted {
+  color: #1e293b !important;
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  body {
+    background: #ffffff !important;
+    color: #000000 !important;
+  }
+  .print-sheet {
+    display: block !important;
+    padding: 0 !important;
+    border: none !important;
+    box-shadow: none !important;
+  }
+}

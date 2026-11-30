@@ -1,0 +1,664 @@
+import React, { useMemo, useState } from 'react';
+import {
+  Printer,
+  Trash2,
+  RotateCcw,
+  CheckCircle2,
+  AlertCircle,
+  Clock,
+  ShieldCheck,
+  Sparkles,
+  Loader2,
+} from 'lucide-react';
+import {
+  Bar,
+  BarChart,
+  CartesianGrid,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from 'recharts';
+import { OFFLINE_ACTIVITIES, PHONEMES, SYLLABLES } from '../engine/curriculum';
+import {
+  buildAiContextFromState,
+  DailyExercisePoint,
+  getDailyExerciseSeries,
+  getDueSrsItems,
+  getErrorSummaries,
+  getParentRecommendations,
+  LearnerState,
+} from '../engine/mastery';
+
+interface AiParentInsights {
+  summary: string;
+  focusItems: string[];
+  offlineGame: {
+    title: string;
+    durationMin: number;
+    steps: string[];
+  };
+}
+
+interface ParentCabinetViewProps {
+  state: LearnerState;
+  hasLocalAudioClips: boolean;
+  onUpdateChildName: (name: string) => void;
+  onUpdateDailyLimit: (minutes: number) => void;
+  onToggleVoiceConsent: () => void;
+  onDeleteVoiceRecordings: () => void;
+  onResetProgress: () => void;
+  onSeedDemoProgress: () => void;
+  onReturnToChild: () => void;
+}
+
+export const ParentCabinetView: React.FC<ParentCabinetViewProps> = ({
+  state,
+  hasLocalAudioClips,
+  onUpdateChildName,
+  onUpdateDailyLimit,
+  onToggleVoiceConsent,
+  onDeleteVoiceRecordings,
+  onResetProgress,
+  onSeedDemoProgress,
+  onReturnToChild,
+}) => {
+  const [activeTab, setActiveTab] = useState<'analytics' | 'printables' | 'privacy'>('analytics');
+  const [chartDays, setChartDays] = useState<7 | 14>(7);
+  const [voiceClearedMsg, setVoiceClearedMsg] = useState(false);
+  const [aiInsights, setAiInsights] = useState<AiParentInsights | null>(null);
+  const [aiLoading, setAiLoading] = useState(false);
+  const [aiError, setAiError] = useState<string | null>(null);
+
+  const recommendations = getParentRecommendations(state);
+  const errorSummaries = getErrorSummaries(state);
+  const dueSrs = getDueSrsItems(state);
+  const dailySeries = useMemo(() => getDailyExerciseSeries(state, chartDays), [state, chartDays]);
+  const totalExercisesInRange = dailySeries.reduce((acc, d) => acc + d.total, 0);
+  const totalCorrectInRange = dailySeries.reduce((acc, d) => acc + d.correct, 0);
+  const activeDaysInRange = dailySeries.filter((d) => d.total > 0).length;
+
+  const handleFetchAiInsights = async () => {
+    if (aiLoading) return;
+    setAiError(null);
+    setAiLoading(true);
+    try {
+      const context = buildAiContextFromState(state);
+      const res = await fetch('/api/ai/parent-insights', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ context }),
+      });
+      const data = (await res.json()) as { insights?: AiParentInsights; error?: string };
+      if (!res.ok || !data.insights) {
+        setAiError(data.error || 'Не удалось получить разбор. Попробуйте позже.');
+        return;
+      }
+      setAiInsights(data.insights);
+    } catch {
+      setAiError('Ошибка соединения с сервером при подготовке разбора.');
+    } finally {
+      setAiLoading(false);
+    }
+  };
+
+  const letterItems = PHONEMES.map((p) => ({
+    unit: p,
+    mastery: state.items[p.id],
+  }));
+
+  const syllableItems = SYLLABLES.map((s) => ({
+    unit: s,
+    mastery: state.items[s.id],
+  }));
+
+  const handlePrint = () => {
+    window.print();
+  };
+
+  return (
+    <div className="space-y-8" data-testid="parent-cabinet-view">
+      {/* Header & Tabs */}
+      <div className="no-print flex flex-wrap items-end justify-between gap-4 border-b border-slate-200 pb-5">
+        <div>
+          <div className="text-sm text-slate-500">
+            Прозрачная диагностика · Профиль: {state.childName}
+          </div>
+          <h1 className="font-display text-3xl font-bold text-slate-900 mt-1">
+            Родительский кабинет
+          </h1>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="flex items-center gap-1 p-1 bg-slate-100 rounded-lg">
+            <button
+              type="button"
+              onClick={() => setActiveTab('analytics')}
+              className={`px-3 py-1.5 text-xs font-semibold rounded-md transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                activeTab === 'analytics' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              Освоение и советы
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveTab('printables')}
+              className={`px-3 py-1.5 text-xs font-semibold rounded-md transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                activeTab === 'printables' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              Печатные карточки
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveTab('privacy')}
+              className={`px-3 py-1.5 text-xs font-semibold rounded-md transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                activeTab === 'privacy' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              Время и приватность
+            </button>
+          </div>
+
+          <button
+            type="button"
+            onClick={onReturnToChild}
+            className="px-4 py-2 rounded-xl border border-slate-300 bg-white text-slate-800 text-sm font-semibold hover:bg-slate-50 cursor-pointer whitespace-nowrap shrink-0"
+          >
+            В детский режим
+          </button>
+        </div>
+      </div>
+
+      {activeTab === 'analytics' && (
+        <div className="space-y-8">
+          {/* Transparent Recommendations + On-Demand AI Coach */}
+          <section className="bg-white border border-slate-200 rounded-2xl p-6 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <h2 className="text-lg font-bold text-slate-900">Рекомендации методиста по текущему прогрессу</h2>
+              <button
+                type="button"
+                onClick={handleFetchAiInsights}
+                disabled={aiLoading}
+                data-testid="ai-parent-insights-btn"
+                className="inline-flex items-center gap-2 px-4 py-2 rounded-xl border border-sky-300 bg-sky-50 text-sky-900 text-xs font-semibold hover:bg-sky-100 disabled:opacity-60 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+              >
+                {aiLoading ? (
+                  <Loader2 className="w-3.5 h-3.5 text-sky-700 animate-spin" />
+                ) : (
+                  <Sparkles className="w-3.5 h-3.5 text-sky-700" />
+                )}
+                {aiLoading ? 'Готовим разбор...' : 'Персональный разбор (ИИ)'}
+              </button>
+            </div>
+
+            <ul className="space-y-2.5">
+              {recommendations.map((rec, i) => (
+                <li key={i} className="flex items-start gap-3 text-sm text-slate-800">
+                  <AlertCircle className="w-4 h-4 text-sky-600 mt-0.5 shrink-0" />
+                  <span>{rec}</span>
+                </li>
+              ))}
+            </ul>
+
+            {aiError && (
+              <div
+                role="alert"
+                data-testid="ai-parent-insights-error"
+                className="rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-xs text-amber-950 font-medium"
+              >
+                {aiError}
+              </div>
+            )}
+
+            {aiInsights && (
+              <div
+                data-testid="ai-parent-insights-result"
+                className="border-t border-slate-200 pt-4 space-y-4"
+              >
+                <div className="space-y-1.5">
+                  <div className="text-xs font-semibold text-sky-800">
+                    ИИ-разбор по данным {state.childName}
+                  </div>
+                  <p className="text-sm text-slate-800 leading-relaxed">{aiInsights.summary}</p>
+                </div>
+
+                {aiInsights.focusItems.length > 0 && (
+                  <div className="space-y-1.5">
+                    <div className="text-xs font-semibold text-slate-700">На что обратить внимание</div>
+                    <ul className="space-y-1.5 text-sm text-slate-700 list-disc pl-5">
+                      {aiInsights.focusItems.map((item, idx) => (
+                        <li key={idx}>{item}</li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+
+                <div className="rounded-xl bg-slate-50 border border-slate-200 p-4 space-y-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+                    <strong className="text-slate-900">
+                      Игра без экрана на сегодня: {aiInsights.offlineGame.title}
+                    </strong>
+                    <span className="font-mono-num text-xs text-slate-500">
+                      {aiInsights.offlineGame.durationMin} мин
+                    </span>
+                  </div>
+                  {aiInsights.offlineGame.steps.length > 0 && (
+                    <ol className="space-y-1 text-xs text-slate-700 list-decimal pl-4">
+                      {aiInsights.offlineGame.steps.map((step, idx) => (
+                        <li key={idx}>{step}</li>
+                      ))}
+                    </ol>
+                  )}
+                </div>
+              </div>
+            )}
+          </section>
+
+          {/* Daily Exercises Recharts Visualization */}
+          <section
+            className="bg-white border border-slate-200 rounded-2xl p-6 space-y-5"
+            data-testid="daily-progress-chart-section"
+          >
+            <div className="flex flex-wrap items-start justify-between gap-4">
+              <div className="space-y-1">
+                <h2 className="text-lg font-bold text-slate-900">
+                  Выполненные упражнения по дням
+                </h2>
+                <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500 font-mono-num">
+                  <span>Всего за {chartDays} дн.: {totalExercisesInRange}</span>
+                  <span aria-hidden="true">·</span>
+                  <span>Успешно: {totalCorrectInRange}</span>
+                  <span aria-hidden="true">·</span>
+                  <span>Активных дней: {activeDaysInRange}</span>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-1 p-1 bg-slate-100 rounded-lg">
+                <button
+                  type="button"
+                  onClick={() => setChartDays(7)}
+                  className={`px-3 py-1.5 text-xs font-semibold rounded-md transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                    chartDays === 7 ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  7 дней
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setChartDays(14)}
+                  className={`px-3 py-1.5 text-xs font-semibold rounded-md transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                    chartDays === 14 ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  14 дней
+                </button>
+              </div>
+            </div>
+
+            {totalExercisesInRange === 0 ? (
+              <div className="rounded-xl bg-slate-50 border border-slate-200 px-5 py-10 text-center space-y-2">
+                <p className="text-sm font-semibold text-slate-800">
+                  За последние {chartDays} дней выполненных упражнений пока нет
+                </p>
+                <p className="text-xs text-slate-500">
+                  После первых заданий в мини-уроке здесь появится динамика активности по дням.
+                </p>
+              </div>
+            ) : (
+              <div className="space-y-3">
+                <div className="flex flex-wrap items-center gap-5 text-xs text-slate-600">
+                  <span className="inline-flex items-center gap-2">
+                    <span className="w-3 h-3 rounded-xs bg-sky-600 inline-block" aria-hidden="true" />
+                    Всего выполнено
+                  </span>
+                  <span className="inline-flex items-center gap-2">
+                    <span className="w-3 h-3 rounded-xs bg-emerald-600 inline-block" aria-hidden="true" />
+                    Верно с первой попытки
+                  </span>
+                </div>
+
+                <div className="w-full h-64 min-w-0" data-testid="daily-exercises-chart">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <BarChart
+                      data={dailySeries}
+                      margin={{ top: 8, right: 8, left: -16, bottom: 0 }}
+                      barGap={4}
+                    >
+                      <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e2e8f0" />
+                      <XAxis
+                        dataKey={chartDays === 7 ? 'weekday' : 'shortDate'}
+                        tick={{ fill: '#64748b', fontSize: 12 }}
+                        axisLine={{ stroke: '#e2e8f0' }}
+                        tickLine={false}
+                      />
+                      <YAxis
+                        allowDecimals={false}
+                        tick={{ fill: '#64748b', fontSize: 12 }}
+                        axisLine={false}
+                        tickLine={false}
+                      />
+                      <Tooltip
+                        cursor={{ fill: '#f8fafc' }}
+                        content={({ active, payload }) => {
+                          if (!active || !payload || payload.length === 0) return null;
+                          const point = payload[0].payload as DailyExercisePoint;
+                          return (
+                            <div className="bg-white border border-slate-200 rounded-xl px-3.5 py-2.5 shadow-sm text-xs space-y-1">
+                              <div className="font-bold text-slate-900">
+                                {point.weekday} · {point.shortDate}
+                              </div>
+                              <div className="text-slate-700 font-mono-num">
+                                Всего выполнено: <strong>{point.total}</strong>
+                              </div>
+                              <div className="text-emerald-700 font-mono-num">
+                                Верно с 1-й попытки: <strong>{point.correct}</strong>
+                              </div>
+                              {point.needsPractice > 0 && (
+                                <div className="text-amber-700 font-mono-num">
+                                  На повторение: <strong>{point.needsPractice}</strong>
+                                </div>
+                              )}
+                            </div>
+                          );
+                        }}
+                      />
+                      <Bar
+                        dataKey="total"
+                        name="Всего выполнено"
+                        fill="#0284c7"
+                        radius={[6, 6, 0, 0]}
+                        maxBarSize={28}
+                      />
+                      <Bar
+                        dataKey="correct"
+                        name="Верно"
+                        fill="#059669"
+                        radius={[6, 6, 0, 0]}
+                        maxBarSize={28}
+                      />
+                    </BarChart>
+                  </ResponsiveContainer>
+                </div>
+              </div>
+            )}
+          </section>
+
+          {/* Mastery Matrices */}
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <section className="bg-white border border-slate-200 rounded-2xl p-6 space-y-4">
+              <div className="flex items-baseline justify-between">
+                <h2 className="text-lg font-bold text-slate-900">Освоение звуков и букв</h2>
+                <span className="text-xs text-slate-500">Порядок введения: гласные → сонорные</span>
+              </div>
+              <div className="grid grid-cols-3 sm:grid-cols-4 gap-3">
+                {letterItems.map(({ unit, mastery }) => {
+                  const pct = Math.round((mastery?.score ?? 0) * 100);
+                  const isWeak = mastery && mastery.attempts > 0 && mastery.score < 0.65;
+                  return (
+                    <div
+                      key={unit.id}
+                      className={`rounded-xl p-3 ${
+                        isWeak ? 'bg-amber-50 border border-amber-300' : 'bg-slate-50'
+                      }`}
+                    >
+                      <div className="flex items-baseline justify-between">
+                        <span className="text-xl font-extrabold text-slate-900">{unit.letter}</span>
+                        <span className="font-mono-num text-xs font-semibold text-slate-600">{pct}%</span>
+                      </div>
+                      <div className="text-[11px] text-slate-500 mt-1">
+                        {mastery?.attempts ? `Попыток: ${mastery.attempts}` : 'Ещё не изучен'}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </section>
+
+            <section className="bg-white border border-slate-200 rounded-2xl p-6 space-y-4">
+              <div className="flex items-baseline justify-between">
+                <h2 className="text-lg font-bold text-slate-900">Слоги-слияния и SRS</h2>
+                <span className="text-xs text-slate-500">Повторение: {dueSrs.length} в очереди</span>
+              </div>
+              <div className="grid grid-cols-3 sm:grid-cols-4 gap-3">
+                {syllableItems.map(({ unit, mastery }) => {
+                  const pct = Math.round((mastery?.score ?? 0) * 100);
+                  const isWeak = mastery && mastery.attempts > 0 && mastery.score < 0.65;
+                  return (
+                    <div
+                      key={unit.id}
+                      className={`rounded-xl p-3 ${
+                        isWeak ? 'bg-amber-50 border border-amber-300' : 'bg-slate-50'
+                      }`}
+                    >
+                      <div className="flex items-baseline justify-between">
+                        <span className="text-lg font-extrabold text-slate-900">{unit.syllable}</span>
+                        <span className="font-mono-num text-xs font-semibold text-slate-600">{pct}%</span>
+                      </div>
+                      <div className="text-[11px] text-slate-500 mt-1">
+                        {mastery?.avgResponseMs
+                          ? `${(mastery.avgResponseMs / 1000).toFixed(1)} с`
+                          : 'Впереди'}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </section>
+          </div>
+
+          {/* Error Bank & Offline Ideas */}
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <section className="bg-white border border-slate-200 rounded-2xl p-6 space-y-4">
+              <h2 className="text-lg font-bold text-slate-900">Банк типичных трудностей</h2>
+              {errorSummaries.length === 0 ? (
+                <p className="text-sm text-slate-600">
+                  Зафиксированных трудностей пока нет. Приложение бережно отслеживает путаницу звуков и паузы при слиянии слогов.
+                </p>
+              ) : (
+                <div className="divide-y divide-slate-200">
+                  {errorSummaries.map((err) => (
+                    <div key={err.pattern} className="py-3 first:pt-0 last:pb-0 space-y-1">
+                      <div className="flex items-center justify-between text-sm font-semibold text-slate-900">
+                        <span>{err.label}</span>
+                        <span className="font-mono-num text-xs text-amber-800">{err.count} раз(а)</span>
+                      </div>
+                      <p className="text-xs text-slate-600">{err.advice}</p>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </section>
+
+            <section className="bg-white border border-slate-200 rounded-2xl p-6 space-y-4">
+              <h2 className="text-lg font-bold text-slate-900">Чем заняться офлайн (без экрана)</h2>
+              <div className="divide-y divide-slate-200">
+                {OFFLINE_ACTIVITIES.map((act) => (
+                  <div key={act.id} className="py-3 first:pt-0 last:pb-0 space-y-1">
+                    <div className="flex items-center justify-between text-sm">
+                      <strong className="text-slate-900">{act.title}</strong>
+                      <span className="text-xs text-slate-500">{act.age}</span>
+                    </div>
+                    <p className="text-xs text-slate-600 leading-relaxed">{act.description}</p>
+                  </div>
+                ))}
+              </div>
+            </section>
+          </div>
+        </div>
+      )}
+
+      {activeTab === 'printables' && (
+        <div className="space-y-6">
+          <div className="no-print bg-white border border-slate-200 rounded-2xl p-6 flex flex-wrap items-center justify-between gap-4">
+            <div className="space-y-1">
+              <h2 className="text-lg font-bold text-slate-900">Карточки букв и слогов для вырезания</h2>
+              <p className="text-sm text-slate-600">
+                Гласные выделены красным, согласные — синим. На обратной стороне напоминайте ребёнку только звук.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={handlePrint}
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-slate-900 text-white font-semibold text-sm hover:bg-slate-800 cursor-pointer"
+            >
+              <Printer className="w-4 h-4" />
+              Распечатать лист
+            </button>
+          </div>
+
+          <div className="print-sheet bg-white border border-slate-200 rounded-2xl p-6 space-y-6">
+            <div>
+              <h3 className="text-sm font-bold text-slate-700 mb-3">Звуковые карточки (1–{PHONEMES.length})</h3>
+              <div className="grid grid-cols-4 sm:grid-cols-6 gap-3">
+                {PHONEMES.map((p) => (
+                  <div
+                    key={p.id}
+                    className="border-2 border-dashed border-slate-300 rounded-xl p-4 text-center space-y-1"
+                  >
+                    <div
+                      className={`text-4xl font-extrabold ${
+                        p.category === 'vowel' ? 'text-red-600' : 'text-sky-700'
+                      }`}
+                    >
+                      {p.letter}
+                    </div>
+                    <div className="text-xs text-slate-500">звук «{p.soundCue}»</div>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <div>
+              <h3 className="text-sm font-bold text-slate-700 mb-3">Карточки слогов-слияний</h3>
+              <div className="grid grid-cols-4 sm:grid-cols-6 gap-3">
+                {SYLLABLES.map((s) => (
+                  <div
+                    key={s.id}
+                    className="border-2 border-dashed border-slate-300 rounded-xl p-4 text-center"
+                  >
+                    <div className="text-3xl font-extrabold text-slate-900">{s.syllable}</div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {activeTab === 'privacy' && (
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          {/* Screen time limit */}
+          <section className="bg-white border border-slate-200 rounded-2xl p-6 space-y-5">
+            <div className="flex items-center gap-2.5">
+              <Clock className="w-5 h-5 text-sky-600" />
+              <h2 className="text-lg font-bold text-slate-900">Ограничение экранного времени</h2>
+            </div>
+            <div className="space-y-3">
+              <div className="flex items-center justify-between text-sm">
+                <label htmlFor="daily-limit-slider" className="font-semibold text-slate-800">
+                  Дневной лимит занятий:
+                </label>
+                <span className="font-mono-num font-bold text-slate-900">
+                  {state.settings.dailyLimitMinutes} мин/день
+                </span>
+              </div>
+              <input
+                id="daily-limit-slider"
+                type="range"
+                min={5}
+                max={30}
+                step={5}
+                value={state.settings.dailyLimitMinutes}
+                onChange={(e) => onUpdateDailyLimit(Number(e.target.value))}
+                className="w-full accent-sky-600 cursor-pointer"
+              />
+              <p className="text-xs text-slate-500">
+                Рекомендуем 5–15 минут в день. Когда время подойдёт к концу, Умка мягко предложит перерыв без штрафов.
+              </p>
+            </div>
+
+            <div className="border-t border-slate-200 pt-4 space-y-2">
+              <label htmlFor="child-name-input" className="block text-sm font-semibold text-slate-800">
+                Имя ребёнка в профиле:
+              </label>
+              <input
+                id="child-name-input"
+                type="text"
+                maxLength={24}
+                value={state.childName}
+                onChange={(e) => onUpdateChildName(e.target.value)}
+                placeholder="Например, Миша"
+                className="w-full sm:w-64 px-3.5 py-2 rounded-xl border border-slate-300 text-sm text-slate-900 focus:outline-none focus:border-sky-600"
+              />
+            </div>
+          </section>
+
+          {/* Privacy & Voice Recordings */}
+          <section className="bg-white border border-slate-200 rounded-2xl p-6 space-y-5">
+            <div className="flex items-center gap-2.5">
+              <ShieldCheck className="w-5 h-5 text-emerald-700" />
+              <h2 className="text-lg font-bold text-slate-900">Приватность и записи голоса (COPPA / GDPR-K)</h2>
+            </div>
+
+            <p className="text-sm text-slate-600">
+              Весь прогресс хранится локально на этом устройстве. Записи голоса не отправляются на внешние серверы и могут быть удалены одной кнопкой.
+            </p>
+
+            <label className="flex items-start gap-3 text-sm text-slate-800 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={state.settings.localVoiceConsent}
+                onChange={onToggleVoiceConsent}
+                className="mt-1 w-4 h-4 accent-sky-600"
+              />
+              <span>Разрешить локальное прослушивание чтения вслух в текущем браузере</span>
+            </label>
+
+            <div className="flex flex-wrap items-center gap-3 pt-1">
+              <button
+                type="button"
+                onClick={() => {
+                  onDeleteVoiceRecordings();
+                  setVoiceClearedMsg(true);
+                }}
+                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-red-300 bg-red-50 text-red-900 text-sm font-semibold hover:bg-red-100 cursor-pointer"
+              >
+                <Trash2 className="w-4 h-4" />
+                Удалить записи голоса
+              </button>
+              <span className="text-xs text-slate-500">
+                {hasLocalAudioClips ? 'Есть временная запись в памяти' : 'Записей голоса нет'}
+              </span>
+            </div>
+
+            {voiceClearedMsg && (
+              <div className="flex items-center gap-2 text-xs font-semibold text-emerald-700">
+                <CheckCircle2 className="w-4 h-4" />
+                Все временные голосовые фрагменты очищены.
+              </div>
+            )}
+
+            <div className="border-t border-slate-200 pt-4 flex flex-wrap items-center gap-3">
+              <button
+                type="button"
+                onClick={onResetProgress}
+                className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border border-slate-200 text-slate-700 text-xs font-semibold hover:bg-slate-50 cursor-pointer"
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+                Начать с чистого листа
+              </button>
+              <button
+                type="button"
+                onClick={onSeedDemoProgress}
+                className="px-3.5 py-2 rounded-xl border border-slate-200 text-slate-700 text-xs font-semibold hover:bg-slate-50 cursor-pointer"
+              >
+                Восстановить учебный пример
+              </button>
+            </div>
+          </section>
+        </div>
+      )}
+    </div>
+  );
+};

@@ -1,0 +1,6 @@
+{
+  "name": "Слогомир — Обучение чтению с нуля",
+  "description": "Адаптивный тренажёр обучения чтению на русском языке с нуля: фонематический слух, звуковой метод, слогослияние, чтение слов и родительский кабинет.",
+  "requestFramePermissions": ["microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

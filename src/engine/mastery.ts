@@ -1,0 +1,713 @@
+import { AUDITORY_TASKS, LEVELS, PHONEMES, SENTENCES, STORIES, SYLLABLES, WORDS } from './curriculum';
+
+export type ErrorPatternId =
+  | 'letter_name_trap'
+  | 'r_articulation'
+  | 'mirror_confusion'
+  | 'syllable_pause'
+  | 'meaning_skip';
+
+export interface ItemMastery {
+  id: string;
+  label: string;
+  level: number;
+  attempts: number;
+  correct: number;
+  /** Mastery score 0.0 to 1.0 */
+  score: number;
+  avgResponseMs: number;
+  lastPracticedAt: number;
+  /** Timestamp for next Spaced Repetition flash */
+  nextReviewAt: number;
+}
+
+export interface ErrorRecord {
+  pattern: ErrorPatternId;
+  label: string;
+  count: number;
+  advice: string;
+}
+
+export interface LearnerSettings {
+  dyslexiaMode: boolean;
+  highContrast: boolean;
+  soundEnabled: boolean;
+  dailyLimitMinutes: number;
+  localVoiceConsent: boolean;
+}
+
+export interface DailyActivityEntry {
+  attempts: number;
+  correct: number;
+}
+
+export interface DailyExercisePoint {
+  dateKey: string;
+  shortDate: string;
+  weekday: string;
+  total: number;
+  correct: number;
+  needsPractice: number;
+}
+
+export interface LearnerState {
+  childName: string;
+  currentLevel: number;
+  items: Record<string, ItemMastery>;
+  unlockedWords: string[];
+  completedStoryIds: string[];
+  errors: Record<ErrorPatternId, number>;
+  dailyActivity: Record<string, DailyActivityEntry>;
+  minutesPracticedToday: number;
+  lastPracticeDate: string;
+  totalSessionsCompleted: number;
+  firstWordReadAt: number | null;
+  startedAt: number;
+  settings: LearnerSettings;
+}
+
+const ONE_DAY_MS = 24 * 60 * 60 * 1000;
+
+export function getTodayDateKey(now = Date.now()): string {
+  const d = new Date(now);
+  const year = d.getFullYear();
+  const month = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
+
+function buildAllDefaultItems(): Record<string, ItemMastery> {
+  const items: Record<string, ItemMastery> = {};
+
+  for (const aud of AUDITORY_TASKS) {
+    items[aud.id] = {
+      id: aud.id,
+      label: aud.word,
+      level: 0,
+      attempts: 0,
+      correct: 0,
+      score: 0,
+      avgResponseMs: 0,
+      lastPracticedAt: 0,
+      nextReviewAt: 0,
+    };
+  }
+
+  for (const ph of PHONEMES) {
+    items[ph.id] = {
+      id: ph.id,
+      label: ph.letter,
+      level: 1,
+      attempts: 0,
+      correct: 0,
+      score: 0,
+      avgResponseMs: 0,
+      lastPracticedAt: 0,
+      nextReviewAt: 0,
+    };
+  }
+
+  for (const syl of SYLLABLES) {
+    items[syl.id] = {
+      id: syl.id,
+      label: syl.syllable,
+      level: 2,
+      attempts: 0,
+      correct: 0,
+      score: 0,
+      avgResponseMs: 0,
+      lastPracticedAt: 0,
+      nextReviewAt: 0,
+    };
+  }
+
+  for (const w of WORDS) {
+    items[w.id] = {
+      id: w.id,
+      label: w.word,
+      level: 3,
+      attempts: 0,
+      correct: 0,
+      score: 0,
+      avgResponseMs: 0,
+      lastPracticedAt: 0,
+      nextReviewAt: 0,
+    };
+  }
+
+  for (const sent of SENTENCES) {
+    items[sent.id] = {
+      id: sent.id,
+      label: sent.text,
+      level: 4,
+      attempts: 0,
+      correct: 0,
+      score: 0,
+      avgResponseMs: 0,
+      lastPracticedAt: 0,
+      nextReviewAt: 0,
+    };
+  }
+
+  for (const st of STORIES) {
+    items[st.id] = {
+      id: st.id,
+      label: st.title,
+      level: 5,
+      attempts: 0,
+      correct: 0,
+      score: 0,
+      avgResponseMs: 0,
+      lastPracticedAt: 0,
+      nextReviewAt: 0,
+    };
+  }
+
+  return items;
+}
+
+function buildFallbackDailyActivityFromItems(
+  items: Record<string, ItemMastery>
+): Record<string, DailyActivityEntry> {
+  const activity: Record<string, DailyActivityEntry> = {};
+  for (const item of Object.values(items)) {
+    if (item.attempts > 0 && item.lastPracticedAt > 0) {
+      const key = getTodayDateKey(item.lastPracticedAt);
+      const prev = activity[key] ?? { attempts: 0, correct: 0 };
+      activity[key] = {
+        attempts: prev.attempts + item.attempts,
+        correct: prev.correct + item.correct,
+      };
+    }
+  }
+  return activity;
+}
+
+export function createInitialLearnerState(now = Date.now()): LearnerState {
+  return {
+    childName: 'Миша',
+    currentLevel: 0,
+    items: buildAllDefaultItems(),
+    unlockedWords: [],
+    completedStoryIds: [],
+    errors: {
+      letter_name_trap: 0,
+      r_articulation: 0,
+      mirror_confusion: 0,
+      syllable_pause: 0,
+      meaning_skip: 0,
+    },
+    dailyActivity: {},
+    minutesPracticedToday: 0,
+    lastPracticeDate: getTodayDateKey(now),
+    totalSessionsCompleted: 0,
+    firstWordReadAt: null,
+    startedAt: now - 3 * ONE_DAY_MS,
+    settings: {
+      dyslexiaMode: false,
+      highContrast: false,
+      soundEnabled: true,
+      dailyLimitMinutes: 15,
+      localVoiceConsent: false,
+    },
+  };
+}
+
+/**
+ * Normalizes persisted state across calendar days and backfills newly added curriculum items
+ * and daily activity history without resetting existing mastery.
+ */
+export function normalizeLearnerStateForToday(state: LearnerState, now = Date.now()): LearnerState {
+  const todayKey = getTodayDateKey(now);
+  const defaults = buildAllDefaultItems();
+  const mergedItems: Record<string, ItemMastery> = { ...defaults, ...state.items };
+  const dailyActivity =
+    state.dailyActivity && typeof state.dailyActivity === 'object'
+      ? state.dailyActivity
+      : buildFallbackDailyActivityFromItems(mergedItems);
+
+  const isSameDay = state.lastPracticeDate === todayKey;
+  return {
+    ...state,
+    items: mergedItems,
+    dailyActivity,
+    lastPracticeDate: todayKey,
+    minutesPracticedToday: isSameDay ? state.minutesPracticedToday : 0,
+  };
+}
+
+/**
+ * Deterministic demo progress seed so parents and first-time visitors see meaningful
+ * SRS mastery analytics while still keeping interactive growth live.
+ */
+export function createSeededLearnerState(now = Date.now()): LearnerState {
+  const state = createInitialLearnerState(now);
+  const boost = (
+    id: string,
+    attempts: number,
+    correct: number,
+    score: number,
+    avgMs: number,
+    daysAhead: number,
+    daysAgoPracticed = 0
+  ) => {
+    if (!state.items[id]) return;
+    const anchor = new Date(now);
+    anchor.setHours(12, 0, 0, 0);
+    const practicedAt = anchor.getTime() - daysAgoPracticed * ONE_DAY_MS;
+    state.items[id] = {
+      ...state.items[id],
+      attempts,
+      correct,
+      score,
+      avgResponseMs: avgMs,
+      lastPracticedAt: practicedAt,
+      nextReviewAt: now + daysAhead * ONE_DAY_MS,
+    };
+  };
+
+  boost('aud_1', 3, 3, 0.92, 1800, 3, 6);
+  boost('aud_2', 3, 3, 0.9, 1700, 3, 6);
+  boost('aud_3', 2, 2, 0.85, 2000, 2, 5);
+
+  boost('ph_a', 6, 6, 0.95, 820, 4, 5);
+  boost('ph_o', 5, 5, 0.92, 910, 3, 4);
+  boost('ph_u', 4, 4, 0.88, 1050, 2, 4);
+  boost('ph_m', 6, 6, 0.94, 890, 4, 3);
+  boost('ph_n', 4, 3, 0.78, 1280, 1, 3);
+  boost('ph_l', 5, 4, 0.82, 1190, 2, 2);
+  boost('ph_r', 4, 2, 0.45, 2100, 0, 0);
+
+  boost('syl_ma', 5, 5, 0.92, 1100, 3, 2);
+  boost('syl_mo', 4, 4, 0.86, 1250, 2, 1);
+  boost('syl_lu', 3, 3, 0.84, 1300, 2, 1);
+  boost('syl_ra', 4, 2, 0.42, 2400, 0, 0);
+
+  boost('w_mama', 3, 3, 0.95, 1600, 3, 1);
+  boost('w_mylo', 2, 2, 0.85, 1950, 2, 0);
+
+  state.dailyActivity = buildFallbackDailyActivityFromItems(state.items);
+  state.currentLevel = 2;
+  state.unlockedWords = ['МАМА', 'МЫЛО'];
+  state.errors.r_articulation = 3;
+  state.errors.syllable_pause = 2;
+  state.firstWordReadAt = now - ONE_DAY_MS;
+  state.minutesPracticedToday = 6;
+  state.totalSessionsCompleted = 5;
+
+  return state;
+}
+
+/**
+ * Updates item mastery using a gentle, non-punitive exponential moving average
+ * and schedules next Spaced Repetition review interval.
+ */
+export function recordPracticeAttempt(
+  state: LearnerState,
+  params: {
+    itemId: string;
+    label: string;
+    level: number;
+    isCorrect: boolean;
+    responseMs: number;
+    errorPattern?: ErrorPatternId;
+    unlockedWord?: string;
+    now?: number;
+  }
+): LearnerState {
+  const now = params.now ?? Date.now();
+  const prev = state.items[params.itemId] ?? {
+    id: params.itemId,
+    label: params.label,
+    level: params.level,
+    attempts: 0,
+    correct: 0,
+    score: 0,
+    avgResponseMs: params.responseMs,
+    lastPracticedAt: 0,
+    nextReviewAt: 0,
+  };
+
+  const attempts = prev.attempts + 1;
+  const correct = prev.correct + (params.isCorrect ? 1 : 0);
+  // Gentle weight: never sharply drops mastery on a single slip
+  const delta = params.isCorrect ? 0.28 : -0.08;
+  const nextScore = Math.max(0.1, Math.min(1, prev.score === 0 && params.isCorrect ? 0.65 : prev.score + delta));
+
+  // SRS interval: 1 day -> 3 days -> 7 days on mastery, or immediate (0) on miss
+  let daysInterval = 0;
+  if (params.isCorrect) {
+    if (nextScore >= 0.9) daysInterval = 7;
+    else if (nextScore >= 0.75) daysInterval = 3;
+    else daysInterval = 1;
+  }
+
+  const avgResponseMs =
+    prev.attempts === 0
+      ? params.responseMs
+      : Math.round((prev.avgResponseMs * prev.attempts + params.responseMs) / attempts);
+
+  const nextItems: Record<string, ItemMastery> = {
+    ...state.items,
+    [params.itemId]: {
+      ...prev,
+      attempts,
+      correct,
+      score: Number(nextScore.toFixed(2)),
+      avgResponseMs,
+      lastPracticedAt: now,
+      nextReviewAt: now + daysInterval * ONE_DAY_MS,
+    },
+  };
+
+  const nextErrors = { ...state.errors };
+  if (!params.isCorrect && params.errorPattern) {
+    nextErrors[params.errorPattern] = (nextErrors[params.errorPattern] ?? 0) + 1;
+  }
+
+  let unlockedWords = state.unlockedWords;
+  let firstWordReadAt = state.firstWordReadAt;
+  if (params.isCorrect && params.unlockedWord && !unlockedWords.includes(params.unlockedWord)) {
+    unlockedWords = [...unlockedWords, params.unlockedWord];
+    if (!firstWordReadAt) {
+      firstWordReadAt = now;
+    }
+  }
+
+  const dateKey = getTodayDateKey(now);
+  const prevDaily = state.dailyActivity ?? {};
+  const existingDay = prevDaily[dateKey] ?? { attempts: 0, correct: 0 };
+  const nextDailyActivity: Record<string, DailyActivityEntry> = {
+    ...prevDaily,
+    [dateKey]: {
+      attempts: existingDay.attempts + 1,
+      correct: existingDay.correct + (params.isCorrect ? 1 : 0),
+    },
+  };
+
+  return {
+    ...state,
+    items: nextItems,
+    errors: nextErrors,
+    dailyActivity: nextDailyActivity,
+    unlockedWords,
+    firstWordReadAt,
+  };
+}
+
+/**
+ * Evaluates ASR confidence with strict non-punitive children's rule:
+ * Low confidence must NEVER penalize the child; prompt gentle retry or parent confirmation.
+ */
+export function evaluateAsrAttempt(
+  expectedText: string,
+  transcript: string,
+  confidence: number
+): { status: 'accepted' | 'low_confidence' | 'retry_gentle'; feedback: string } {
+  const cleanExpected = expectedText.toLowerCase().replace(/[^а-яё\s]/gi, '').trim();
+  const cleanTranscript = transcript.toLowerCase().replace(/[^а-яё\s]/gi, '').trim();
+
+  if (!cleanTranscript || confidence < 0.55) {
+    return {
+      status: 'low_confidence',
+      feedback: 'Было тихо или неразборчиво. Давай послушаем ещё раз или попросим взрослого подтвердить.',
+    };
+  }
+
+  const expectedWords = cleanExpected.split(/\s+/).filter(Boolean);
+  const matched = expectedWords.filter((w) => cleanTranscript.includes(w));
+  const overlapRatio = expectedWords.length > 0 ? matched.length / expectedWords.length : 0;
+
+  if (overlapRatio >= 0.65) {
+    return {
+      status: 'accepted',
+      feedback: 'Отлично прочитано! Смысл и звучание точные.',
+    };
+  }
+
+  return {
+    status: 'retry_gentle',
+    feedback: 'Почти получилось! Давай прочитаем по слогам вместе без спешки.',
+  };
+}
+
+/**
+ * Returns daily completed exercise counts for the past `days` calendar days (ending today),
+ * reading from `state.dailyActivity` with automatic fallback to `state.items` timestamps.
+ */
+export function getDailyExerciseSeries(
+  state: LearnerState,
+  days = 7,
+  now = Date.now()
+): DailyExercisePoint[] {
+  const safeDays = Math.max(1, days);
+  const weekdays = ['Вс', 'Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб'];
+  const source =
+    state.dailyActivity && typeof state.dailyActivity === 'object'
+      ? state.dailyActivity
+      : buildFallbackDailyActivityFromItems(state.items);
+
+  const todayAnchor = new Date(now);
+  todayAnchor.setHours(12, 0, 0, 0);
+
+  const series: DailyExercisePoint[] = [];
+  for (let offset = safeDays - 1; offset >= 0; offset--) {
+    const d = new Date(todayAnchor.getTime() - offset * ONE_DAY_MS);
+    const dateKey = getTodayDateKey(d.getTime());
+    const dd = String(d.getDate()).padStart(2, '0');
+    const mm = String(d.getMonth() + 1).padStart(2, '0');
+    const weekday = offset === 0 ? 'Сегодня' : weekdays[d.getDay()];
+    const entry = source[dateKey] ?? { attempts: 0, correct: 0 };
+    const total = Math.max(0, entry.attempts);
+    const correct = Math.max(0, Math.min(total, entry.correct));
+
+    series.push({
+      dateKey,
+      shortDate: `${dd}.${mm}`,
+      weekday,
+      total,
+      correct,
+      needsPractice: Math.max(0, total - correct),
+    });
+  }
+
+  return series;
+}
+
+/**
+ * Returns items due for Spaced Repetition review ("редкие повторные вспышки").
+ */
+export function getDueSrsItems(state: LearnerState, now = Date.now()): ItemMastery[] {
+  return Object.values(state.items)
+    .filter((item) => item.attempts > 0 && (item.nextReviewAt <= now || item.score < 0.7))
+    .sort((a, b) => a.score - b.score)
+    .slice(0, 6);
+}
+
+/**
+ * Orders a lesson's curriculum items so due / struggling SRS items appear first,
+ * followed by unpracticed items in pedagogical order, and well-mastered items last.
+ */
+export function orderItemsBySrs<T extends { id: string }>(
+  items: T[],
+  state: LearnerState,
+  now = Date.now()
+): T[] {
+  const due: T[] = [];
+  const unpracticed: T[] = [];
+  const mastered: T[] = [];
+
+  for (const item of items) {
+    const m = state.items[item.id];
+    if (!m || m.attempts === 0) {
+      unpracticed.push(item);
+    } else if (m.nextReviewAt <= now || m.score < 0.7) {
+      due.push(item);
+    } else {
+      mastered.push(item);
+    }
+  }
+
+  due.sort((a, b) => (state.items[a.id]?.score ?? 0) - (state.items[b.id]?.score ?? 0));
+  return [...due, ...unpracticed, ...mastered];
+}
+
+/**
+ * Verifies whether painted pointer samples actually follow the letter guide strokes
+ * rather than triggering on a single stray tap.
+ */
+export function evaluateStrokeTraceCoverage(
+  strokes: Array<Array<[number, number]>>,
+  paintedPoints: Array<[number, number]>,
+  hitRadius = 26
+): boolean {
+  if (paintedPoints.length < 4) return false;
+
+  const checkpoints: Array<[number, number]> = [];
+  for (const stroke of strokes) {
+    for (let i = 0; i < stroke.length; i++) {
+      checkpoints.push(stroke[i]);
+      if (i + 1 < stroke.length) {
+        const midX = (stroke[i][0] + stroke[i + 1][0]) / 2;
+        const midY = (stroke[i][1] + stroke[i + 1][1]) / 2;
+        checkpoints.push([midX, midY]);
+      }
+    }
+  }
+
+  if (checkpoints.length === 0) return true;
+
+  const rSq = hitRadius * hitRadius;
+  let covered = 0;
+  for (const [cx, cy] of checkpoints) {
+    const hit = paintedPoints.some(([px, py]) => {
+      const dx = px - cx;
+      const dy = py - cy;
+      return dx * dx + dy * dy <= rSq;
+    });
+    if (hit) covered++;
+  }
+
+  return covered / checkpoints.length >= 0.6;
+}
+
+/**
+ * Computes transparent parent guidance based on real mastery data.
+ */
+export function getParentRecommendations(state: LearnerState): string[] {
+  const recs: string[] = [];
+
+  const rItem = state.items['ph_r'];
+  const raItem = state.items['syl_ra'];
+  if ((rItem && rItem.attempts > 0 && rItem.score < 0.7) || (raItem && raItem.attempts > 0 && raItem.score < 0.7)) {
+    recs.push('Не переходите к сложным словам на уровне 3, пока слоги с «Р» (РА, РО) даются тяжело.');
+  }
+
+  if (state.errors.letter_name_trap > 0) {
+    recs.push('Следите, чтобы дома согласные произносились как чистые звуки («м», а не «эм») — иначе ребёнку трудно сливать слоги.');
+  }
+
+  if (state.errors.mirror_confusion > 0) {
+    recs.push('Ребёнок иногда путает похожие по начертанию буквы (П/Т, И/Н, Б/В) — полезно обводить их пальцем на экране и рисовать на бумаге.');
+  }
+
+  if (state.minutesPracticedToday >= state.settings.dailyLimitMinutes) {
+    recs.push('Дневной лимит экранного времени достигнут. Предложите ребёнку перерыв и игру в слова на слух без экрана.');
+  }
+
+  if (recs.length === 0) {
+    recs.push('Темп ровный и без перегрузки: продолжайте короткие занятия по 5–8 минут и читайте вывески на прогулке.');
+  }
+
+  return recs;
+}
+
+export function getLevelReadiness(state: LearnerState, levelId: number): {
+  levelMeta: (typeof LEVELS)[number];
+  progressPct: number;
+  isReadyForNext: boolean;
+} {
+  const levelMeta = LEVELS.find((l) => l.id === levelId) ?? LEVELS[0];
+  const levelItems = Object.values(state.items).filter((i) => i.level === levelId);
+
+  if (levelId === 5) {
+    const completedStories = state.completedStoryIds.length;
+    const practiced = levelItems.filter((i) => i.attempts > 0);
+    if (completedStories === 0 && practiced.length === 0) {
+      return { levelMeta, progressPct: 0, isReadyForNext: false };
+    }
+    const storyPct = Math.min(100, Math.round((completedStories / Math.max(STORIES.length, 1)) * 100));
+    const itemAvg = practiced.length
+      ? Math.round((practiced.reduce((acc, i) => acc + i.score, 0) / practiced.length) * 100)
+      : 0;
+    const progressPct = Math.max(storyPct, itemAvg);
+    return {
+      levelMeta,
+      progressPct,
+      isReadyForNext: progressPct >= Math.round(levelMeta.masteryThreshold * 100),
+    };
+  }
+
+  if (levelItems.length === 0) {
+    return { levelMeta, progressPct: 0, isReadyForNext: false };
+  }
+
+  const practiced = levelItems.filter((i) => i.attempts > 0);
+  if (practiced.length === 0) {
+    return { levelMeta, progressPct: 0, isReadyForNext: false };
+  }
+
+  const minDenominator = levelId === 0 ? Math.min(3, levelItems.length) : 3;
+  const avgScore = practiced.reduce((acc, i) => acc + i.score, 0) / Math.max(practiced.length, minDenominator);
+  const progressPct = Math.min(100, Math.round(avgScore * 100));
+  return {
+    levelMeta,
+    progressPct,
+    isReadyForNext: progressPct >= Math.round(levelMeta.masteryThreshold * 100),
+  };
+}
+
+export function getErrorSummaries(state: LearnerState): ErrorRecord[] {
+  const catalog: Array<{ pattern: ErrorPatternId; label: string; advice: string }> = [
+    {
+      pattern: 'r_articulation',
+      label: 'Трудности со звуком и слогами с «Р»',
+      advice: 'Повторяйте слоги РА, РО без давления; переходите к словам позже.',
+    },
+    {
+      pattern: 'syllable_pause',
+      label: 'Пауза между согласным и гласным',
+      advice: 'Используйте тренажёр слияния: тяните первый звук, пока он не встретит гласный.',
+    },
+    {
+      pattern: 'letter_name_trap',
+      label: 'Называние буквы вместо звука («эм»)',
+      advice: 'Взрослому важно говорить только «м», «н», «л».',
+    },
+    {
+      pattern: 'mirror_confusion',
+      label: 'Путаница похожих начертаний',
+      advice: 'Помогает обведение пальцем по контуру на экране и на бумаге.',
+    },
+    {
+      pattern: 'meaning_skip',
+      label: 'Механическое озвучивание без понимания смысла',
+      advice: 'После каждого слова спрашивайте: «Что это? Покажи на картинке».',
+    },
+  ];
+
+  return catalog
+    .map((entry) => ({
+      ...entry,
+      count: state.errors[entry.pattern] ?? 0,
+    }))
+    .filter((e) => e.count > 0);
+}
+
+export interface LearnerAiContext {
+  childName: string;
+  currentLevel: number;
+  masteredLetters: string[];
+  masteredSyllables: string[];
+  strugglingItems: string[];
+  unlockedWords: string[];
+  recent7DaysExercises: number;
+  recent7DaysCorrect: number;
+  errorPatterns: Array<{ label: string; count: number }>;
+}
+
+export function buildAiContextFromState(state: LearnerState, now = Date.now()): LearnerAiContext {
+  const items = Object.values(state.items);
+  const masteredLetters = items
+    .filter((i) => i.level === 1 && i.attempts > 0 && i.score >= 0.7)
+    .map((i) => i.label);
+  const masteredSyllables = items
+    .filter((i) => i.level === 2 && i.attempts > 0 && i.score >= 0.7)
+    .map((i) => i.label);
+  const strugglingItems = items
+    .filter((i) => i.attempts > 0 && i.score < 0.7)
+    .sort((a, b) => a.score - b.score)
+    .slice(0, 6)
+    .map((i) => i.label);
+
+  const series = getDailyExerciseSeries(state, 7, now);
+  const recent7DaysExercises = series.reduce((acc, p) => acc + p.total, 0);
+  const recent7DaysCorrect = series.reduce((acc, p) => acc + p.correct, 0);
+
+  const errorPatterns = getErrorSummaries(state).map((e) => ({
+    label: e.label,
+    count: e.count,
+  }));
+
+  return {
+    childName: state.childName || 'Малыш',
+    currentLevel: state.currentLevel,
+    masteredLetters,
+    masteredSyllables,
+    strugglingItems,
+    unlockedWords: [...state.unlockedWords],
+    recent7DaysExercises,
+    recent7DaysCorrect,
+    errorPatterns,
+  };
+}

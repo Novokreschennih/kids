@@ -1,0 +1,400 @@
+import { useEffect, useRef, useState } from 'react';
+import { Volume2 } from 'lucide-react';
+import { ConfettiBurst, triggerCelebration } from './components/ConfettiBurst';
+import { JourneyMapView } from './components/JourneyMapView';
+import { LessonRunnerView } from './components/LessonRunnerView';
+import { ParentCabinetView } from './components/ParentCabinetView';
+import { ParentGateModal } from './components/ParentGateModal';
+import { WordAlbumView } from './components/WordAlbumView';
+import { WORDS } from './engine/curriculum';
+import {
+  createInitialLearnerState,
+  createSeededLearnerState,
+  ErrorPatternId,
+  getTodayDateKey,
+  LearnerState,
+  recordPracticeAttempt,
+} from './engine/mastery';
+import {
+  getAudioInitState,
+  initAudioOnUserGesture,
+  isAudioInitialized,
+  playSoftChime,
+  subscribeAudioInit,
+  subscribeSpeechStatus,
+} from './utils/speech';
+import { loadLearnerState, saveLearnerState } from './utils/storage';
+
+type ActiveTab = 'map' | 'lesson' | 'album' | 'parent';
+
+export default function App() {
+  const [state, setState] = useState<LearnerState>(() => loadLearnerState());
+  const [activeTab, setActiveTab] = useState<ActiveTab>(() => {
+    if (typeof window !== 'undefined') {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get('autostart') === '1') {
+        return 'lesson';
+      }
+    }
+    return 'map';
+  });
+  const [activeLevel, setActiveLevel] = useState<number>(() => loadLearnerState().currentLevel);
+  const [parentUnlocked, setParentUnlocked] = useState(false);
+  const [showParentGate, setShowParentGate] = useState(false);
+  const [hasLocalAudioClips, setHasLocalAudioClips] = useState(false);
+  const [voiceResetToken, setVoiceResetToken] = useState(0);
+  const [albumConfetti, setAlbumConfetti] = useState(false);
+  const [albumBanner, setAlbumBanner] = useState(false);
+  const [spokenPhrase, setSpokenPhrase] = useState<string | null>(null);
+  const [audioInitState, setAudioInitState] = useState(() => getAudioInitState());
+  const prevWordsCountRef = useRef(state.unlockedWords.length);
+
+  useEffect(() => {
+    saveLearnerState(state);
+  }, [state]);
+
+  useEffect(() => {
+    const unsubSpeech = subscribeSpeechStatus((text) => setSpokenPhrase(text));
+    const unsubInit = subscribeAudioInit((nextState) => setAudioInitState(nextState));
+    return () => {
+      unsubSpeech();
+      unsubInit();
+    };
+  }, []);
+
+  // Explicit audio initialization upon first user interaction in any component to comply with browser autoplay policies
+  useEffect(() => {
+    if (typeof window === 'undefined' || isAudioInitialized()) return;
+
+    const cleanup = () => {
+      window.removeEventListener('pointerdown', handleFirstInteraction, true);
+      window.removeEventListener('touchstart', handleFirstInteraction, true);
+      window.removeEventListener('keydown', handleFirstInteraction, true);
+      window.removeEventListener('click', handleFirstInteraction, true);
+    };
+
+    const handleFirstInteraction = () => {
+      if (isAudioInitialized()) {
+        cleanup();
+        return;
+      }
+      void initAudioOnUserGesture().then((nextState) => {
+        if (nextState === 'ready') {
+          cleanup();
+        }
+      });
+    };
+
+    window.addEventListener('pointerdown', handleFirstInteraction, { capture: true, passive: true });
+    window.addEventListener('touchstart', handleFirstInteraction, { capture: true, passive: true });
+    window.addEventListener('keydown', handleFirstInteraction, { capture: true, passive: true });
+    window.addEventListener('click', handleFirstInteraction, { capture: true, passive: true });
+
+    return cleanup;
+  }, []);
+
+  useEffect(() => {
+    const prevCount = prevWordsCountRef.current;
+    const nextCount = state.unlockedWords.length;
+    if (prevCount < WORDS.length && nextCount >= WORDS.length) {
+      setAlbumConfetti(true);
+      setAlbumBanner(true);
+      if (isAudioInitialized()) {
+        playSoftChime('celebrate', state.settings.soundEnabled);
+      }
+    }
+    prevWordsCountRef.current = nextCount;
+  }, [state.unlockedWords.length, state.settings.soundEnabled]);
+
+  const handleOpenParent = () => {
+    if (parentUnlocked) {
+      setActiveTab('parent');
+    } else {
+      setShowParentGate(true);
+    }
+  };
+
+  const handleStartLevel = (levelId: number) => {
+    if (!isAudioInitialized()) {
+      void initAudioOnUserGesture();
+    }
+    setActiveLevel(levelId);
+    setState((prev) => ({
+      ...prev,
+      currentLevel: levelId,
+    }));
+    setActiveTab('lesson');
+  };
+
+  const handleAttempt = (params: {
+    itemId: string;
+    label: string;
+    level: number;
+    isCorrect: boolean;
+    responseMs: number;
+    errorPattern?: ErrorPatternId;
+    unlockedWord?: string;
+  }) => {
+    if (!isAudioInitialized()) {
+      void initAudioOnUserGesture();
+    }
+    if (params.isCorrect) {
+      const isNewWordCollected =
+        Boolean(params.unlockedWord) && !state.unlockedWords.includes(params.unlockedWord!);
+      triggerCelebration();
+      playSoftChime(isNewWordCollected ? 'celebrate' : 'success', state.settings.soundEnabled);
+    }
+    setState((prev) => recordPracticeAttempt(prev, params));
+  };
+
+  const handleStoryComplete = (storyId: string) => {
+    setState((prev) => {
+      if (prev.completedStoryIds.includes(storyId)) return prev;
+      return {
+        ...prev,
+        completedStoryIds: [...prev.completedStoryIds, storyId],
+      };
+    });
+  };
+
+  const handleCompleteSession = (hadAttempts: boolean) => {
+    if (!hadAttempts) return;
+    setState((prev) => ({
+      ...prev,
+      totalSessionsCompleted: prev.totalSessionsCompleted + 1,
+      minutesPracticedToday: prev.minutesPracticedToday + 5,
+      lastPracticeDate: getTodayDateKey(),
+    }));
+  };
+
+  const handleToggleSetting = (key: 'dyslexiaMode' | 'highContrast' | 'soundEnabled') => {
+    if (key === 'soundEnabled' && !state.settings.soundEnabled && !isAudioInitialized()) {
+      void initAudioOnUserGesture();
+    }
+    setState((prev) => ({
+      ...prev,
+      settings: {
+        ...prev.settings,
+        [key]: !prev.settings[key],
+      },
+    }));
+  };
+
+  const rootClasses = [
+    'min-h-screen flex flex-col bg-slate-50 text-slate-900',
+    state.settings.dyslexiaMode ? 'dyslexia-mode' : '',
+    state.settings.highContrast ? 'high-contrast-mode' : '',
+  ]
+    .filter(Boolean)
+    .join(' ');
+
+  return (
+    <div className={rootClasses} data-tab={activeTab} data-audio-state={audioInitState}>
+      <ConfettiBurst listenGlobal active={albumConfetti} onComplete={() => setAlbumConfetti(false)} />
+      {/* Strict 3-Zone Top Bar Contract */}
+      <header className="no-print bg-white border-b border-slate-200 sticky top-0 z-30">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3 sm:gap-8">
+          {/* Zone 1: Single wordmark */}
+          <button
+            type="button"
+            onClick={() => setActiveTab('map')}
+            className="font-display text-lg sm:text-xl font-bold tracking-tight text-slate-900 whitespace-nowrap shrink-0 cursor-pointer"
+          >
+            Слогомир
+          </button>
+
+          {/* Zone 2: 4 concise single-line nav links */}
+          <nav aria-label="Основная навигация" className="flex items-center gap-3 sm:gap-7">
+            <button
+              type="button"
+              onClick={() => setActiveTab('map')}
+              className={`text-xs sm:text-sm font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer py-1 border-b-2 ${
+                activeTab === 'map'
+                  ? 'text-slate-900 border-sky-600'
+                  : 'text-slate-600 border-transparent hover:text-slate-900'
+              }`}
+            >
+              Карта
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setActiveTab('lesson')}
+              className={`text-xs sm:text-sm font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer py-1 border-b-2 ${
+                activeTab === 'lesson'
+                  ? 'text-slate-900 border-sky-600'
+                  : 'text-slate-600 border-transparent hover:text-slate-900'
+              }`}
+            >
+              Урок
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setActiveTab('album')}
+              className={`text-xs sm:text-sm font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer py-1 border-b-2 ${
+                activeTab === 'album'
+                  ? 'text-slate-900 border-sky-600'
+                  : 'text-slate-600 border-transparent hover:text-slate-900'
+              }`}
+            >
+              Альбом
+            </button>
+
+            <button
+              type="button"
+              onClick={handleOpenParent}
+              className={`text-xs sm:text-sm font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer py-1 border-b-2 ${
+                activeTab === 'parent'
+                  ? 'text-slate-900 border-sky-600'
+                  : 'text-slate-600 border-transparent hover:text-slate-900'
+              }`}
+            >
+              Родителям
+            </button>
+          </nav>
+
+          {/* Zone 3: 1 Primary CTA */}
+          <div className="hidden sm:flex items-center shrink-0">
+            <button
+              type="button"
+              onClick={() => handleStartLevel(activeLevel)}
+              className="px-4 py-2 rounded-xl bg-sky-600 text-white text-xs font-bold hover:bg-sky-700 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              Начать урок
+            </button>
+          </div>
+        </div>
+      </header>
+
+      {/* Main Content */}
+      <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-7">
+        {albumBanner && (
+          <div
+            role="status"
+            data-testid="all-words-celebration"
+            className="mb-5 rounded-2xl border border-emerald-300 bg-emerald-50 px-5 py-4 flex flex-wrap items-center justify-between gap-3"
+          >
+            <div className="text-sm font-semibold text-emerald-950">
+              Праздничный салют! Все {WORDS.length} слов уровня собраны в альбом «Я прочитал сам!»
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                setAlbumBanner(false);
+                setAlbumConfetti(false);
+                setActiveTab('album');
+              }}
+              className="px-4 py-1.5 rounded-xl bg-emerald-700 text-white text-xs font-bold hover:bg-emerald-800 cursor-pointer"
+            >
+              Открыть альбом
+            </button>
+          </div>
+        )}
+
+        {spokenPhrase && (
+          <div
+            role="status"
+            data-testid="speech-active-indicator"
+            className="mb-4 inline-flex items-center gap-2 rounded-xl border border-sky-200 bg-sky-50 px-4 py-2 text-xs font-semibold text-sky-900"
+          >
+            <Volume2 className="w-4 h-4 text-sky-600" />
+            <span>Озвучивается: «{spokenPhrase}»</span>
+          </div>
+        )}
+
+        {activeTab === 'map' && (
+          <JourneyMapView
+            state={state}
+            onStartLevel={handleStartLevel}
+            onToggleSetting={handleToggleSetting}
+            onOpenAlbum={() => setActiveTab('album')}
+          />
+        )}
+
+        {activeTab === 'lesson' && (
+          <LessonRunnerView
+            state={state}
+            activeLevel={activeLevel}
+            voiceResetToken={voiceResetToken}
+            onSelectLevel={(lvl) => {
+              setActiveLevel(lvl);
+              setState((prev) => ({ ...prev, currentLevel: lvl }));
+            }}
+            onAttempt={handleAttempt}
+            onStoryComplete={handleStoryComplete}
+            onCompleteSession={handleCompleteSession}
+            onExitToMap={() => setActiveTab('map')}
+            onRecordedClipChange={setHasLocalAudioClips}
+          />
+        )}
+
+        {activeTab === 'album' && (
+          <WordAlbumView state={state} onGoToWords={() => handleStartLevel(3)} />
+        )}
+
+        {activeTab === 'parent' && (
+          <ParentCabinetView
+            state={state}
+            hasLocalAudioClips={hasLocalAudioClips}
+            onUpdateChildName={(name) =>
+              setState((prev) => ({
+                ...prev,
+                childName: name || 'Малыш',
+              }))
+            }
+            onUpdateDailyLimit={(minutes) =>
+              setState((prev) => ({
+                ...prev,
+                settings: { ...prev.settings, dailyLimitMinutes: minutes },
+              }))
+            }
+            onToggleVoiceConsent={() =>
+              setState((prev) => ({
+                ...prev,
+                settings: { ...prev.settings, localVoiceConsent: !prev.settings.localVoiceConsent },
+              }))
+            }
+            onDeleteVoiceRecordings={() => {
+              setHasLocalAudioClips(false);
+              setVoiceResetToken((t) => t + 1);
+            }}
+            onResetProgress={() => {
+              const fresh = createInitialLearnerState();
+              setState(fresh);
+              setActiveLevel(0);
+            }}
+            onSeedDemoProgress={() => {
+              const seeded = createSeededLearnerState();
+              setState(seeded);
+              setActiveLevel(seeded.currentLevel);
+            }}
+            onReturnToChild={() => {
+              setParentUnlocked(false);
+              setActiveTab('map');
+            }}
+          />
+        )}
+      </main>
+
+      {/* Quiet Footer */}
+      <footer className="no-print border-t border-slate-200 bg-white py-5">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 flex flex-wrap items-center justify-between gap-4 text-xs text-slate-500">
+          <span>Слогомир · Звуковой метод и слогослияние</span>
+          <span>Локальное хранение без рекламы и внешних ссылок</span>
+        </div>
+      </footer>
+
+      {showParentGate && (
+        <ParentGateModal
+          onUnlock={() => {
+            setParentUnlocked(true);
+            setShowParentGate(false);
+            setActiveTab('parent');
+          }}
+          onCancel={() => setShowParentGate(false)}
+        />
+      )}
+    </div>
+  );
+}

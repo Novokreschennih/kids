@@ -1,0 +1,181 @@
+import {
+  PolzaApiError,
+  TTS_INSTRUCTIONS,
+  extractErrorStatus,
+  getPolzaApiKey,
+  jsonResponse,
+  polzaFetch,
+  polzaResponseError,
+  repairWavBase64Header,
+  resolveTtsVoice,
+  type TtsKind,
+} from '../lib/polza';
+
+const ttsCache = new Map<string, { data: string; mimeType: string }>();
+let activeTtsCalls = 0;
+const ttsWaiters: Array<() => void> = [];
+
+async function withTtsSlot<T>(fn: () => Promise<T>): Promise<T> {
+  if (activeTtsCalls >= 2) {
+    await new Promise<void>((resolve) => ttsWaiters.push(resolve));
+  }
+  activeTtsCalls++;
+  try {
+    return await fn();
+  } finally {
+    activeTtsCalls--;
+    ttsWaiters.shift()?.();
+  }
+}
+
+export default async (req: Request): Promise<Response> => {
+  if (req.method !== 'POST') {
+    return jsonResponse({ error: 'Method not allowed' }, 405);
+  }
+
+  let body: Record<string, unknown>;
+  try {
+    body = (await req.json()) as Record<string, unknown>;
+  } catch {
+    return jsonResponse({ error: 'Invalid JSON body' }, 400);
+  }
+
+  const rawText = typeof body.text === 'string' ? body.text.trim() : '';
+  const slow = Boolean(body.slow);
+  const requestedSpeed = body.speed;
+  const requestedKind = body.kind;
+
+  if (!rawText || rawText.length > 300) {
+    return jsonResponse({ error: 'Invalid text parameter' }, 400);
+  }
+  if (
+    requestedSpeed !== undefined &&
+    (typeof requestedSpeed !== 'number' || !Number.isFinite(requestedSpeed))
+  ) {
+    return jsonResponse({ error: 'Invalid speed parameter' }, 400);
+  }
+  if (
+    requestedKind !== undefined &&
+    (typeof requestedKind !== 'string' ||
+      !['default', 'phoneme', 'syllable', 'word', 'sentence'].includes(requestedKind))
+  ) {
+    return jsonResponse({ error: 'Invalid kind parameter' }, 400);
+  }
+
+  const kind = (requestedKind ?? 'default') as TtsKind;
+  const speed =
+    requestedSpeed === undefined
+      ? slow
+        ? 0.72
+        : 0.85
+      : Math.max(0.5, Math.min(1.2, requestedSpeed));
+  const quantizedSpeed = Math.round(speed * 100) / 100;
+  const primaryModel = process.env.POLZA_TTS_MODEL || 'openai/gpt-4o-mini-tts';
+  const candidateModels = Array.from(
+    new Set([primaryModel, 'google/gemini-3.8-flash-tts', 'openai/gpt-4o-mini-tts'])
+  );
+  const primaryVoice = resolveTtsVoice(primaryModel, process.env.POLZA_TTS_VOICE);
+  const cacheKey = JSON.stringify({
+    text: rawText,
+    kind,
+    speed: quantizedSpeed,
+    model: primaryModel,
+    voice: primaryVoice,
+  });
+  const cached = ttsCache.get(cacheKey);
+  if (cached) {
+    return jsonResponse({
+      audioBase64: cached.data,
+      mimeType: cached.mimeType,
+      cached: true,
+    });
+  }
+
+  try {
+    getPolzaApiKey();
+  } catch {
+    return jsonResponse({ error: 'Сервис озвучивания пока не настроен.' }, 503);
+  }
+
+  try {
+    const result = await withTtsSlot(async () => {
+      let lastError: unknown;
+      for (const candidateModel of candidateModels) {
+        const candidateVoice = resolveTtsVoice(candidateModel, process.env.POLZA_TTS_VOICE);
+        const isGeminiTts = candidateModel.toLowerCase().includes('gemini');
+        const requestBody: Record<string, unknown> = {
+          model: candidateModel,
+          input: rawText,
+          voice: candidateVoice,
+          response_format: 'wav',
+        };
+        if (isGeminiTts) {
+          const paceInstruction =
+            quantizedSpeed <= 0.78
+              ? 'Говори медленно и отчётливо, чтобы ребёнку было легко расслышать.'
+              : quantizedSpeed < 0.95
+                ? 'Говори немного медленнее обычного, мягко и чётко.'
+                : '';
+          requestBody.instructions = [TTS_INSTRUCTIONS[kind], paceInstruction]
+            .filter(Boolean)
+            .join(' ');
+        } else {
+          requestBody.speed = quantizedSpeed;
+          if (candidateModel.includes('mini-tts')) {
+            requestBody.instructions = TTS_INSTRUCTIONS[kind];
+          }
+        }
+
+        const response = await polzaFetch('/audio/speech', {
+          method: 'POST',
+          body: JSON.stringify(requestBody),
+        });
+        if (!response.ok) {
+          const err = await polzaResponseError(response, 'TTS');
+          lastError = err;
+          if ([503, 502, 429, 404].includes(err.status)) {
+            continue;
+          }
+          throw err;
+        }
+
+        const payload = (await response.json()) as { audio?: unknown; contentType?: unknown };
+        if (typeof payload.audio !== 'string' || !payload.audio) {
+          lastError = new PolzaApiError(502, 'Polza.ai TTS returned an empty audio payload.');
+          continue;
+        }
+        return {
+          data: repairWavBase64Header(payload.audio),
+          mimeType:
+            typeof payload.contentType === 'string' && payload.contentType
+              ? payload.contentType
+              : 'audio/wav',
+        };
+      }
+      throw lastError ?? new PolzaApiError(503, 'Polza.ai TTS providers are temporarily unavailable.');
+    });
+
+    if (ttsCache.size >= 200) {
+      const firstKey = ttsCache.keys().next().value;
+      if (firstKey !== undefined) ttsCache.delete(firstKey);
+    }
+    ttsCache.set(cacheKey, result);
+
+    return jsonResponse({
+      audioBase64: result.data,
+      mimeType: result.mimeType,
+      cached: false,
+    });
+  } catch (err) {
+    const status = extractErrorStatus(err);
+    const detail = err instanceof Error ? err.message : '';
+    const message =
+      status === 429
+        ? 'Сервис озвучивания временно перегружен. Попробуйте немного позже.'
+        : status === 503
+          ? 'Сервис озвучивания временно недоступен. Попробуйте немного позже.'
+          : 'Не удалось озвучить текст. Попробуйте ещё раз.';
+    console.error('TTS error:', status, detail);
+    return jsonResponse({ error: message, detail: detail.slice(0, 300) }, status);
+  }
+};

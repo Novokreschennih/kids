@@ -32,17 +32,15 @@ export const ParentProView: React.FC<ParentProViewProps> = ({
     setWaitlistError(null);
 
     try {
-      const body = new URLSearchParams({
-        'form-name': 'pro-waitlist',
-        email: email.trim(),
-        plan,
-        childName,
-        'bot-field': '',
-      });
-      const response = await fetch('/', {
+      const response = await fetch('/.netlify/functions/pro-waitlist', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-        body: body.toString(),
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email: email.trim(),
+          plan,
+          childName,
+          consent,
+        }),
       });
       if (!response.ok) {
         throw new Error('Form submission failed');

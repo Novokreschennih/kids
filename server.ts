@@ -171,7 +171,7 @@ async function startServer() {
     const candidateModels = Array.from(
       new Set([
         primaryModel,
-        'google/gemini-2.5-flash-preview-tts',
+        'google/gemini-3.8-flash-tts',
         'openai/gpt-4o-mini-tts',
       ])
     );

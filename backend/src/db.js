@@ -170,6 +170,27 @@ async function createSchema() {
         )
         .withPrimaryKeys('license_key', 'device_id')
     );
+
+    await createTableIfMissing(
+      session,
+      'orders',
+      new TableDescription()
+        .withColumns(
+          new Column('order_id', Types.UTF8),
+          new Column('email', Types.UTF8),
+          new Column('plan', Types.UTF8),
+          new Column('product_id', Types.UTF8),
+          new Column('amount', Types.UTF8),
+          new Column('currency', Types.UTF8),
+          new Column('status', Types.UTF8),
+          new Column('license_key', Types.UTF8),
+          new Column('paid_at', Types.UINT64),
+          new Column('created_at', Types.UINT64),
+          new Column('updated_at', Types.UINT64),
+          new Column('raw', Types.UTF8)
+        )
+        .withPrimaryKeys('order_id')
+    );
   });
 }
 
@@ -446,6 +467,71 @@ async function upsertDevice(device) {
   });
 }
 
+async function getOrder(orderId) {
+  return withSession(async (session) => {
+    const result = await session.executeQuery(
+      `DECLARE $order_id AS Utf8;
+       SELECT * FROM orders WHERE order_id = $order_id;`,
+      { $order_id: TypedValues.utf8(orderId) }
+    );
+    const row = firstRow(result.resultSets);
+    if (!row) return null;
+    return {
+      orderId: asString(row.order_id),
+      email: asString(row.email),
+      plan: asString(row.plan),
+      productId: asString(row.product_id),
+      amount: asString(row.amount),
+      currency: asString(row.currency),
+      status: asString(row.status),
+      licenseKey: asString(row.license_key),
+      paidAt: asNumber(row.paid_at),
+      createdAt: asNumber(row.created_at),
+      updatedAt: asNumber(row.updated_at),
+      raw: asString(row.raw),
+    };
+  });
+}
+
+async function upsertOrder(order) {
+  return withSession(async (session) => {
+    await session.executeQuery(
+      `DECLARE $order_id AS Utf8;
+       DECLARE $email AS Utf8;
+       DECLARE $plan AS Utf8;
+       DECLARE $product_id AS Utf8;
+       DECLARE $amount AS Utf8;
+       DECLARE $currency AS Utf8;
+       DECLARE $status AS Utf8;
+       DECLARE $license_key AS Utf8;
+       DECLARE $paid_at AS Uint64;
+       DECLARE $created_at AS Uint64;
+       DECLARE $updated_at AS Uint64;
+       DECLARE $raw AS Utf8;
+       UPSERT INTO orders
+         (order_id, email, plan, product_id, amount, currency, status, license_key,
+          paid_at, created_at, updated_at, raw)
+       VALUES
+         ($order_id, $email, $plan, $product_id, $amount, $currency, $status, $license_key,
+          $paid_at, $created_at, $updated_at, $raw);`,
+      {
+        $order_id: TypedValues.utf8(order.orderId),
+        $email: TypedValues.utf8(order.email || ''),
+        $plan: TypedValues.utf8(order.plan || ''),
+        $product_id: TypedValues.utf8(order.productId || ''),
+        $amount: TypedValues.utf8(order.amount || ''),
+        $currency: TypedValues.utf8(order.currency || 'RUB'),
+        $status: TypedValues.utf8(order.status || 'paid'),
+        $license_key: TypedValues.utf8(order.licenseKey || ''),
+        $paid_at: TypedValues.uint64(order.paidAt || 0),
+        $created_at: TypedValues.uint64(order.createdAt || 0),
+        $updated_at: TypedValues.uint64(order.updatedAt || 0),
+        $raw: TypedValues.utf8(order.raw || ''),
+      }
+    );
+  });
+}
+
 async function deleteDevice(licenseKey, deviceId) {
   return withSession(async (session) => {
     await session.executeQuery(
@@ -466,6 +552,7 @@ module.exports = {
   getAccount,
   getDevice,
   getLicense,
+  getOrder,
   getSession,
   listAccountLicenses,
   listDevices,
@@ -474,4 +561,5 @@ module.exports = {
   upsertDevice,
   upsertLicense,
   createSession,
+  upsertOrder,
 };

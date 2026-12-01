@@ -68,6 +68,22 @@ paths:
         tag: $latest
         service_account_id: ${GATEWAY_SERVICE_ACCOUNT_ID}
 
+  /checkout/monecle:
+    x-yc-apigateway-any-method:
+      x-yc-apigateway-integration:
+        type: cloud_functions
+        function_id: ${FUNCTION_ID}
+        tag: $latest
+        service_account_id: ${GATEWAY_SERVICE_ACCOUNT_ID}
+
+  /monecle/webhook:
+    x-yc-apigateway-any-method:
+      x-yc-apigateway-integration:
+        type: cloud_functions
+        function_id: ${FUNCTION_ID}
+        tag: $latest
+        service_account_id: ${GATEWAY_SERVICE_ACCOUNT_ID}
+
   /admin/licenses:
     x-yc-apigateway-any-method:
       x-yc-apigateway-integration:

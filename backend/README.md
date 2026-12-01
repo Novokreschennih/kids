@@ -36,6 +36,8 @@ All endpoints are JSON and require `Content-Type: application/json`.
 | `POST` | `/license/activate` | Bind a license key to this device |
 | `GET` | `/license/status` | Same account payload |
 | `POST` | `/license/deactivate` | Unbind a device |
+| `POST` | `/checkout/monecle` | Create a Monecle payment form (auth required) |
+| `POST` | `/monecle/webhook` | Monecle payment/refund webhook |
 | `POST` | `/admin/licenses` | Manual early-access key issue |
 
 Protected routes use `Authorization: Bearer <token>`.
@@ -77,8 +79,15 @@ yc serverless function version create \
   --environment YDB_ENDPOINT=grpcs://ydb.serverless.yandexcloud.net:2135 \
   --environment YDB_DATABASE=/ru-central1/b1gi5is3eatusigl194c/etn95n7l1pv9f493rhed \
   --environment PUBLIC_APP_URL=https://slogomir-kids.netlify.app \
+  --environment PUBLIC_API_URL=https://d5dpl74ujr4hjmhhvo5j.uvah0e6r.apigw.yandexcloud.net \
   --environment ALLOWED_ORIGINS=https://slogomir-kids.netlify.app,http://localhost:3100,http://127.0.0.1:3100 \
   --environment ALLOW_ADMIN_ISSUE=1 \
+  --environment ALLOW_UNSIGNED_WEBHOOK=0 \
+  --environment MONECLE_SECRET=... \
+  --environment MONECLE_USER_ID=... \
+  --environment MONECLE_PRO_PRODUCT_ID=... \
+  --environment MONECLE_FAMILY_PRODUCT_ID=... \
+  --environment MONECLE_PAYMENT_URL=https://monecle.com/payment \
   --environment PRO_PRICE_RUB=2490 \
   --environment FAMILY_PRICE_RUB=3990 \
   --secret id=e6qdbns1p34c07ijn2vt,key=LICENSE_KEY_SECRET,environment-variable=LICENSE_KEY_SECRET \
@@ -114,11 +123,32 @@ curl -sS -X POST \
 The response contains the `SLOG-...` key. `family` gives five devices and five
 child profiles, `pro` gives two devices and three child profiles.
 
+## Monecle
+
+Checkout is account-bound: the webhook creates a license for the account email;
+the parent sees it after refreshing the account panel. No email delivery is
+required for the first version.
+
+Required environment variables:
+
+- `MONECLE_SECRET`;
+- `MONECLE_USER_ID`;
+- `MONECLE_PRO_PRODUCT_ID` — PRO annual product;
+- `MONECLE_FAMILY_PRODUCT_ID` — Family annual product;
+- optional `MONECLE_TEST_PRODUCT_ID` for the 10 ₽ test product.
+
+The webhook must be registered by Monecle at
+`https://d5dpl74ujr4hjmhhvo5j.uvah0e6r.apigw.yandexcloud.net/monecle/webhook`.
+`ALLOW_UNSIGNED_WEBHOOK=1` is for local debugging only; keep it `0` in production.
+
 ## Known limitations
 
 - Password accounts are an early-access flow; email verification and password
   reset are not implemented yet.
-- Monecle checkout and automated key delivery are not connected yet.
+- Monecle products and secret are not connected yet, so checkout returns a
+  clear 503 until configured.
+- Polling reconciliation is not implemented yet; the first version relies on the
+  Monecle webhook.
 - AI/TTS gating is not connected to license tokens yet.
 - Do not treat a waitlist entry or a manually issued key as a completed payment
   unless the owner confirms the payment separately.

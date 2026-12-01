@@ -2,6 +2,8 @@
 
 const crypto = require('crypto');
 const db = require('./db');
+const monecle = require('./monecle');
+const { PLANS } = require('./plans');
 const {
   hashPassword,
   hashToken,
@@ -20,23 +22,6 @@ const {
 
 const MAX_BODY_BYTES = 64 * 1024;
 const YEAR_SECONDS = 365 * 24 * 60 * 60;
-
-const PLANS = {
-  pro: {
-    id: 'pro',
-    label: 'PRO',
-    maxDevices: 2,
-    childLimit: 3,
-    priceRub: Number(process.env.PRO_PRICE_RUB || 2490),
-  },
-  family: {
-    id: 'family',
-    label: 'Семья',
-    maxDevices: 5,
-    childLimit: 5,
-    priceRub: Number(process.env.FAMILY_PRICE_RUB || 3990),
-  },
-};
 
 class HttpError extends Error {
   constructor(status, message, code) {
@@ -106,6 +91,10 @@ function readBody(event) {
     throw new HttpError(413, 'Слишком большой запрос.', 'body_too_large');
   }
   if (!raw.trim()) return {};
+  const contentType = String(header(event, 'content-type') || '').toLowerCase();
+  if (contentType.includes('application/x-www-form-urlencoded')) {
+    return Object.fromEntries(new URLSearchParams(raw));
+  }
   try {
     return JSON.parse(raw);
   } catch {
@@ -325,6 +314,33 @@ async function deactivateLicense(event) {
   });
 }
 
+async function createCheckout(event) {
+  const { account } = await requireSession(event);
+  const body = readBody(event);
+  const plan = String(body.plan || '').toLowerCase();
+  if (!PLANS[plan]) throw new HttpError(400, 'Неизвестный тариф.', 'invalid_plan');
+
+  try {
+    return response(
+      event,
+      200,
+      monecle.createCheckout({ email: account.email, name: body.name, plan })
+    );
+  } catch (error) {
+    const status = Number(error && error.statusCode) || 503;
+    const message =
+      status === 503
+        ? 'Оплата временно недоступна: платёжный провайдер ещё не настроен.'
+        : error.message;
+    throw new HttpError(status, message, error.message || 'checkout_failed');
+  }
+}
+
+async function monecleWebhook(event) {
+  const result = await monecle.handleWebhook(readBody(event));
+  return response(event, result.statusCode, result.body);
+}
+
 async function issueLicense(event) {
   if (process.env.ALLOW_ADMIN_ISSUE !== '1') {
     throw new HttpError(404, 'Not found', 'not_found');
@@ -382,6 +398,8 @@ async function handle(event) {
     if (method === 'POST' && path === '/license/activate') return await activateLicense(event);
     if (method === 'GET' && path === '/license/status') return await status(event);
     if (method === 'POST' && path === '/license/deactivate') return await deactivateLicense(event);
+    if (method === 'POST' && path === '/checkout/monecle') return await createCheckout(event);
+    if (method === 'POST' && path === '/monecle/webhook') return await monecleWebhook(event);
     if (method === 'POST' && path === '/admin/licenses') return await issueLicense(event);
 
     throw new HttpError(404, 'Маршрут не найден.', 'not_found');

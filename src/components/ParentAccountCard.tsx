@@ -6,6 +6,7 @@ import {
   Loader2,
   LogOut,
   Monitor,
+  ShoppingBag,
   Smartphone,
   UserRound,
 } from 'lucide-react';
@@ -14,6 +15,7 @@ import {
   AccountApiError,
   activateLicense,
   clearSession,
+  createMonecleCheckout,
   deactivateDevice,
   deviceId,
   fetchAccount,
@@ -53,6 +55,7 @@ export const ParentAccountCard: React.FC = () => {
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [checkoutError, setCheckoutError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!session) {
@@ -137,6 +140,30 @@ export const ParentAccountCard: React.FC = () => {
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Не удалось активировать лицензию.');
     } finally {
+      setBusy(null);
+    }
+  };
+
+  const handleBuy = async (plan: 'pro' | 'family') => {
+    if (!session || busy) return;
+    setBusy(`buy:${plan}`);
+    setCheckoutError(null);
+    try {
+      const checkout = await createMonecleCheckout(session.token, plan);
+      const form = document.createElement('form');
+      form.method = 'POST';
+      form.action = checkout.action;
+      for (const [name, value] of Object.entries(checkout.fields)) {
+        const input = document.createElement('input');
+        input.type = 'hidden';
+        input.name = name;
+        input.value = String(value);
+        form.appendChild(input);
+      }
+      document.body.appendChild(form);
+      form.submit();
+    } catch (err) {
+      setCheckoutError(err instanceof Error ? err.message : 'Оплата временно недоступна.');
       setBusy(null);
     }
   };
@@ -291,6 +318,42 @@ export const ParentAccountCard: React.FC = () => {
           {notice}
         </div>
       )}
+
+      <div className="mt-5 rounded-2xl border border-violet-200 bg-violet-50/60 p-4">
+        <div className="flex items-center gap-2">
+          <ShoppingBag className="h-4 w-4 text-violet-700" />
+          <h3 className="font-display text-base font-extrabold text-slate-900">Купить лицензию</h3>
+        </div>
+        <p className="mt-1 text-xs text-slate-600">
+          Оплата откроется на защищённой странице Monecle. После оплаты лицензия появится здесь
+          автоматически.
+        </p>
+        <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
+          <button
+            type="button"
+            onClick={() => handleBuy('pro')}
+            disabled={Boolean(busy)}
+            className="btn-toy inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-violet-300 bg-white px-3 py-2 text-xs font-extrabold text-violet-900 hover:bg-violet-100 disabled:opacity-60 cursor-pointer"
+          >
+            {busy === 'buy:pro' ? <Loader2 className="h-4 w-4 animate-spin" /> : <ShoppingBag className="h-4 w-4" />}
+            PRO · 2 490 ₽/год
+          </button>
+          <button
+            type="button"
+            onClick={() => handleBuy('family')}
+            disabled={Boolean(busy)}
+            className="btn-toy inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-violet-600 px-3 py-2 text-xs font-extrabold text-white border-b-4 border-violet-800 hover:bg-violet-700 disabled:opacity-60 cursor-pointer"
+          >
+            {busy === 'buy:family' ? <Loader2 className="h-4 w-4 animate-spin" /> : <ShoppingBag className="h-4 w-4" />}
+            Семья · 3 990 ₽/год
+          </button>
+        </div>
+        {checkoutError && (
+          <div role="alert" className="mt-3 rounded-xl bg-rose-50 p-3 text-xs font-semibold text-rose-800">
+            {checkoutError}
+          </div>
+        )}
+      </div>
 
       {busy === 'account' && !account ? (
         <div className="mt-5 flex items-center gap-2 text-sm text-slate-500">

@@ -195,3 +195,19 @@ export async function deactivateDevice(
     body: { licenseKey, deviceId: targetDeviceId },
   });
 }
+
+export interface MonecleCheckout {
+  action: string;
+  fields: Record<string, string>;
+}
+
+export async function createMonecleCheckout(
+  token: string,
+  plan: 'pro' | 'family'
+): Promise<MonecleCheckout> {
+  return request<MonecleCheckout>('/checkout/monecle', {
+    method: 'POST',
+    token,
+    body: { plan },
+  });
+}

@@ -8,7 +8,7 @@
     "node": ">=22"
   },
   "scripts": {
-    "check": "node --check src/index.js && node --check src/db.js && node --check src/security.js && node --check src/handler.js",
+    "check": "node --check src/index.js && node --check src/db.js && node --check src/security.js && node --check src/monecle.js && node --check src/plans.js && node --check src/handler.js",
     "test": "node --test test/*.test.js",
     "zip": "rm -f function.zip && zip -qr function.zip src package.json node_modules"
   },

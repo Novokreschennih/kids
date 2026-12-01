@@ -596,7 +596,18 @@ async function startServer() {
     app.use(vite.middlewares);
   } else {
     const distDir = path.resolve(process.cwd(), 'dist');
-    app.use(express.static(distDir));
+    const hashedAssetsDir = `${path.join(distDir, 'assets')}${path.sep}`;
+    app.use(
+      express.static(distDir, {
+        setHeaders(res, filePath) {
+          if (filePath.startsWith(hashedAssetsDir)) {
+            res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+          } else if (/\.(?:jpe?g|png|webp|mp3|wav|woff2?)$/i.test(filePath)) {
+            res.setHeader('Cache-Control', 'public, max-age=604800, stale-while-revalidate=86400');
+          }
+        },
+      })
+    );
     app.get('*', (_req, res) => {
       res.sendFile(path.join(distDir, 'index.html'));
     });

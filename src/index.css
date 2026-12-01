@@ -15,6 +15,21 @@
     -webkit-font-smoothing: antialiased;
     margin: 0;
   }
+
+  button,
+  [role='button'],
+  [role='slider'],
+  summary,
+  input {
+    touch-action: manipulation;
+  }
+}
+
+@media (max-width: 640px) {
+  body {
+    /* Fixed backgrounds are expensive and janky while scrolling on phones. */
+    background-attachment: scroll;
+  }
 }
 
 .font-display {

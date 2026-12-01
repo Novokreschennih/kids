@@ -39,6 +39,8 @@ export const StoryIllustration: React.FC<StoryIllustrationProps> = ({
           src={resolvedSrc}
           alt={alt}
           referrerPolicy="no-referrer"
+          loading="lazy"
+          decoding="async"
           onError={() => setImgFailed(true)}
           className={`w-full h-full object-cover ${
             illustrationKey === 'mom' ? 'object-[50%_22%]' : 'object-center'

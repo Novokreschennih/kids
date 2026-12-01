@@ -3,6 +3,7 @@ import { Volume2, Hand, CheckCircle2, ArrowRight, Check } from 'lucide-react';
 import { AUDITORY_TASKS } from '../../engine/curriculum';
 import { getSyllableDotCount, LearnerState, orderItemsBySrs } from '../../engine/mastery';
 import { StoryIllustration } from '../StoryIllustration';
+import { scrollPageToTop } from '../../utils/scroll';
 import { playSoftChime, speakRussian } from '../../utils/speech';
 
 interface Level0HearingProps {
@@ -96,6 +97,7 @@ export const Level0Hearing: React.FC<Level0HearingProps> = ({
     setFeedback(null);
     setClaps(0);
     setStartTime(Date.now());
+    scrollPageToTop();
   };
 
   return (
@@ -220,7 +222,7 @@ export const Level0Hearing: React.FC<Level0HearingProps> = ({
                     speakRussian(opt.audioText, soundEnabled, 0.82, 'word');
                   }}
                   aria-label={`Послушать вариант: ${opt.label}`}
-                  className="btn-toy inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-2xl bg-sky-100 text-sky-900 border-b-2 border-sky-300 hover:bg-sky-200 text-xs font-extrabold cursor-pointer"
+                  className="btn-toy inline-flex min-h-11 items-center gap-1.5 px-3.5 py-2.5 rounded-2xl bg-sky-100 text-sky-900 border-b-2 border-sky-300 hover:bg-sky-200 text-xs font-extrabold cursor-pointer"
                 >
                   <Volume2 className="w-4 h-4" />
                   Слушать
@@ -230,7 +232,7 @@ export const Level0Hearing: React.FC<Level0HearingProps> = ({
                   type="button"
                   onClick={() => handleChoose(opt.id, opt.isCorrect)}
                   aria-label={`Выбрать ${opt.label}`}
-                  className={`btn-toy flex-1 inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-2xl font-display font-extrabold text-sm border-b-4 cursor-pointer ${
+                  className={`btn-toy flex-1 min-h-11 inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-2xl font-display font-extrabold text-sm border-b-4 cursor-pointer ${
                     isPreviewed
                       ? 'bg-emerald-500 text-white border-emerald-700 hover:bg-emerald-600'
                       : 'bg-emerald-50 text-emerald-900 border-emerald-300 hover:bg-emerald-100'

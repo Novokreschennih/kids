@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Mic, Square, Play, Volume2, CheckCircle2, ArrowRight, ShieldCheck, Sparkles, Loader2 } from 'lucide-react';
 import { STORIES } from '../../engine/curriculum';
 import { buildAiContextFromState, evaluateAsrAttempt, LearnerState } from '../../engine/mastery';
+import { scrollPageToTop } from '../../utils/scroll';
 import {
   playSoftChime,
   speakRussian,
@@ -54,6 +55,7 @@ export const Level5Fluency: React.FC<Level5FluencyProps> = ({
 
   const recHandleRef = useRef<SpeechRecognitionHandle | null>(null);
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
+  const mediaStreamRef = useRef<MediaStream | null>(null);
   const chunksRef = useRef<Blob[]>([]);
   const audioUrlRef = useRef<string | null>(null);
   const readAlongTimersRef = useRef<number[]>([]);
@@ -89,6 +91,9 @@ export const Level5Fluency: React.FC<Level5FluencyProps> = ({
   useEffect(() => {
     return () => {
       clearReadAlongTimers();
+      mediaStreamRef.current?.getTracks().forEach((track) => track.stop());
+      mediaStreamRef.current = null;
+      recHandleRef.current?.stop();
       if (audioUrlRef.current) {
         URL.revokeObjectURL(audioUrlRef.current);
       }
@@ -113,13 +118,16 @@ export const Level5Fluency: React.FC<Level5FluencyProps> = ({
     if (typeof navigator !== 'undefined' && navigator.mediaDevices?.getUserMedia) {
       try {
         const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        mediaStreamRef.current = stream;
         const recorder = new MediaRecorder(stream);
         chunksRef.current = [];
         recorder.ondataavailable = (e) => {
           if (e.data.size > 0) chunksRef.current.push(e.data);
         };
         recorder.onstop = () => {
-          const blob = new Blob(chunksRef.current, { type: 'audio/webm' });
+          const blob = new Blob(chunksRef.current, {
+            type: recorder.mimeType || 'audio/webm',
+          });
           if (audioUrlRef.current) {
             URL.revokeObjectURL(audioUrlRef.current);
           }
@@ -128,10 +136,13 @@ export const Level5Fluency: React.FC<Level5FluencyProps> = ({
           setAudioUrl(url);
           onRecordedClipChange(true);
           stream.getTracks().forEach((t) => t.stop());
+          mediaStreamRef.current = null;
         };
         mediaRecorderRef.current = recorder;
         recorder.start();
       } catch {
+        mediaStreamRef.current?.getTracks().forEach((track) => track.stop());
+        mediaStreamRef.current = null;
         // Microphone permission denied or unavailable in headless browser; graceful fallback below
       }
     }
@@ -261,6 +272,7 @@ export const Level5Fluency: React.FC<Level5FluencyProps> = ({
     } else {
       onFinishMicroLesson();
     }
+    scrollPageToTop();
   };
 
   return (

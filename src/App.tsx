@@ -1,10 +1,9 @@
-import { useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { BookOpen, Map, Play, ShieldCheck, Volume2 } from 'lucide-react';
 import { CompanionPet } from './components/CompanionPet';
 import { ConfettiBurst, triggerCelebration } from './components/ConfettiBurst';
 import { JourneyMapView } from './components/JourneyMapView';
 import { LessonRunnerView } from './components/LessonRunnerView';
-import { ParentCabinetView } from './components/ParentCabinetView';
 import { ParentGateModal } from './components/ParentGateModal';
 import { WordAlbumView } from './components/WordAlbumView';
 import { WORDS } from './engine/curriculum';
@@ -27,7 +26,14 @@ import {
   subscribeAudioInit,
   subscribeSpeechStatus,
 } from './utils/speech';
+import { scrollPageToTop } from './utils/scroll';
 import { loadLearnerState, saveLearnerState } from './utils/storage';
+
+const ParentCabinetView = lazy(() =>
+  import('./components/ParentCabinetView').then((module) => ({
+    default: module.ParentCabinetView,
+  }))
+);
 
 type ActiveTab = 'map' | 'lesson' | 'album' | 'parent';
 
@@ -58,6 +64,10 @@ export default function App() {
   useEffect(() => {
     saveLearnerState(state);
   }, [state]);
+
+  useEffect(() => {
+    scrollPageToTop();
+  }, [activeTab, activeLevel, isWarmupMode]);
 
   useEffect(() => {
     const unsubSpeech = subscribeSpeechStatus((text) => setSpokenPhrase(text));
@@ -115,6 +125,7 @@ export default function App() {
 
   const handleOpenParent = () => {
     if (parentUnlocked) {
+      scrollPageToTop();
       setActiveTab('parent');
     } else {
       setShowParentGate(true);
@@ -131,6 +142,7 @@ export default function App() {
       ...prev,
       currentLevel: levelId,
     }));
+    scrollPageToTop();
     setActiveTab('lesson');
   };
 
@@ -139,6 +151,7 @@ export default function App() {
       void initAudioOnUserGesture();
     }
     setIsWarmupMode(true);
+    scrollPageToTop();
     setActiveTab('lesson');
   };
 
@@ -234,18 +247,26 @@ export default function App() {
           {/* Zone 1: Single wordmark */}
           <button
             type="button"
-            onClick={() => setActiveTab('map')}
+            onClick={() => {
+              scrollPageToTop();
+              setActiveTab('map');
+            }}
+            aria-label="Слогомир — на карту"
+            aria-current={activeTab === 'map' ? 'page' : undefined}
             className="font-display text-lg sm:text-2xl font-black tracking-tight text-sky-800 hover:text-sky-600 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
           >
             Слогомир
           </button>
 
-          {/* Zone 2: 4 concise single-line nav links */}
-          <nav aria-label="Основная навигация" className="flex items-center gap-2 sm:gap-7">
+          {/* Zone 2: concise nav links. The wordmark returns to the map on phones. */}
+          <nav aria-label="Основная навигация" className="flex items-center gap-1.5 sm:gap-7">
             <button
               type="button"
-              onClick={() => setActiveTab('map')}
-              className={`inline-flex items-center gap-1 sm:gap-1.5 text-[11px] sm:text-sm font-bold transition-colors whitespace-nowrap shrink-0 cursor-pointer py-1 border-b-2 ${
+              onClick={() => {
+                scrollPageToTop();
+                setActiveTab('map');
+              }}
+              className={`hidden sm:inline-flex items-center gap-1 sm:gap-1.5 text-[11px] sm:text-sm font-bold transition-colors whitespace-nowrap shrink-0 cursor-pointer py-2 border-b-2 ${
                 activeTab === 'map'
                   ? 'text-sky-800 border-sky-500'
                   : 'text-slate-600 border-transparent hover:text-sky-700'
@@ -257,8 +278,11 @@ export default function App() {
 
             <button
               type="button"
-              onClick={() => setActiveTab('lesson')}
-              className={`inline-flex items-center gap-1 sm:gap-1.5 text-[11px] sm:text-sm font-bold transition-colors whitespace-nowrap shrink-0 cursor-pointer py-1 border-b-2 ${
+              onClick={() => {
+                scrollPageToTop();
+                setActiveTab('lesson');
+              }}
+              className={`inline-flex items-center gap-1 sm:gap-1.5 text-[11px] sm:text-sm font-bold transition-colors whitespace-nowrap shrink-0 cursor-pointer py-2 border-b-2 ${
                 activeTab === 'lesson'
                   ? 'text-sky-800 border-sky-500'
                   : 'text-slate-600 border-transparent hover:text-sky-700'
@@ -270,8 +294,11 @@ export default function App() {
 
             <button
               type="button"
-              onClick={() => setActiveTab('album')}
-              className={`inline-flex items-center gap-1 sm:gap-1.5 text-[11px] sm:text-sm font-bold transition-colors whitespace-nowrap shrink-0 cursor-pointer py-1 border-b-2 ${
+              onClick={() => {
+                scrollPageToTop();
+                setActiveTab('album');
+              }}
+              className={`inline-flex items-center gap-1 sm:gap-1.5 text-[11px] sm:text-sm font-bold transition-colors whitespace-nowrap shrink-0 cursor-pointer py-2 border-b-2 ${
                 activeTab === 'album'
                   ? 'text-sky-800 border-sky-500'
                   : 'text-slate-600 border-transparent hover:text-sky-700'
@@ -284,7 +311,7 @@ export default function App() {
             <button
               type="button"
               onClick={handleOpenParent}
-              className={`inline-flex items-center gap-1 sm:gap-1.5 text-[11px] sm:text-sm font-bold transition-colors whitespace-nowrap shrink-0 cursor-pointer py-1 border-b-2 ${
+              className={`inline-flex items-center gap-1 sm:gap-1.5 text-[11px] sm:text-sm font-bold transition-colors whitespace-nowrap shrink-0 cursor-pointer py-2 border-b-2 ${
                 activeTab === 'parent'
                   ? 'text-sky-800 border-sky-500'
                   : 'text-slate-600 border-transparent hover:text-sky-700'
@@ -394,46 +421,57 @@ export default function App() {
         )}
 
         {activeTab === 'parent' && (
-          <ParentCabinetView
-            state={state}
-            hasLocalAudioClips={hasLocalAudioClips}
-            onUpdateChildName={(name) =>
-              setState((prev) => ({
-                ...prev,
-                childName: name || 'Малыш',
-              }))
+          <Suspense
+            fallback={
+              <div className="hc-surface rounded-3xl border-2 border-slate-200 bg-white p-6 text-center text-sm font-semibold text-slate-600">
+                Загружаем родительский кабинет…
+              </div>
             }
-            onUpdateDailyLimit={(minutes) =>
-              setState((prev) => ({
-                ...prev,
-                settings: { ...prev.settings, dailyLimitMinutes: minutes },
-              }))
-            }
-            onToggleVoiceConsent={() =>
-              setState((prev) => ({
-                ...prev,
-                settings: { ...prev.settings, localVoiceConsent: !prev.settings.localVoiceConsent },
-              }))
-            }
-            onDeleteVoiceRecordings={() => {
-              setHasLocalAudioClips(false);
-              setVoiceResetToken((t) => t + 1);
-            }}
-            onResetProgress={() => {
-              const fresh = createInitialLearnerState();
-              setState(fresh);
-              setActiveLevel(0);
-            }}
-            onSeedDemoProgress={() => {
-              const seeded = createSeededLearnerState();
-              setState(seeded);
-              setActiveLevel(seeded.currentLevel);
-            }}
-            onReturnToChild={() => {
-              setParentUnlocked(false);
-              setActiveTab('map');
-            }}
-          />
+          >
+            <ParentCabinetView
+              state={state}
+              hasLocalAudioClips={hasLocalAudioClips}
+              onUpdateChildName={(name) =>
+                setState((prev) => ({
+                  ...prev,
+                  childName: name || 'Малыш',
+                }))
+              }
+              onUpdateDailyLimit={(minutes) =>
+                setState((prev) => ({
+                  ...prev,
+                  settings: { ...prev.settings, dailyLimitMinutes: minutes },
+                }))
+              }
+              onToggleVoiceConsent={() =>
+                setState((prev) => ({
+                  ...prev,
+                  settings: {
+                    ...prev.settings,
+                    localVoiceConsent: !prev.settings.localVoiceConsent,
+                  },
+                }))
+              }
+              onDeleteVoiceRecordings={() => {
+                setHasLocalAudioClips(false);
+                setVoiceResetToken((t) => t + 1);
+              }}
+              onResetProgress={() => {
+                const fresh = createInitialLearnerState();
+                setState(fresh);
+                setActiveLevel(0);
+              }}
+              onSeedDemoProgress={() => {
+                const seeded = createSeededLearnerState();
+                setState(seeded);
+                setActiveLevel(seeded.currentLevel);
+              }}
+              onReturnToChild={() => {
+                setParentUnlocked(false);
+                setActiveTab('map');
+              }}
+            />
+          </Suspense>
         )}
       </main>
 

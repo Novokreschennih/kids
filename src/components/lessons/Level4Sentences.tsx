@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Volume2, CheckCircle2, ArrowRight } from 'lucide-react';
 import { IllustrationKey, SENTENCES } from '../../engine/curriculum';
 import { StoryIllustration } from '../StoryIllustration';
+import { scrollPageToTop } from '../../utils/scroll';
 import { playSoftChime, speakRussian } from '../../utils/speech';
 
 interface Level4SentencesProps {
@@ -108,6 +109,7 @@ export const Level4Sentences: React.FC<Level4SentencesProps> = ({
     } else {
       onFinishMicroLesson();
     }
+    scrollPageToTop();
   };
 
   return (

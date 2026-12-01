@@ -129,41 +129,54 @@ export const ParentCabinetView: React.FC<ParentCabinetViewProps> = ({
           </h1>
         </div>
 
-        <div className="flex flex-wrap items-center gap-3">
-          <div className="flex items-center gap-1 p-1 bg-slate-100 rounded-lg">
+        <div className="flex w-full flex-wrap items-center gap-3 sm:w-auto">
+          <div
+            className="grid w-full grid-cols-3 gap-1 rounded-lg bg-slate-100 p-1 sm:flex sm:w-auto sm:items-center"
+            role="group"
+            aria-label="Разделы родительского кабинета"
+          >
             <button
               type="button"
+              aria-pressed={activeTab === 'analytics'}
+              aria-label="Освоение и советы"
               onClick={() => setActiveTab('analytics')}
-              className={`px-3 py-1.5 text-xs font-semibold rounded-md transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+              className={`min-h-10 rounded-md px-1 py-2 text-[11px] font-semibold transition-colors cursor-pointer text-center whitespace-nowrap sm:min-h-0 sm:px-3 sm:py-1.5 sm:text-xs ${
                 activeTab === 'analytics' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600 hover:text-slate-900'
               }`}
             >
-              Освоение и советы
+              <span className="sm:hidden">Аналитика</span>
+              <span className="hidden sm:inline">Освоение и советы</span>
             </button>
             <button
               type="button"
+              aria-pressed={activeTab === 'printables'}
+              aria-label="Печатные карточки"
               onClick={() => setActiveTab('printables')}
-              className={`px-3 py-1.5 text-xs font-semibold rounded-md transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+              className={`min-h-10 rounded-md px-1 py-2 text-[11px] font-semibold transition-colors cursor-pointer text-center whitespace-nowrap sm:min-h-0 sm:px-3 sm:py-1.5 sm:text-xs ${
                 activeTab === 'printables' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600 hover:text-slate-900'
               }`}
             >
-              Печатные карточки
+              <span className="sm:hidden">Карточки</span>
+              <span className="hidden sm:inline">Печатные карточки</span>
             </button>
             <button
               type="button"
+              aria-pressed={activeTab === 'privacy'}
+              aria-label="Время и приватность"
               onClick={() => setActiveTab('privacy')}
-              className={`px-3 py-1.5 text-xs font-semibold rounded-md transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+              className={`min-h-10 rounded-md px-1 py-2 text-[11px] font-semibold transition-colors cursor-pointer text-center whitespace-nowrap sm:min-h-0 sm:px-3 sm:py-1.5 sm:text-xs ${
                 activeTab === 'privacy' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600 hover:text-slate-900'
               }`}
             >
-              Время и приватность
+              <span className="sm:hidden">Приватность</span>
+              <span className="hidden sm:inline">Время и приватность</span>
             </button>
           </div>
 
           <button
             type="button"
             onClick={onReturnToChild}
-            className="px-4 py-2 rounded-xl border border-slate-300 bg-white text-slate-800 text-sm font-semibold hover:bg-slate-50 cursor-pointer whitespace-nowrap shrink-0"
+            className="min-h-10 px-4 py-2 rounded-xl border border-slate-300 bg-white text-slate-800 text-sm font-semibold hover:bg-slate-50 cursor-pointer whitespace-nowrap shrink-0"
           >
             В детский режим
           </button>

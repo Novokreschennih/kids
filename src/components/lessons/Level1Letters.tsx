@@ -8,6 +8,7 @@ import {
   LearnerState,
 } from '../../engine/mastery';
 import { StoryIllustration } from '../StoryIllustration';
+import { scrollPageToTop } from '../../utils/scroll';
 import { playSoftChime, speakRussian } from '../../utils/speech';
 
 const SAMPLE_WORD_ILLUSTRATIONS: Record<string, IllustrationKey> = {
@@ -523,6 +524,7 @@ export const Level1Letters: React.FC<Level1LettersProps> = ({
                   } else {
                     onFinishMicroLesson();
                   }
+                  scrollPageToTop();
                 }}
                 className="btn-toy w-full inline-flex items-center justify-center gap-2 px-4 py-3 rounded-2xl bg-emerald-600 text-white font-display font-extrabold border-b-4 border-emerald-800 hover:bg-emerald-700 cursor-pointer"
               >

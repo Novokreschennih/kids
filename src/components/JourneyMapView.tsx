@@ -88,6 +88,36 @@ export const JourneyMapView: React.FC<JourneyMapViewProps> = ({
 
   return (
     <div className="space-y-6" data-testid="journey-map-view">
+      {/* Phones get the primary action before the long chapter story. */}
+      <div className="grid gap-2 sm:hidden" data-testid="mobile-quick-actions">
+        <button
+          type="button"
+          onClick={() => onStartLevel(state.currentLevel)}
+          className="btn-toy inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl border-b-4 border-sky-700 bg-sky-500 px-5 py-3 font-display text-base font-extrabold text-white hover:bg-sky-600 cursor-pointer"
+        >
+          Начать мини-урок
+          <ArrowRight className="h-5 w-5" />
+        </button>
+        <div className="grid grid-cols-2 gap-2">
+          <button
+            type="button"
+            onClick={onStartWarmup}
+            className="btn-toy inline-flex min-h-11 items-center justify-center gap-1.5 rounded-2xl border-2 border-b-4 border-emerald-300 bg-emerald-50 px-3 py-2 font-display text-xs font-extrabold text-emerald-950 hover:bg-emerald-100 cursor-pointer"
+          >
+            <Sparkles className="h-4 w-4 shrink-0 text-emerald-600" />
+            Разминка дня
+          </button>
+          <button
+            type="button"
+            onClick={onOpenAlbum}
+            className="btn-toy inline-flex min-h-11 items-center justify-center gap-1.5 rounded-2xl border-2 border-b-4 border-amber-300 bg-amber-50 px-3 py-2 font-display text-xs font-extrabold text-amber-950 hover:bg-amber-100 cursor-pointer"
+          >
+            <BookOpen className="h-4 w-4 shrink-0 text-amber-700" />
+            Альбом ({state.unlockedWords.length})
+          </button>
+        </div>
+      </div>
+
       {/* Compact Workspace Accessibility Toolbar */}
       <div className="flex flex-wrap items-center justify-between gap-3 pb-3.5 border-b border-sky-200/80">
         <div className="text-sm text-slate-700">
@@ -155,14 +185,14 @@ export const JourneyMapView: React.FC<JourneyMapViewProps> = ({
         {/* Left Hero Card */}
         <div className="lg:col-span-5 hc-surface bg-gradient-to-b from-amber-50/90 via-white to-sky-50/60 border-2 border-amber-200 rounded-3xl p-6 flex flex-col justify-between gap-5 shadow-sm">
           <div className="space-y-4">
-            <div className="flex flex-wrap items-start justify-between gap-3">
-              <div className="flex items-center gap-3.5 min-w-0 flex-1">
+            <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-start sm:justify-between">
+              <div className="flex min-w-0 items-center gap-3.5 sm:flex-1">
                 <UmkaAvatar size="lg" stage={petStage} onClick={handleUmkaTap} title="Нажми на Умку, чтобы услышать приветствие!" />
-                <div className="min-w-0">
+                <div className="min-w-0 flex-1">
                   <div className="text-xs font-bold text-amber-800">
                     Глава {companion.activeChapter.chapterNumber} · Спутник чтения
                   </div>
-                  <h1 className="font-display text-xl sm:text-2xl font-black text-slate-900 mt-1" style={{ textWrap: 'balance' }}>
+                  <h1 className="mt-1 font-display text-lg font-black leading-tight text-slate-900 sm:text-2xl" style={{ textWrap: 'balance' }}>
                     {companion.activeChapter.title}
                   </h1>
                 </div>
@@ -172,9 +202,9 @@ export const JourneyMapView: React.FC<JourneyMapViewProps> = ({
                 type="button"
                 onClick={handleUmkaTap}
                 aria-label="Послушать приветствие Умки"
-                className="btn-toy inline-flex items-center gap-1.5 px-3 py-2 rounded-2xl bg-sky-100 text-sky-900 border border-b-2 border-sky-300 hover:bg-sky-200 text-xs font-extrabold cursor-pointer shrink-0"
+                className="btn-toy inline-flex min-h-10 shrink-0 cursor-pointer items-center justify-center gap-1.5 self-start rounded-2xl border border-b-2 border-sky-300 bg-sky-100 px-3 py-2 text-xs font-extrabold text-sky-900 hover:bg-sky-200 sm:self-auto"
               >
-                <Volume2 className="w-4 h-4 text-sky-700" />
+                <Volume2 className="h-4 w-4 text-sky-700" />
                 Послушать
               </button>
             </div>
@@ -210,7 +240,7 @@ export const JourneyMapView: React.FC<JourneyMapViewProps> = ({
             </details>
           </div>
 
-          <div className="space-y-2.5 pt-1">
+          <div className="hidden space-y-2.5 pt-1 sm:block">
             <div className="flex flex-wrap sm:flex-nowrap items-center gap-3">
               <button
                 type="button"
@@ -337,7 +367,7 @@ export const JourneyMapView: React.FC<JourneyMapViewProps> = ({
                         )
                       }
                       aria-label={`Послушать про уровень ${lvl.id}: ${lvl.title}`}
-                      className="btn-toy p-2 rounded-xl bg-sky-50 border border-b-2 border-sky-200 text-sky-700 hover:bg-sky-100 cursor-pointer"
+                      className="btn-toy inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-b-2 border-sky-200 bg-sky-50 text-sky-700 hover:bg-sky-100 cursor-pointer"
                     >
                       <Volume2 className="w-4 h-4" />
                     </button>
@@ -345,7 +375,7 @@ export const JourneyMapView: React.FC<JourneyMapViewProps> = ({
                     <button
                       type="button"
                       onClick={() => onStartLevel(lvl.id)}
-                      className={`btn-toy px-4 py-2 rounded-xl text-xs sm:text-sm font-display font-extrabold cursor-pointer whitespace-nowrap shrink-0 inline-flex items-center gap-1.5 ${
+                      className={`btn-toy min-h-11 px-4 py-2 rounded-xl text-xs sm:text-sm font-display font-extrabold cursor-pointer whitespace-nowrap shrink-0 inline-flex items-center gap-1.5 ${
                         isCurrent
                           ? 'bg-sky-500 text-white border-b-4 border-sky-700 hover:bg-sky-600'
                           : prevReady

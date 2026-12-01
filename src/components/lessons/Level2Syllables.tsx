@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Volume2, Merge, CheckCircle2, ArrowRight, ArrowLeft, RotateCcw, ChevronDown } from 'lucide-react';
 import { PHONEMES, SYLLABLES, SyllableUnit } from '../../engine/curriculum';
 import { LearnerState, orderItemsBySrs } from '../../engine/mastery';
+import { scrollPageToTop } from '../../utils/scroll';
 import { playSoftChime, speakRussian } from '../../utils/speech';
 
 interface Level2SyllablesProps {
@@ -141,7 +142,7 @@ export const Level2Syllables: React.FC<Level2SyllablesProps> = ({
       dragMovedRef.current = true;
     }
     const dx = Math.max(0, rawDx);
-    const progress = Math.min(1, dx / 130);
+    const progress = Math.min(1, dx / 90);
     setDragProgress(progress);
     if (progress >= 0.14 && !dragSpokenRef.current) {
       dragSpokenRef.current = true;
@@ -209,6 +210,7 @@ export const Level2Syllables: React.FC<Level2SyllablesProps> = ({
     } else {
       onFinishMicroLesson();
     }
+    scrollPageToTop();
   };
 
   return (
@@ -327,7 +329,7 @@ export const Level2Syllables: React.FC<Level2SyllablesProps> = ({
             />
           </div>
 
-          <div className="relative flex items-center justify-center">
+          <div className="relative flex items-center justify-center gap-8">
             <div
               role="slider"
               aria-label={`Послушать или потянуть звук ${current.consonant}`}
@@ -350,23 +352,23 @@ export const Level2Syllables: React.FC<Level2SyllablesProps> = ({
               onPointerCancel={handleConsonantPointerUp}
               style={
                 !merged
-                  ? { transform: `translateX(${Math.round(-48 + dragProgress * 56)}px)` }
+                  ? { transform: `translateX(${Math.round(dragProgress * 32)}px)` }
                   : undefined
               }
-              className={`w-24 h-24 sm:w-28 sm:h-28 rounded-3xl bg-sky-500 border-2 border-b-4 border-sky-700 text-white flex items-center justify-center shadow-sm touch-none ${
+              className={`w-20 h-20 sm:w-28 sm:h-28 rounded-3xl bg-sky-500 border-2 border-b-4 border-sky-700 text-white flex items-center justify-center shadow-sm touch-none ${
                 isDragging
                   ? 'scale-105 cursor-grabbing ring-4 ring-sky-300/60'
                   : merged
-                    ? 'translate-x-1.5 rounded-r-none transition-transform duration-300 ease-out cursor-pointer'
+                    ? 'translate-x-8 rounded-r-none transition-transform duration-300 ease-out cursor-pointer'
                     : 'cursor-grab hover:scale-[1.03] transition-transform duration-200'
               } ${activeSoundTile === 'consonant' ? 'ring-4 ring-amber-300 scale-105' : ''}`}
             >
-              <span className="font-display text-5xl font-black leading-none">{current.consonant}</span>
+              <span className="font-display text-4xl font-black leading-none sm:text-5xl">{current.consonant}</span>
             </div>
 
             {!merged && (
               <span
-                className="font-display text-3xl font-black text-amber-500 select-none transition-opacity"
+                className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 font-display text-3xl font-black text-amber-500 select-none transition-opacity"
                 style={{ opacity: Math.max(0.25, 1 - dragProgress) }}
                 aria-hidden="true"
               >
@@ -378,18 +380,13 @@ export const Level2Syllables: React.FC<Level2SyllablesProps> = ({
               type="button"
               onClick={speakVowelSound}
               aria-label={`Послушать звук ${current.vowel}`}
-              style={
-                !merged
-                  ? { transform: `translateX(${Math.round(48 - dragProgress * 56)}px)` }
-                  : undefined
-              }
-              className={`w-24 h-24 sm:w-28 sm:h-28 rounded-3xl bg-rose-500 border-2 border-b-4 border-rose-700 text-white flex items-center justify-center shadow-sm cursor-pointer hover:brightness-105 ${
+              className={`w-20 h-20 sm:w-28 sm:h-28 rounded-3xl bg-rose-500 border-2 border-b-4 border-rose-700 text-white flex items-center justify-center shadow-sm cursor-pointer hover:brightness-105 ${
                 merged
-                  ? '-translate-x-1.5 rounded-l-none transition-transform duration-300 ease-out'
+                  ? 'rounded-l-none transition-transform duration-300 ease-out'
                   : 'transition-transform duration-200'
               } ${activeSoundTile === 'vowel' ? 'ring-4 ring-amber-300 scale-105' : ''}`}
             >
-              <span className="font-display text-5xl font-black leading-none">{current.vowel}</span>
+              <span className="font-display text-4xl font-black leading-none sm:text-5xl">{current.vowel}</span>
             </button>
           </div>
 

@@ -3,6 +3,7 @@ import { Volume2, CheckCircle2, ArrowRight, RotateCcw, Image as ImageIcon, Puzzl
 import { IllustrationKey, WORDS, WordUnit } from '../../engine/curriculum';
 import { LearnerState, orderItemsBySrs } from '../../engine/mastery';
 import { StoryIllustration } from '../StoryIllustration';
+import { scrollPageToTop } from '../../utils/scroll';
 import { playSoftChime, speakRussian } from '../../utils/speech';
 
 interface Level3WordsProps {
@@ -148,6 +149,7 @@ export const Level3Words: React.FC<Level3WordsProps> = ({
     } else {
       onFinishMicroLesson();
     }
+    scrollPageToTop();
   };
 
   return (
@@ -319,7 +321,7 @@ export const Level3Words: React.FC<Level3WordsProps> = ({
                     <button
                       type="button"
                       onClick={() => handleSelectPicture(key)}
-                      className="font-display text-base font-extrabold text-slate-800 hover:text-sky-700 cursor-pointer"
+                      className="btn-toy inline-flex min-h-11 items-center justify-center rounded-xl border border-emerald-300 bg-emerald-50 px-3 py-2 font-display text-sm font-extrabold text-emerald-900 hover:bg-emerald-100 cursor-pointer"
                     >
                       Выбрать
                     </button>
@@ -327,7 +329,7 @@ export const Level3Words: React.FC<Level3WordsProps> = ({
                       type="button"
                       onClick={() => speakRussian(LABELS_RU[key].toLowerCase(), soundEnabled, 0.82, 'word')}
                       aria-label={`Послушать картинку ${LABELS_RU[key]}`}
-                      className="btn-toy inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-sky-100 text-sky-900 border-b-2 border-sky-300 hover:bg-sky-200 text-xs font-bold cursor-pointer"
+                      className="btn-toy inline-flex min-h-11 items-center gap-1 rounded-xl border-b-2 border-sky-300 bg-sky-100 px-3 py-2 text-xs font-bold text-sky-900 hover:bg-sky-200 cursor-pointer"
                     >
                       <Volume2 className="w-3.5 h-3.5" />
                       Слушать

@@ -1,8 +1,9 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, CheckCircle2 } from 'lucide-react';
 import { LEVELS } from '../engine/curriculum';
 import { getPetProgress } from '../engine/gamification';
 import { ErrorPatternId, isCurriculumLevelComplete, LearnerState } from '../engine/mastery';
+import { scrollPageToTop } from '../utils/scroll';
 import { playSoftChime } from '../utils/speech';
 import { ConfettiBurst } from './ConfettiBurst';
 import { UmkaAvatar } from './UmkaAvatar';
@@ -70,9 +71,26 @@ export const LessonRunnerView: React.FC<LessonRunnerViewProps> = ({
   const [confettiKey, setConfettiKey] = useState(0);
   const [sessionAttempts, setSessionAttempts] = useState(0);
   const [sessionCorrectAttempts, setSessionCorrectAttempts] = useState(0);
+  const levelStripRef = useRef<HTMLDivElement | null>(null);
   const petStage = getPetProgress(state).stage;
   const levelCompleted =
     state.completedLevelIds.includes(activeLevel) || isCurriculumLevelComplete(state, activeLevel);
+
+  useEffect(() => {
+    const container = levelStripRef.current;
+    const active = container?.querySelector<HTMLElement>('[data-active="true"]');
+    if (!container || !active) return;
+
+    const containerRect = container.getBoundingClientRect();
+    const activeRect = active.getBoundingClientRect();
+    const target =
+      container.scrollLeft +
+      activeRect.left -
+      containerRect.left -
+      (container.clientWidth - activeRect.width) / 2;
+
+    container.scrollTo({ left: Math.max(0, target), behavior: 'smooth' });
+  }, [activeLevel, isWarmup]);
 
   const triggerConfetti = () => {
     setConfettiKey((k) => k + 1);
@@ -97,6 +115,7 @@ export const LessonRunnerView: React.FC<LessonRunnerViewProps> = ({
     });
     setWarmupFinished(isWarmup && fromCurriculumCompletion);
     setSessionDone(true);
+    scrollPageToTop();
     if (isLevelSuccess) {
       triggerConfetti();
       playSoftChime('celebrate', state.settings.soundEnabled);
@@ -192,7 +211,10 @@ export const LessonRunnerView: React.FC<LessonRunnerViewProps> = ({
           Назад
         </button>
 
-        <div className="order-last flex w-full flex-nowrap items-center gap-1 overflow-x-auto p-1.5 bg-white/90 border border-sky-200 rounded-2xl sm:order-none sm:w-auto">
+        <div
+          ref={levelStripRef}
+          className="order-last flex w-full flex-nowrap items-center gap-1 overflow-x-auto p-1.5 bg-white/90 border border-sky-200 rounded-2xl sm:order-none sm:w-auto"
+        >
           {onSelectWarmup && (
             <button
               type="button"
@@ -203,7 +225,8 @@ export const LessonRunnerView: React.FC<LessonRunnerViewProps> = ({
                 setWarmupFinished(false);
                 onSelectWarmup();
               }}
-              className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+              data-active={isWarmup ? 'true' : 'false'}
+              className={`px-3 py-2 rounded-xl text-xs font-bold transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
                 isWarmup
                   ? 'bg-emerald-500 text-white shadow-sm'
                   : 'text-emerald-800 hover:bg-emerald-50'
@@ -224,7 +247,8 @@ export const LessonRunnerView: React.FC<LessonRunnerViewProps> = ({
                 onSelectLevel(lvl.id);
               }}
               aria-label={`Уровень ${lvl.id}: ${lvl.title}`}
-              className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+              data-active={!isWarmup && activeLevel === lvl.id ? 'true' : 'false'}
+              className={`px-3 py-2 rounded-xl text-xs font-bold transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
                 !isWarmup && activeLevel === lvl.id
                   ? 'bg-sky-500 text-white shadow-sm'
                   : 'text-slate-600 hover:text-sky-700 hover:bg-sky-50'

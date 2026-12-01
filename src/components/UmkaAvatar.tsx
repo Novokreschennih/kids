@@ -31,7 +31,7 @@ export const UmkaAvatar: React.FC<UmkaAvatarProps> = ({
       ? 'w-11 h-11 rounded-xl'
       : size === 'md'
         ? 'w-16 h-16 rounded-2xl'
-        : 'w-24 h-24 rounded-3xl';
+        : 'w-20 h-20 sm:w-24 sm:h-24 rounded-3xl';
   const normalizedStage = Number.isFinite(stage)
     ? Math.max(0, Math.min(4, Math.floor(stage)))
     : 0;
@@ -55,6 +55,8 @@ export const UmkaAvatar: React.FC<UmkaAvatarProps> = ({
             src="/src/assets/images/companion_owl_umka_1796011483290.jpg"
             alt="Совёнок Умка с книжкой"
             referrerPolicy="no-referrer"
+            loading="eager"
+            decoding="async"
             onError={() => setImgFailed(true)}
             className="w-full h-full object-cover"
           />

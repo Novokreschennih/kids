@@ -1,13 +1,30 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Volume2, RotateCcw, CheckCircle2, ArrowRight, Pencil } from 'lucide-react';
-import { PHONEMES, PhonemeUnit } from '../../engine/curriculum';
+import { Volume2, RotateCcw, CheckCircle2, ArrowRight, ArrowLeft, Pencil, ChevronDown } from 'lucide-react';
+import { IllustrationKey, PHONEMES, PhonemeUnit } from '../../engine/curriculum';
 import {
   ErrorPatternId,
   evaluateStrokeTraceCoverage,
+  getRecommendedPhonemeIndex,
   LearnerState,
-  orderItemsBySrs,
 } from '../../engine/mastery';
+import { StoryIllustration } from '../StoryIllustration';
 import { playSoftChime, speakRussian } from '../../utils/speech';
+
+const SAMPLE_WORD_ILLUSTRATIONS: Record<string, IllustrationKey> = {
+  мыло: 'soap',
+  луна: 'moon',
+  лимон: 'lemon',
+  мама: 'mom',
+  рама: 'frame',
+  молоко: 'milk',
+  дом: 'house',
+  кот: 'cat',
+  рыба: 'fish',
+  лиса: 'fox',
+  зонт: 'umbrella',
+  солнце: 'sun',
+  мяч: 'ball',
+};
 
 interface Level1LettersProps {
   state: LearnerState;
@@ -29,22 +46,12 @@ export const Level1Letters: React.FC<Level1LettersProps> = ({
   onAttempt,
   onFinishMicroLesson,
 }) => {
-  const initialPhonemeIdx = useMemo(() => {
-    const ordered = orderItemsBySrs(PHONEMES, state);
-    const dueFirst = ordered[0];
-    if (dueFirst) {
-      const dueMastery = state.items[dueFirst.id];
-      if (dueMastery && dueMastery.attempts > 0 && dueMastery.score < 0.7) {
-        const idx = PHONEMES.findIndex((p) => p.id === dueFirst.id);
-        if (idx >= 0) return idx;
-      }
-    }
-    return 5; // Default spotlight on М
-  }, []);
+  const initialPhonemeIdx = useMemo(() => getRecommendedPhonemeIndex(state), []);
 
   const [phonemeIdx, setPhonemeIdx] = useState(initialPhonemeIdx);
   const [hasTraced, setHasTraced] = useState(false);
   const [quizResult, setQuizResult] = useState<'idle' | 'correct' | 'retry'>('idle');
+  const [showAllLetters, setShowAllLetters] = useState(false);
   const [startTime, setStartTime] = useState(() => Date.now());
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const alphabetRef = useRef<HTMLDivElement | null>(null);
@@ -121,10 +128,36 @@ export const Level1Letters: React.FC<Level1LettersProps> = ({
     ctx.restore();
 
     if (ph.strokes[0]?.[0]) {
+      const [x0, y0] = ph.strokes[0][0];
+      const pt1 = ph.strokes[0][1];
+      const accent = ph.category === 'vowel' ? '#DC2626' : '#0284C7';
+      if (pt1) {
+        const dx = pt1[0] - x0;
+        const dy = pt1[1] - y0;
+        const len = Math.hypot(dx, dy);
+        if (len > 12) {
+          const ux = dx / len;
+          const uy = dy / len;
+          const ax = x0 + ux * 24;
+          const ay = y0 + uy * 24;
+          ctx.save();
+          ctx.strokeStyle = accent;
+          ctx.lineWidth = 3;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(x0, y0);
+          ctx.lineTo(ax, ay);
+          ctx.moveTo(ax - ux * 7 - uy * 5, ay - uy * 7 + ux * 5);
+          ctx.lineTo(ax, ay);
+          ctx.lineTo(ax - ux * 7 + uy * 5, ay - uy * 7 - ux * 5);
+          ctx.stroke();
+          ctx.restore();
+        }
+      }
       ctx.save();
-      ctx.fillStyle = ph.category === 'vowel' ? '#DC2626' : '#0284C7';
+      ctx.fillStyle = accent;
       ctx.beginPath();
-      ctx.arc(ph.strokes[0][0][0], ph.strokes[0][0][1], 6, 0, Math.PI * 2);
+      ctx.arc(x0, y0, 7, 0, Math.PI * 2);
       ctx.fill();
       ctx.restore();
     }
@@ -147,7 +180,7 @@ export const Level1Letters: React.FC<Level1LettersProps> = ({
         behavior: 'auto',
       });
     }
-  }, [phonemeIdx, unit]);
+  }, [phonemeIdx, unit, showAllLetters]);
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -196,6 +229,8 @@ export const Level1Letters: React.FC<Level1LettersProps> = ({
     ctx.stroke();
     if (!hasTraced && evaluateStrokeTraceCoverage(unit.strokes, paintedPointsRef.current)) {
       setHasTraced(true);
+      playSoftChime('success', soundEnabled);
+      speakRussian('Отлично обведено!', soundEnabled, 0.9, 'sentence');
     }
   };
 
@@ -215,11 +250,16 @@ export const Level1Letters: React.FC<Level1LettersProps> = ({
     speakRussian(unit.soundCue, soundEnabled, 0.72, 'phoneme');
   };
 
+  const handleSpeakQuizPrompt = () => {
+    const prompt = hasSingleSound ? `Найди звук ${unit.soundCue}` : `Найди букву ${unit.letter}`;
+    speakRussian(prompt, soundEnabled, 0.85, 'sentence');
+  };
+
   const handleQuizSelect = (chosen: PhonemeUnit) => {
     const elapsed = Date.now() - startTime;
-    speakRussian(chosen.soundCue, soundEnabled, 0.78, 'phoneme');
     if (chosen.id === unit.id) {
       playSoftChime('success', soundEnabled);
+      speakRussian(chosen.soundCue, soundEnabled, 0.78, 'phoneme');
       setQuizResult('correct');
       onAttempt({
         itemId: unit.id,
@@ -230,6 +270,7 @@ export const Level1Letters: React.FC<Level1LettersProps> = ({
       });
     } else {
       playSoftChime('gentle', soundEnabled);
+      speakRussian('Послушай ещё раз!', soundEnabled, 0.9, 'sentence');
       setQuizResult('retry');
       const isMirror = Boolean(unit.mirrorPairs?.includes(chosen.letter));
       onAttempt({
@@ -245,31 +286,72 @@ export const Level1Letters: React.FC<Level1LettersProps> = ({
 
   return (
     <div className="space-y-6" data-testid="level-1-stage">
-      <div ref={alphabetRef} className="flex flex-nowrap items-center gap-2 overflow-x-auto border-b-2 border-sky-200/80 pb-3" aria-label="Алфавит">
-        {PHONEMES.map((ph, idx) => {
-          const active = idx === phonemeIdx;
-          const phVowel = ph.category === 'vowel';
-          return (
+      {/* Focused Step Bar + Collapsible Full Alphabet */}
+      <div className="space-y-3 border-b-2 border-sky-200/80 pb-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2">
             <button
-              key={ph.id}
               type="button"
-              data-phoneme-id={ph.id}
-              onClick={() => setPhonemeIdx(idx)}
-              aria-label={ph.category === 'special' ? `Выбрать букву ${ph.letter}` : `Выбрать звук ${ph.letter}`}
-              className={`btn-toy w-11 h-11 rounded-xl font-display font-black text-lg cursor-pointer whitespace-nowrap shrink-0 border-2 border-b-4 ${
-                active
-                  ? phVowel
-                    ? 'bg-rose-500 text-white border-rose-700'
-                    : 'bg-sky-500 text-white border-sky-700'
-                  : phVowel
-                    ? 'bg-rose-50 text-rose-800 border-rose-200 hover:border-rose-400'
-                    : 'bg-sky-50 text-sky-900 border-sky-200 hover:border-sky-400'
-              }`}
+              onClick={() => setPhonemeIdx((i) => Math.max(0, i - 1))}
+              disabled={phonemeIdx === 0}
+              aria-label="Предыдущий звук"
+              className="btn-toy p-2.5 rounded-xl bg-white border border-b-2 border-slate-300 text-slate-700 hover:border-sky-400 disabled:opacity-40 cursor-pointer"
             >
-              {ph.letter}
+              <ArrowLeft className="w-4 h-4" />
             </button>
-          );
-        })}
+            <span className="font-mono-num text-sm font-extrabold text-slate-700 px-2">
+              {phonemeIdx + 1} / {PHONEMES.length}
+            </span>
+            <button
+              type="button"
+              onClick={() => setPhonemeIdx((i) => Math.min(PHONEMES.length - 1, i + 1))}
+              disabled={phonemeIdx === PHONEMES.length - 1}
+              aria-label="Следующий звук"
+              className="btn-toy p-2.5 rounded-xl bg-white border border-b-2 border-slate-300 text-slate-700 hover:border-sky-400 disabled:opacity-40 cursor-pointer"
+            >
+              <ArrowRight className="w-4 h-4" />
+            </button>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setShowAllLetters((v) => !v)}
+            aria-expanded={showAllLetters}
+            className="btn-toy inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-sky-50 border border-b-2 border-sky-200 text-xs font-extrabold text-sky-900 hover:bg-sky-100 cursor-pointer"
+          >
+            Все буквы ({PHONEMES.length})
+            <ChevronDown className={`w-4 h-4 transition-transform ${showAllLetters ? 'rotate-180' : ''}`} />
+          </button>
+        </div>
+
+        {showAllLetters && (
+          <div ref={alphabetRef} className="flex flex-nowrap items-center gap-2 overflow-x-auto pt-1 pb-1" aria-label="Алфавит">
+            {PHONEMES.map((ph, idx) => {
+              const active = idx === phonemeIdx;
+              const phVowel = ph.category === 'vowel';
+              return (
+                <button
+                  key={ph.id}
+                  type="button"
+                  data-phoneme-id={ph.id}
+                  onClick={() => setPhonemeIdx(idx)}
+                  aria-label={ph.category === 'special' ? `Выбрать букву ${ph.letter}` : `Выбрать звук ${ph.letter}`}
+                  className={`btn-toy w-11 h-11 rounded-xl font-display font-black text-lg cursor-pointer whitespace-nowrap shrink-0 border-2 border-b-4 ${
+                    active
+                      ? phVowel
+                        ? 'bg-rose-500 text-white border-rose-700'
+                        : 'bg-sky-500 text-white border-sky-700'
+                      : phVowel
+                        ? 'bg-rose-50 text-rose-800 border-rose-200 hover:border-rose-400'
+                        : 'bg-sky-50 text-sky-900 border-sky-200 hover:border-sky-400'
+                  }`}
+                >
+                  {ph.letter}
+                </button>
+              );
+            })}
+          </div>
+        )}
       </div>
 
       {/* Main Two-Zone Interactive Sandbox */}
@@ -277,9 +359,9 @@ export const Level1Letters: React.FC<Level1LettersProps> = ({
         {/* Left: Sound Card & Tracing Canvas */}
         <div className="lg:col-span-7 hc-surface bg-white/95 border-2 border-sky-200 rounded-3xl p-6 space-y-5 shadow-sm">
           <div className="flex flex-wrap items-center justify-between gap-4">
-            <div className="flex items-center gap-4">
+            <div className="flex items-center gap-3.5">
               <span
-                className={`font-display w-20 h-20 rounded-2xl border-2 border-b-4 flex items-center justify-center text-5xl font-black ${
+                className={`font-display w-24 h-24 rounded-3xl border-2 border-b-4 flex items-center justify-center text-6xl font-black ${
                   isVowel
                     ? 'bg-rose-50 text-rose-600 border-rose-300'
                     : 'bg-sky-50 text-sky-700 border-sky-300'
@@ -287,10 +369,29 @@ export const Level1Letters: React.FC<Level1LettersProps> = ({
               >
                 {unit.letter}
               </span>
-              {!isSpecial && (
-                <span className="font-display text-xl font-extrabold text-slate-800">
-                  «{unit.soundCue}»
-                </span>
+
+              {unit.sampleWord && (
+                <button
+                  type="button"
+                  onClick={() => speakRussian(unit.sampleWord.toLowerCase(), soundEnabled, 0.85, 'word')}
+                  aria-label={`Послушать слово-пример: ${unit.sampleWord}`}
+                  className="btn-toy flex items-center gap-2.5 px-3 py-2 rounded-2xl bg-amber-50/90 border-2 border-b-4 border-amber-200 hover:bg-amber-100 text-left cursor-pointer"
+                >
+                  {SAMPLE_WORD_ILLUSTRATIONS[unit.sampleWord.toLowerCase()] && (
+                    <StoryIllustration
+                      illustrationKey={SAMPLE_WORD_ILLUSTRATIONS[unit.sampleWord.toLowerCase()]}
+                      alt={unit.sampleWord}
+                      className="w-12 h-10 rounded-xl shrink-0"
+                    />
+                  )}
+                  <div className="pr-1">
+                    <div className="text-[11px] font-bold uppercase tracking-wide text-amber-700">Пример</div>
+                    <div className="inline-flex items-center gap-1 font-display text-sm font-black text-slate-900">
+                      <Volume2 className="w-3.5 h-3.5 text-amber-700" />
+                      {unit.sampleWord}
+                    </div>
+                  </div>
+                </button>
               )}
             </div>
 
@@ -298,15 +399,15 @@ export const Level1Letters: React.FC<Level1LettersProps> = ({
               type="button"
               onClick={handleSpeakSound}
               aria-label={isSpecial ? `Прослушать пояснение о букве ${unit.letter}` : `Послушать звук ${unit.soundCue}`}
-              className="btn-toy inline-flex items-center gap-2 px-5 py-3 rounded-2xl bg-sky-500 text-white font-display font-extrabold border-b-4 border-sky-700 hover:bg-sky-600 cursor-pointer whitespace-nowrap shrink-0"
+              className="btn-toy inline-flex items-center gap-2 px-6 py-3.5 rounded-2xl bg-sky-500 text-white font-display font-extrabold border-b-4 border-sky-700 hover:bg-sky-600 cursor-pointer whitespace-nowrap shrink-0"
             >
               <Volume2 className="w-5 h-5" />
-              Слушать
+              Слушать звук
             </button>
           </div>
 
           <details className="rounded-2xl bg-amber-50/80 border border-amber-200 px-4 py-3 text-sm text-amber-950">
-            <summary className="cursor-pointer font-bold">Взрослому</summary>
+            <summary className="cursor-pointer font-bold">Подсказка взрослому</summary>
             <p className="mt-2">{unit.parentTip}</p>
             <p className="mt-2">Пример: {unit.sampleWord}</p>
           </details>
@@ -315,7 +416,7 @@ export const Level1Letters: React.FC<Level1LettersProps> = ({
             <div className="flex items-center justify-between">
               <div className="inline-flex items-center gap-2 text-sm font-bold text-slate-800">
                 <Pencil className="w-4 h-4 text-sky-600" />
-                Обведи букву
+                Обведи букву пальцем
               </div>
               <button
                 type="button"
@@ -328,17 +429,35 @@ export const Level1Letters: React.FC<Level1LettersProps> = ({
             </div>
 
             <div className="flex flex-col sm:flex-row items-center gap-5">
-              <canvas
-                ref={canvasRef}
-                width={200}
-                height={200}
-                data-testid="letter-tracing-canvas"
-                onPointerDown={handlePointerDown}
-                onPointerMove={handlePointerMove}
-                onPointerUp={handlePointerUp}
-                onPointerLeave={handlePointerUp}
-                className="w-[200px] h-[200px] rounded-3xl border-2 border-dashed border-sky-300 bg-sky-50/30 touch-none cursor-crosshair shrink-0"
-              />
+              <div className="relative w-[200px] h-[200px] shrink-0">
+                <canvas
+                  ref={canvasRef}
+                  width={200}
+                  height={200}
+                  data-testid="letter-tracing-canvas"
+                  onPointerDown={handlePointerDown}
+                  onPointerMove={handlePointerMove}
+                  onPointerUp={handlePointerUp}
+                  onPointerLeave={handlePointerUp}
+                  className="w-[200px] h-[200px] rounded-3xl border-2 border-dashed border-sky-300 bg-sky-50/30 touch-none cursor-crosshair"
+                />
+                {!hasTraced && unit.strokes[0]?.[0] && (
+                  <span
+                    aria-hidden="true"
+                    className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 flex items-center justify-center"
+                    style={{
+                      left: `${(unit.strokes[0][0][0] / 200) * 100}%`,
+                      top: `${(unit.strokes[0][0][1] / 200) * 100}%`,
+                    }}
+                  >
+                    <span
+                      className={`w-6 h-6 rounded-full animate-ping opacity-55 ${
+                        isVowel ? 'bg-rose-400' : 'bg-sky-400'
+                      }`}
+                    />
+                  </span>
+                )}
+              </div>
               <div className="text-sm text-slate-600">
                 {hasTraced ? (
                   <div className="animate-card-pop inline-flex items-center gap-2 text-emerald-700 font-bold">
@@ -346,7 +465,7 @@ export const Level1Letters: React.FC<Level1LettersProps> = ({
                     Готово!
                   </div>
                 ) : (
-                  <p>Веди по линиям</p>
+                  <p>Веди от мигающей точки по стрелке</p>
                 )}
               </div>
             </div>
@@ -356,17 +475,17 @@ export const Level1Letters: React.FC<Level1LettersProps> = ({
         {/* Right: Quick Sound Recognition Check */}
         <div className="lg:col-span-5 hc-surface bg-white/95 border-2 border-amber-200 rounded-3xl p-6 space-y-5 shadow-sm">
           <h3 className="font-display text-2xl font-black text-slate-900">
-            {hasSingleSound ? `Где звук «${unit.soundCue}»?` : `Где буква «${unit.letter}»?`}
+            {hasSingleSound ? 'Поймай звук на слух' : `Где буква «${unit.letter}»?`}
           </h3>
 
           <button
             type="button"
-            onClick={handleSpeakSound}
-            aria-label={isSpecial ? `Повторить пояснение о букве ${unit.letter}` : `Повторить звук ${unit.soundCue}`}
-            className="btn-toy w-full inline-flex items-center justify-center gap-2 px-4 py-3 rounded-2xl bg-sky-50 text-sky-900 border-2 border-b-4 border-sky-200 font-display font-extrabold hover:bg-sky-100 cursor-pointer"
+            onClick={handleSpeakQuizPrompt}
+            aria-label={isSpecial ? `Повторить задание о букве ${unit.letter}` : `Послушать задание: звук ${unit.soundCue}`}
+            className="btn-toy w-full inline-flex items-center justify-center gap-2 px-4 py-3.5 rounded-2xl bg-sky-50 text-sky-900 border-2 border-b-4 border-sky-200 font-display font-extrabold hover:bg-sky-100 cursor-pointer"
           >
             <Volume2 className="w-5 h-5 text-sky-600" />
-            Слушать
+            Послушать задание
           </button>
 
           <div className="grid grid-cols-3 gap-3">
@@ -423,3 +542,4 @@ export const Level1Letters: React.FC<Level1LettersProps> = ({
     </div>
   );
 };
+

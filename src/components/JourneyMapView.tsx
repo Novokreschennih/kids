@@ -24,6 +24,7 @@ import { UmkaAvatar } from './UmkaAvatar';
 interface JourneyMapViewProps {
   state: LearnerState;
   onStartLevel: (levelId: number) => void;
+  onStartWarmup: () => void;
   onToggleSetting: (key: 'dyslexiaMode' | 'highContrast' | 'soundEnabled') => void;
   onOpenAlbum: () => void;
 }
@@ -70,6 +71,7 @@ const LEVEL_STATIONS = [
 export const JourneyMapView: React.FC<JourneyMapViewProps> = ({
   state,
   onStartLevel,
+  onStartWarmup,
   onToggleSetting,
   onOpenAlbum,
 }) => {
@@ -153,63 +155,90 @@ export const JourneyMapView: React.FC<JourneyMapViewProps> = ({
         {/* Left Hero Card */}
         <div className="lg:col-span-5 hc-surface bg-gradient-to-b from-amber-50/90 via-white to-sky-50/60 border-2 border-amber-200 rounded-3xl p-6 flex flex-col justify-between gap-5 shadow-sm">
           <div className="space-y-4">
-            <div className="flex items-center gap-4">
-              <UmkaAvatar size="lg" stage={petStage} onClick={handleUmkaTap} title="Нажми на Умку, чтобы услышать приветствие!" />
-              <div>
-                <div className="text-xs font-bold text-amber-800">
-                  Глава {companion.activeChapter.chapterNumber} · Спутник чтения
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div className="flex items-center gap-3.5 min-w-0 flex-1">
+                <UmkaAvatar size="lg" stage={petStage} onClick={handleUmkaTap} title="Нажми на Умку, чтобы услышать приветствие!" />
+                <div className="min-w-0">
+                  <div className="text-xs font-bold text-amber-800">
+                    Глава {companion.activeChapter.chapterNumber} · Спутник чтения
+                  </div>
+                  <h1 className="font-display text-xl sm:text-2xl font-black text-slate-900 mt-1" style={{ textWrap: 'balance' }}>
+                    {companion.activeChapter.title}
+                  </h1>
                 </div>
-                <h1 className="font-display text-2xl font-black text-slate-900 mt-1" style={{ textWrap: 'balance' }}>
-                  {companion.activeChapter.title}
-                </h1>
               </div>
+
+              <button
+                type="button"
+                onClick={handleUmkaTap}
+                aria-label="Послушать приветствие Умки"
+                className="btn-toy inline-flex items-center gap-1.5 px-3 py-2 rounded-2xl bg-sky-100 text-sky-900 border border-b-2 border-sky-300 hover:bg-sky-200 text-xs font-extrabold cursor-pointer shrink-0"
+              >
+                <Volume2 className="w-4 h-4 text-sky-700" />
+                Послушать
+              </button>
             </div>
 
             <p className="text-slate-700 text-sm sm:text-base leading-relaxed">
               {companion.activeChapter.storyLine}
             </p>
 
-            <div className="rounded-2xl bg-sky-50/80 border border-sky-200 p-4 space-y-2 text-sm">
-              <div className="font-display font-extrabold text-sky-950">Звуковой принцип без ошибок</div>
-              <p className="text-slate-700 text-xs leading-relaxed">
-                Учимся читать чистыми звуками («м», «л», «р»), а не названиями букв («эм», «эль»). Это помогает сразу сливать слоги.
-              </p>
-              {companion.nextMilestoneWords !== null && (
-                <div className="text-xs text-sky-900 pt-1.5 border-t border-sky-200/80">
-                  До следующей главы с Умкой: ещё{' '}
-                  <strong className="font-mono-num">
-                    {Math.max(1, companion.nextMilestoneWords - state.unlockedWords.length)}
-                  </strong>{' '}
-                  слово(а)
-                </div>
-              )}
-            </div>
-
-            {dueSrs.length > 0 && (
-              <div className="rounded-2xl bg-emerald-50/80 border border-emerald-200 px-4 py-3 text-xs sm:text-sm text-emerald-950">
-                <span className="font-bold">Повторная вспышка SRS:</span>{' '}
-                закрепим {dueSrs.slice(0, 3).map((d) => `«${d.label}»`).join(', ')} за пару минут.
+            <details className="rounded-2xl bg-sky-50/80 border border-sky-200 px-4 py-3 text-sm">
+              <summary className="cursor-pointer font-display font-extrabold text-sky-950 select-none">
+                Подсказка для взрослого
+              </summary>
+              <div className="mt-2.5 space-y-2 text-xs text-slate-700 leading-relaxed">
+                <p>
+                  <strong className="text-sky-950">Звуковой принцип:</strong> учимся читать чистыми звуками («м», «л», «р»), а не названиями букв («эм», «эль»). Это помогает сразу сливать слоги.
+                </p>
+                {companion.nextMilestoneWords !== null && (
+                  <p className="text-sky-900 pt-1.5 border-t border-sky-200/80">
+                    До следующей главы с Умкой: ещё{' '}
+                    <strong className="font-mono-num">
+                      {Math.max(1, companion.nextMilestoneWords - state.unlockedWords.length)}
+                    </strong>{' '}
+                    слово(а)
+                  </p>
+                )}
+                {dueSrs.length > 0 && (
+                  <p className="rounded-xl bg-emerald-50 border border-emerald-200 px-3 py-2 text-emerald-950">
+                    <span className="font-bold">Повторная вспышка SRS:</span>{' '}
+                    закрепим {dueSrs.slice(0, 3).map((d) => `«${d.label}»`).join(', ')} за пару минут.
+                  </p>
+                )}
               </div>
-            )}
+            </details>
           </div>
 
-          <div className="flex flex-wrap sm:flex-nowrap items-center gap-3 pt-1">
-            <button
-              type="button"
-              onClick={() => onStartLevel(state.currentLevel)}
-              className="btn-toy flex-1 inline-flex items-center justify-center gap-2 px-5 py-3.5 rounded-2xl bg-sky-500 text-white font-display font-extrabold text-base border-b-4 border-sky-700 hover:bg-sky-600 cursor-pointer whitespace-nowrap shrink-0"
-            >
-              Начать мини-урок
-              <ArrowRight className="w-5 h-5" />
-            </button>
+          <div className="space-y-2.5 pt-1">
+            <div className="flex flex-wrap sm:flex-nowrap items-center gap-3">
+              <button
+                type="button"
+                onClick={() => onStartLevel(state.currentLevel)}
+                className="btn-toy flex-1 inline-flex items-center justify-center gap-2 px-5 py-3.5 rounded-2xl bg-sky-500 text-white font-display font-extrabold text-base border-b-4 border-sky-700 hover:bg-sky-600 cursor-pointer whitespace-nowrap shrink-0"
+              >
+                Начать мини-урок
+                <ArrowRight className="w-5 h-5" />
+              </button>
+
+              <button
+                type="button"
+                onClick={onOpenAlbum}
+                className="btn-toy inline-flex items-center justify-center gap-2 px-4 py-3.5 rounded-2xl border-2 border-b-4 border-amber-300 bg-amber-50 text-amber-950 font-display font-extrabold text-sm hover:bg-amber-100 cursor-pointer whitespace-nowrap shrink-0"
+              >
+                <BookOpen className="w-4 h-4 text-amber-700" />
+                Альбом ({state.unlockedWords.length})
+              </button>
+            </div>
 
             <button
               type="button"
-              onClick={onOpenAlbum}
-              className="btn-toy inline-flex items-center justify-center gap-2 px-4 py-3.5 rounded-2xl border-2 border-b-4 border-amber-300 bg-amber-50 text-amber-950 font-display font-extrabold text-sm hover:bg-amber-100 cursor-pointer whitespace-nowrap shrink-0"
+              onClick={onStartWarmup}
+              data-testid="start-warmup-btn"
+              className="btn-toy w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-2xl border-2 border-b-4 border-emerald-300 bg-emerald-50 text-emerald-950 font-display font-extrabold text-sm hover:bg-emerald-100 cursor-pointer"
             >
-              <BookOpen className="w-4 h-4 text-amber-700" />
-              Альбом ({state.unlockedWords.length})
+              <Sparkles className="w-4 h-4 text-emerald-600 shrink-0" />
+              Разминка дня с Умкой · 5 игр
             </button>
           </div>
         </div>
@@ -220,7 +249,7 @@ export const JourneyMapView: React.FC<JourneyMapViewProps> = ({
             <h2 className="font-display text-2xl font-black text-slate-900">
               Программа «С нуля» по уровням
             </h2>
-            <span className="text-xs font-semibold text-slate-500">Переход только после освоения навыка</span>
+            <span className="text-xs font-semibold text-slate-500">Нажми на звук рядом с уровнем</span>
           </div>
 
           <div className="relative space-y-2.5">
@@ -296,20 +325,38 @@ export const JourneyMapView: React.FC<JourneyMapViewProps> = ({
                     </div>
                   </div>
 
-                  <button
-                    type="button"
-                    onClick={() => onStartLevel(lvl.id)}
-                    className={`btn-toy px-4 py-2 rounded-xl text-xs sm:text-sm font-display font-extrabold cursor-pointer whitespace-nowrap shrink-0 inline-flex items-center gap-1.5 ${
-                      isCurrent
-                        ? 'bg-sky-500 text-white border-b-4 border-sky-700 hover:bg-sky-600'
-                        : prevReady
-                          ? 'bg-emerald-50 text-emerald-900 border border-b-4 border-emerald-300 hover:bg-emerald-100'
-                          : 'bg-white border border-b-4 border-slate-300 text-slate-700 hover:border-sky-400'
-                    }`}
-                  >
-                    {!prevReady && <Lock className="w-3.5 h-3.5 text-slate-400" />}
-                    {isCurrent ? 'Продолжить' : 'Открыть'}
-                  </button>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        speakRussian(
+                          `Уровень ${lvl.id}. ${lvl.title}. ${lvl.goal}`,
+                          state.settings.soundEnabled,
+                          0.9,
+                          'sentence'
+                        )
+                      }
+                      aria-label={`Послушать про уровень ${lvl.id}: ${lvl.title}`}
+                      className="btn-toy p-2 rounded-xl bg-sky-50 border border-b-2 border-sky-200 text-sky-700 hover:bg-sky-100 cursor-pointer"
+                    >
+                      <Volume2 className="w-4 h-4" />
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => onStartLevel(lvl.id)}
+                      className={`btn-toy px-4 py-2 rounded-xl text-xs sm:text-sm font-display font-extrabold cursor-pointer whitespace-nowrap shrink-0 inline-flex items-center gap-1.5 ${
+                        isCurrent
+                          ? 'bg-sky-500 text-white border-b-4 border-sky-700 hover:bg-sky-600'
+                          : prevReady
+                            ? 'bg-emerald-50 text-emerald-900 border border-b-4 border-emerald-300 hover:bg-emerald-100'
+                            : 'bg-white border border-b-4 border-slate-300 text-slate-700 hover:border-sky-400'
+                      }`}
+                    >
+                      {!prevReady && <Lock className="w-3.5 h-3.5 text-slate-400" />}
+                      {isCurrent ? 'Продолжить' : 'Открыть'}
+                    </button>
+                  </div>
                 </div>
               );
             })}

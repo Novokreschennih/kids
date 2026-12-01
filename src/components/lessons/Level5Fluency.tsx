@@ -56,10 +56,18 @@ export const Level5Fluency: React.FC<Level5FluencyProps> = ({
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const chunksRef = useRef<Blob[]>([]);
   const audioUrlRef = useRef<string | null>(null);
+  const readAlongTimersRef = useRef<number[]>([]);
 
   const allStories: FluencyStory[] = [...STORIES, ...customStories];
   const story = allStories[storyIdx] ?? allStories[0];
   const currentSentence = story.sentences[activeLine] ?? story.sentences[0];
+
+  const clearReadAlongTimers = () => {
+    for (const timer of readAlongTimersRef.current) {
+      window.clearTimeout(timer);
+    }
+    readAlongTimersRef.current = [];
+  };
 
   const clearLocalClip = () => {
     if (audioUrlRef.current) {
@@ -75,7 +83,12 @@ export const Level5Fluency: React.FC<Level5FluencyProps> = ({
   }, [voiceResetToken]);
 
   useEffect(() => {
+    clearReadAlongTimers();
+  }, [story.id]);
+
+  useEffect(() => {
     return () => {
+      clearReadAlongTimers();
       if (audioUrlRef.current) {
         URL.revokeObjectURL(audioUrlRef.current);
       }
@@ -273,7 +286,22 @@ export const Level5Fluency: React.FC<Level5FluencyProps> = ({
 
           <button
             type="button"
-            onClick={() => speakRussian(story.sentences.join(' '), soundEnabled, 0.88, 'sentence')}
+            onClick={() => {
+              clearReadAlongTimers();
+              setActiveLine(0);
+              speakRussian(story.sentences.join(' '), soundEnabled, 0.88, 'sentence');
+              let elapsedMs = 0;
+              story.sentences.forEach((line, i) => {
+                if (i > 0) {
+                  const timer = window.setTimeout(() => {
+                    setActiveLine(i);
+                  }, elapsedMs);
+                  readAlongTimersRef.current.push(timer);
+                }
+                const wordCount = line.trim().split(/\s+/).filter(Boolean).length;
+                elapsedMs += Math.max(1500, wordCount * 560);
+              });
+            }}
             aria-label="Послушать всю историю"
             className="btn-toy inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-sky-50 text-sky-900 border-2 border-b-4 border-sky-200 font-display font-extrabold hover:bg-sky-100 cursor-pointer whitespace-nowrap shrink-0"
           >
@@ -313,12 +341,14 @@ export const Level5Fluency: React.FC<Level5FluencyProps> = ({
                   key={line}
                   type="button"
                   onClick={() => {
+                    clearReadAlongTimers();
                     setActiveLine(idx);
                     speakRussian(line, soundEnabled, 0.85, 'sentence');
                   }}
-                  className={`btn-toy w-full text-left px-5 py-4 rounded-2xl border-2 border-b-4 cursor-pointer text-xl sm:text-2xl font-display font-bold ${
+                  data-active-line={isActive ? 'true' : undefined}
+                  className={`btn-toy w-full text-left px-5 py-4 rounded-2xl border-2 border-b-4 cursor-pointer text-xl sm:text-2xl font-display font-bold transition-colors ${
                     isActive
-                      ? 'bg-sky-50 border-sky-400 text-slate-950'
+                      ? 'bg-sky-50 border-sky-400 text-slate-950 ring-2 ring-sky-300/50'
                       : 'bg-slate-50/80 border-slate-200 text-slate-600 hover:text-slate-900 hover:border-sky-300'
                   }`}
                 >
@@ -389,21 +419,40 @@ export const Level5Fluency: React.FC<Level5FluencyProps> = ({
 
         {/* Comprehension Check */}
         <div className="lg:col-span-5 hc-surface bg-white/95 border-2 border-amber-200 rounded-3xl p-6 space-y-5 shadow-sm">
-          <div>
-            <div className="text-xs font-bold text-amber-700">Проверка понимания</div>
-            <h3 className="font-display text-2xl font-black text-slate-900 mt-1">{story.comprehensionQuestion}</h3>
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <div className="text-xs font-bold text-amber-700">Проверка понимания</div>
+              <h3 className="font-display text-2xl font-black text-slate-900 mt-1">{story.comprehensionQuestion}</h3>
+            </div>
+            <button
+              type="button"
+              onClick={() => speakRussian(story.comprehensionQuestion, soundEnabled, 0.88, 'sentence')}
+              aria-label="Послушать вопрос"
+              className="btn-toy p-2.5 rounded-xl bg-amber-50 border border-b-2 border-amber-200 text-amber-800 hover:bg-amber-100 cursor-pointer shrink-0"
+            >
+              <Volume2 className="w-4 h-4" />
+            </button>
           </div>
 
           <div className="space-y-3">
             {story.options.map((opt) => (
-              <button
-                key={opt.id}
-                type="button"
-                onClick={() => handleAnswerQuestion(opt.isCorrect)}
-                className="btn-toy w-full text-left px-4 py-3.5 rounded-2xl border-2 border-b-4 border-sky-200 bg-sky-50/50 hover:border-sky-400 hover:bg-sky-100/70 font-display font-bold text-slate-900 cursor-pointer"
-              >
-                {opt.text}
-              </button>
+              <div key={opt.id} className="flex items-stretch gap-2">
+                <button
+                  type="button"
+                  onClick={() => handleAnswerQuestion(opt.isCorrect)}
+                  className="btn-toy flex-1 text-left px-4 py-3.5 rounded-2xl border-2 border-b-4 border-sky-200 bg-sky-50/50 hover:border-sky-400 hover:bg-sky-100/70 font-display font-bold text-slate-900 cursor-pointer"
+                >
+                  {opt.text}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => speakRussian(opt.text, soundEnabled, 0.88, 'sentence')}
+                  aria-label={`Послушать вариант ответа: ${opt.text}`}
+                  className="btn-toy px-3 rounded-2xl border-2 border-b-4 border-sky-200 bg-white text-sky-700 hover:bg-sky-50 cursor-pointer shrink-0"
+                >
+                  <Volume2 className="w-4 h-4" />
+                </button>
+              </div>
             ))}
           </div>
 

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Volume2 } from 'lucide-react';
+import { BookOpen, Map, Play, ShieldCheck, Volume2 } from 'lucide-react';
 import { CompanionPet } from './components/CompanionPet';
 import { ConfettiBurst, triggerCelebration } from './components/ConfettiBurst';
 import { JourneyMapView } from './components/JourneyMapView';
@@ -9,6 +9,7 @@ import { ParentGateModal } from './components/ParentGateModal';
 import { WordAlbumView } from './components/WordAlbumView';
 import { WORDS } from './engine/curriculum';
 import {
+  awardStepXp,
   completeLearnerLevel,
   createInitialLearnerState,
   createSeededLearnerState,
@@ -16,6 +17,7 @@ import {
   getTodayDateKey,
   LearnerState,
   recordPracticeAttempt,
+  STEP_XP,
 } from './engine/mastery';
 import {
   getAudioInitState,
@@ -41,6 +43,7 @@ export default function App() {
     return 'map';
   });
   const [activeLevel, setActiveLevel] = useState<number>(() => loadLearnerState().currentLevel);
+  const [isWarmupMode, setIsWarmupMode] = useState(false);
   const [parentUnlocked, setParentUnlocked] = useState(false);
   const [showParentGate, setShowParentGate] = useState(false);
   const [hasLocalAudioClips, setHasLocalAudioClips] = useState(false);
@@ -122,11 +125,20 @@ export default function App() {
     if (!isAudioInitialized()) {
       void initAudioOnUserGesture();
     }
+    setIsWarmupMode(false);
     setActiveLevel(levelId);
     setState((prev) => ({
       ...prev,
       currentLevel: levelId,
     }));
+    setActiveTab('lesson');
+  };
+
+  const handleStartWarmup = () => {
+    if (!isAudioInitialized()) {
+      void initAudioOnUserGesture();
+    }
+    setIsWarmupMode(true);
     setActiveTab('lesson');
   };
 
@@ -149,7 +161,10 @@ export default function App() {
       setCelebrationTick((t) => t + 1);
       playSoftChime(isNewWordCollected ? 'celebrate' : 'success', state.settings.soundEnabled);
     }
-    setState((prev) => recordPracticeAttempt(prev, params));
+    setState((prev) => {
+      const recorded = recordPracticeAttempt(prev, params);
+      return params.isCorrect ? awardStepXp(recorded, STEP_XP) : recorded;
+    });
   };
 
   const handleStoryComplete = (storyId: string) => {
@@ -215,63 +230,67 @@ export default function App() {
       <ConfettiBurst listenGlobal active={albumConfetti} onComplete={() => setAlbumConfetti(false)} />
       {/* Strict 3-Zone Top Bar Contract */}
       <header className="no-print bg-white/90 backdrop-blur-md border-b-2 border-sky-100 sticky top-0 z-30">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3 sm:gap-8">
+        <div className="max-w-6xl mx-auto px-3 sm:px-6 h-16 flex items-center justify-between gap-2 sm:gap-8">
           {/* Zone 1: Single wordmark */}
           <button
             type="button"
             onClick={() => setActiveTab('map')}
-            className="font-display text-xl sm:text-2xl font-black tracking-tight text-sky-800 hover:text-sky-600 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            className="font-display text-lg sm:text-2xl font-black tracking-tight text-sky-800 hover:text-sky-600 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
           >
             Слогомир
           </button>
 
           {/* Zone 2: 4 concise single-line nav links */}
-          <nav aria-label="Основная навигация" className="flex items-center gap-3 sm:gap-7">
+          <nav aria-label="Основная навигация" className="flex items-center gap-2 sm:gap-7">
             <button
               type="button"
               onClick={() => setActiveTab('map')}
-              className={`text-xs sm:text-sm font-bold transition-colors whitespace-nowrap shrink-0 cursor-pointer py-1 border-b-2 ${
+              className={`inline-flex items-center gap-1 sm:gap-1.5 text-[11px] sm:text-sm font-bold transition-colors whitespace-nowrap shrink-0 cursor-pointer py-1 border-b-2 ${
                 activeTab === 'map'
                   ? 'text-sky-800 border-sky-500'
                   : 'text-slate-600 border-transparent hover:text-sky-700'
               }`}
             >
+              <Map className="w-3.5 h-3.5 sm:w-4 sm:h-4 hidden sm:inline" />
               Карта
             </button>
 
             <button
               type="button"
               onClick={() => setActiveTab('lesson')}
-              className={`text-xs sm:text-sm font-bold transition-colors whitespace-nowrap shrink-0 cursor-pointer py-1 border-b-2 ${
+              className={`inline-flex items-center gap-1 sm:gap-1.5 text-[11px] sm:text-sm font-bold transition-colors whitespace-nowrap shrink-0 cursor-pointer py-1 border-b-2 ${
                 activeTab === 'lesson'
                   ? 'text-sky-800 border-sky-500'
                   : 'text-slate-600 border-transparent hover:text-sky-700'
               }`}
             >
+              <Play className="w-3.5 h-3.5 sm:w-4 sm:h-4 hidden sm:inline" />
               Урок
             </button>
 
             <button
               type="button"
               onClick={() => setActiveTab('album')}
-              className={`text-xs sm:text-sm font-bold transition-colors whitespace-nowrap shrink-0 cursor-pointer py-1 border-b-2 ${
+              className={`inline-flex items-center gap-1 sm:gap-1.5 text-[11px] sm:text-sm font-bold transition-colors whitespace-nowrap shrink-0 cursor-pointer py-1 border-b-2 ${
                 activeTab === 'album'
                   ? 'text-sky-800 border-sky-500'
                   : 'text-slate-600 border-transparent hover:text-sky-700'
               }`}
             >
+              <BookOpen className="w-3.5 h-3.5 sm:w-4 sm:h-4 hidden sm:inline" />
               Альбом
             </button>
 
             <button
               type="button"
               onClick={handleOpenParent}
-              className={`text-xs sm:text-sm font-bold transition-colors whitespace-nowrap shrink-0 cursor-pointer py-1 border-b-2 ${
+              className={`inline-flex items-center gap-1 sm:gap-1.5 text-[11px] sm:text-sm font-bold transition-colors whitespace-nowrap shrink-0 cursor-pointer py-1 border-b-2 ${
                 activeTab === 'parent'
                   ? 'text-sky-800 border-sky-500'
                   : 'text-slate-600 border-transparent hover:text-sky-700'
               }`}
             >
+              <ShieldCheck className="w-3.5 h-3.5 sm:w-4 sm:h-4 hidden xs:inline sm:inline" />
               Родителям
             </button>
           </nav>
@@ -281,8 +300,9 @@ export default function App() {
             <button
               type="button"
               onClick={() => handleStartLevel(activeLevel)}
-              className="btn-toy px-4 py-2 rounded-xl bg-sky-500 text-white text-xs font-extrabold border-b-4 border-sky-700 hover:bg-sky-600 whitespace-nowrap shrink-0 cursor-pointer"
+              className="btn-toy inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-sky-500 text-white text-xs font-extrabold border-b-4 border-sky-700 hover:bg-sky-600 whitespace-nowrap shrink-0 cursor-pointer"
             >
+              <Play className="w-3.5 h-3.5 fill-current" />
               Начать урок
             </button>
           </div>
@@ -339,6 +359,7 @@ export default function App() {
           <JourneyMapView
             state={state}
             onStartLevel={handleStartLevel}
+            onStartWarmup={handleStartWarmup}
             onToggleSetting={handleToggleSetting}
             onOpenAlbum={() => setActiveTab('album')}
           />
@@ -348,16 +369,22 @@ export default function App() {
           <LessonRunnerView
             state={state}
             activeLevel={activeLevel}
+            isWarmup={isWarmupMode}
             voiceResetToken={voiceResetToken}
             celebrationTick={celebrationTick}
             onSelectLevel={(lvl) => {
+              setIsWarmupMode(false);
               setActiveLevel(lvl);
               setState((prev) => ({ ...prev, currentLevel: lvl }));
             }}
+            onSelectWarmup={handleStartWarmup}
             onAttempt={handleAttempt}
             onStoryComplete={handleStoryComplete}
             onCompleteSession={handleCompleteSession}
-            onExitToMap={() => setActiveTab('map')}
+            onExitToMap={() => {
+              setIsWarmupMode(false);
+              setActiveTab('map');
+            }}
             onRecordedClipChange={setHasLocalAudioClips}
           />
         )}

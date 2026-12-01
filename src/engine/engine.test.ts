@@ -2,7 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { AUDITORY_TASKS, PHONEMES, SYLLABLES, WORDS } from './curriculum';
 import {
+  awardStepXp,
   buildAiContextFromState,
+  buildDailyWarmupQueue,
   completeLearnerLevel,
   createInitialLearnerState,
   createSeededLearnerState,
@@ -12,11 +14,14 @@ import {
   getDueSrsItems,
   getLevelReadiness,
   getParentRecommendations,
+  getRecommendedPhonemeIndex,
+  getSyllableDotCount,
   isCurriculumLevelComplete,
   LearnerState,
   normalizeLearnerStateForToday,
   orderItemsBySrs,
   recordPracticeAttempt,
+  STEP_XP,
 } from './mastery';
 import {
   getCompanionChapters,
@@ -312,4 +317,64 @@ test('buildAiContextFromState extracts mastered letters, struggling items, and 7
   assert.ok(ctx.recent7DaysExercises >= 60);
   assert.ok(ctx.errorPatterns.length >= 1);
 });
+
+test('non-reader progressive helpers start at Level 0, vowel А, and parse visual syllable dot counts', () => {
+  const fresh = createInitialLearnerState(10_000);
+  assert.equal(fresh.currentLevel, 0);
+  assert.equal(getRecommendedPhonemeIndex(fresh, 10_000), 0);
+
+  let afterA = recordPracticeAttempt(fresh, {
+    itemId: 'ph_a',
+    label: 'А',
+    level: 1,
+    isCorrect: true,
+    responseMs: 1000,
+    now: 11_000,
+  });
+  assert.equal(getRecommendedPhonemeIndex(afterA, 11_500), 0);
+
+  afterA = recordPracticeAttempt(afterA, {
+    itemId: 'ph_a',
+    label: 'А',
+    level: 1,
+    isCorrect: true,
+    responseMs: 1000,
+    now: 12_000,
+  });
+  assert.equal(getRecommendedPhonemeIndex(afterA, 12_500), 1);
+
+  const seeded = createSeededLearnerState(10_000_000);
+  const rIndex = PHONEMES.findIndex((p) => p.id === 'ph_r');
+  assert.equal(getRecommendedPhonemeIndex(seeded, 10_000_000), rIndex);
+
+  assert.equal(getSyllableDotCount('1 слог', 'один слог'), 1);
+  assert.equal(getSyllableDotCount('2 слога', 'два слога'), 2);
+  assert.equal(getSyllableDotCount('3 слога', 'три слога'), 3);
+  assert.equal(getSyllableDotCount('', 'два слога'), 2);
+});
+
+test('auditory tasks expand to 12 items, awardStepXp increments XP safely, and buildDailyWarmupQueue prioritizes weak SRS items', () => {
+  assert.ok(AUDITORY_TASKS.length >= 12);
+
+  const fresh = createInitialLearnerState(10_000);
+  const afterStep = awardStepXp(fresh, STEP_XP);
+  assert.equal(afterStep.experience, STEP_XP);
+  assert.equal(awardStepXp(afterStep, 0), afterStep);
+
+  const now = 10_000_000;
+  const seeded = createSeededLearnerState(now);
+  const queue = buildDailyWarmupQueue(seeded, now, 5);
+  assert.equal(queue.length, 5);
+  assert.equal(new Set(queue.map((q) => q.id)).size, 5);
+  assert.ok(
+    queue.some((q) => q.reason === 'due' && (q.id === 'ph_r' || q.id === 'syl_ra')),
+    'Warmup queue should prioritize struggling due SRS items first'
+  );
+  assert.ok(
+    queue.every((q) => q.level >= 0 && q.level <= 3),
+    'Warmup queue items should map to Levels 0..3'
+  );
+});
+
+
 

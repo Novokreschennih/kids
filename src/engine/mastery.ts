@@ -51,6 +51,7 @@ export interface DailyExercisePoint {
 }
 
 export const LEVEL_COMPLETION_XP = 50;
+export const STEP_XP = 5;
 
 export interface LearnerState {
   childName: string;
@@ -787,3 +788,148 @@ export function buildAiContextFromState(state: LearnerState, now = Date.now()): 
     errorPatterns,
   };
 }
+
+/**
+ * Picks the next phoneme index for Level 1:
+ * 1) SRS struggling letter (< 0.7), 2) next unpracticed letter in pedagogical order, 3) vowel А (index 0).
+ */
+export function getRecommendedPhonemeIndex(state: LearnerState, now = Date.now()): number {
+  const ordered = orderItemsBySrs(PHONEMES, state, now);
+  const dueFirst = ordered[0];
+  if (dueFirst) {
+    const dueMastery = state.items[dueFirst.id];
+    if (dueMastery && dueMastery.attempts > 0 && dueMastery.score < 0.7) {
+      const idx = PHONEMES.findIndex((p) => p.id === dueFirst.id);
+      if (idx >= 0) return idx;
+    }
+  }
+
+  const nextUnpracticed = PHONEMES.findIndex((p) => (state.items[p.id]?.attempts ?? 0) === 0);
+  return nextUnpracticed >= 0 ? nextUnpracticed : 0;
+}
+
+/**
+ * Extracts visual dot count (1..3) for Level 0 syllable-count cards so non-readers never need text labels.
+ */
+export function getSyllableDotCount(label: string, audioText = ''): number {
+  const digitMatch = label.match(/\d+/);
+  if (digitMatch) {
+    const parsed = Number(digitMatch[0]);
+    if (parsed >= 1 && parsed <= 5) return parsed;
+  }
+  const combined = `${label} ${audioText}`.toLowerCase();
+  if (combined.includes('три')) return 3;
+  if (combined.includes('два')) return 2;
+  return 1;
+}
+
+export function awardStepXp(state: LearnerState, amount = STEP_XP): LearnerState {
+  if (!Number.isFinite(amount) || amount <= 0) return state;
+  const currentXp = Number.isFinite(state.experience) ? Math.max(0, state.experience) : 0;
+  return {
+    ...state,
+    experience: currentXp + Math.floor(amount),
+  };
+}
+
+export interface WarmupExercise {
+  id: string;
+  kind: 'auditory' | 'phoneme' | 'syllable' | 'word';
+  level: 0 | 1 | 2 | 3;
+  reason: 'due' | 'struggling' | 'fresh';
+}
+
+/**
+ * Builds a balanced 5-exercise daily warmup mix prioritizing due SRS items and weak spots
+ * across Hearing (0), Phonemes (1), Syllables (2), and Words (3).
+ */
+export function buildDailyWarmupQueue(
+  state: LearnerState,
+  now = Date.now(),
+  count = 5
+): WarmupExercise[] {
+  const maxItems = Math.max(1, count);
+  const picked = new Map<string, WarmupExercise>();
+
+  const toExercise = (id: string, reason: WarmupExercise['reason']): WarmupExercise | null => {
+    if (AUDITORY_TASKS.some((a) => a.id === id)) {
+      return { id, kind: 'auditory', level: 0, reason };
+    }
+    if (PHONEMES.some((p) => p.id === id)) {
+      return { id, kind: 'phoneme', level: 1, reason };
+    }
+    if (SYLLABLES.some((s) => s.id === id)) {
+      return { id, kind: 'syllable', level: 2, reason };
+    }
+    if (WORDS.some((w) => w.id === id)) {
+      return { id, kind: 'word', level: 3, reason };
+    }
+    return null;
+  };
+
+  // 1. Due SRS items first (max 2)
+  const dueItems = getDueSrsItems(state, now);
+  for (const item of dueItems) {
+    if (picked.size >= Math.min(2, maxItems)) break;
+    const ex = toExercise(item.id, 'due');
+    if (ex && !picked.has(ex.id)) {
+      picked.set(ex.id, ex);
+    }
+  }
+
+  // 2. Weakest practiced items (< 0.75) across Levels 0-3
+  const struggling = Object.values(state.items)
+    .filter((item) => item.level <= 3 && item.attempts > 0 && item.score < 0.75 && !picked.has(item.id))
+    .sort((a, b) => a.score - b.score);
+  for (const item of struggling) {
+    if (picked.size >= maxItems - 1) break;
+    const ex = toExercise(item.id, 'struggling');
+    if (ex && !picked.has(ex.id)) {
+      picked.set(ex.id, ex);
+    }
+  }
+
+  // 3. Fill remaining slots with fresh/varied exercises across Levels 0-3
+  const candidatePools: Array<() => WarmupExercise | null> = [
+    () => {
+      const nextAud =
+        AUDITORY_TASKS.find((a) => (state.items[a.id]?.attempts ?? 0) === 0 && !picked.has(a.id)) ??
+        AUDITORY_TASKS.find((a) => !picked.has(a.id));
+      return nextAud ? { id: nextAud.id, kind: 'auditory', level: 0, reason: 'fresh' } : null;
+    },
+    () => {
+      const recIdx = getRecommendedPhonemeIndex(state, now);
+      const ph =
+        (!picked.has(PHONEMES[recIdx]?.id) ? PHONEMES[recIdx] : undefined) ??
+        PHONEMES.find((p) => !picked.has(p.id));
+      return ph ? { id: ph.id, kind: 'phoneme', level: 1, reason: 'fresh' } : null;
+    },
+    () => {
+      const nextSyl =
+        SYLLABLES.find((s) => (state.items[s.id]?.attempts ?? 0) === 0 && !picked.has(s.id)) ??
+        SYLLABLES.find((s) => !picked.has(s.id));
+      return nextSyl ? { id: nextSyl.id, kind: 'syllable', level: 2, reason: 'fresh' } : null;
+    },
+    () => {
+      const nextWord =
+        WORDS.find((w) => (state.items[w.id]?.attempts ?? 0) === 0 && !picked.has(w.id)) ??
+        WORDS.find((w) => !picked.has(w.id));
+      return nextWord ? { id: nextWord.id, kind: 'word', level: 3, reason: 'fresh' } : null;
+    },
+  ];
+
+  // Start pool order near learner's current level for natural pacing
+  const startPoolIdx = Math.min(3, Math.max(0, state.currentLevel));
+  let guard = 0;
+  while (picked.size < maxItems && guard < 24) {
+    const pool = candidatePools[(startPoolIdx + guard) % candidatePools.length];
+    const ex = pool();
+    if (ex && !picked.has(ex.id)) {
+      picked.set(ex.id, ex);
+    }
+    guard++;
+  }
+
+  return Array.from(picked.values()).slice(0, maxItems);
+}
+

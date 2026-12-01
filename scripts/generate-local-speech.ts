@@ -12,8 +12,8 @@ const provider = process.argv.includes('--provider')
   ? process.argv[process.argv.indexOf('--provider') + 1]
   : 'espeak';
 
-if (provider !== 'espeak' && provider !== 'polza' && provider !== 'normalize') {
-  throw new Error('Использование: tsx scripts/generate-local-speech.ts [--provider espeak|polza|normalize] [--only id1,id2]');
+if (provider !== 'espeak' && provider !== 'polza' && provider !== 'server' && provider !== 'normalize') {
+  throw new Error('Использование: tsx scripts/generate-local-speech.ts [--provider espeak|polza|server|normalize] [--only id1,id2]');
 }
 
 const onlyIndex = process.argv.indexOf('--only');
@@ -227,8 +227,29 @@ async function generateWithPolza(clip: Clip): Promise<Buffer> {
   return Buffer.from(data.audio, 'base64');
 }
 
+async function generateWithServer(clip: Clip): Promise<Buffer> {
+  const serverUrl = process.env.TTS_SERVER_URL || 'http://localhost:3000';
+  const response = await fetch(`${serverUrl}/api/tts`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      text: clip.polzaText,
+      kind: clip.kind,
+      speed: clip.merge ? 0.72 : clip.kind === 'phoneme' ? 0.74 : 0.82,
+    }),
+  });
+  if (!response.ok) {
+    const detail = (await response.text()).slice(0, 240);
+    throw new Error(`Server TTS ${response.status} для ${clip.fileName}: ${detail}`);
+  }
+  const data = (await response.json()) as { audioBase64?: string };
+  if (!data.audioBase64) throw new Error(`Пустой аудиоответ сервера для ${clip.fileName}`);
+  return Buffer.from(data.audioBase64, 'base64');
+}
+
 async function normalizeAndSave(clip: Clip, audio: Buffer): Promise<void> {
   const rawPath = path.join(workDir, `raw-${clip.fileName}`);
+  const trimmedPath = path.join(workDir, `trimmed-${clip.fileName}`);
   const processedPath = path.join(workDir, `processed-${clip.fileName}`);
   await writeFile(rawPath, audio);
 
@@ -241,7 +262,41 @@ async function normalizeAndSave(clip: Clip, audio: Buffer): Promise<void> {
       '-i',
       rawPath,
       '-af',
-      'silenceremove=start_periods=1:start_duration=0:start_threshold=-50dB:start_silence=0.08,areverse,silenceremove=start_periods=1:start_duration=0:start_threshold=-50dB:start_silence=0.12,areverse,loudnorm=I=-18:TP=-2:LRA=7,apad=pad_dur=0.08',
+      'highpass=f=70,silenceremove=start_periods=1:start_duration=0:start_threshold=-45dB:start_silence=0.04,areverse,silenceremove=start_periods=1:start_duration=0:start_threshold=-45dB:start_silence=0.06,areverse',
+      '-ar',
+      '24000',
+      '-ac',
+      '1',
+      '-c:a',
+      'pcm_s16le',
+      trimmedPath,
+    ]);
+
+    const { stderr: volOut } = await execFileAsync('ffmpeg', [
+      '-i',
+      trimmedPath,
+      '-af',
+      'volumedetect',
+      '-f',
+      'null',
+      '-',
+    ]);
+    const meanVol = Number((volOut.match(/mean_volume:\s*([-\d.]+)/) || [])[1]);
+    const maxVol = Number((volOut.match(/max_volume:\s*([-\d.]+)/) || [])[1]);
+    if (!Number.isFinite(meanVol) || !Number.isFinite(maxVol) || maxVol < -32) {
+      throw new Error(`Слишком тихий или пустой аудиосигнал в ${clip.fileName} (mean=${meanVol}, max=${maxVol})`);
+    }
+    const gainDb = Math.max(-18, Math.min(-2.0 - maxVol, -18.0 - meanVol));
+
+    await execFileAsync('ffmpeg', [
+      '-y',
+      '-hide_banner',
+      '-loglevel',
+      'error',
+      '-i',
+      trimmedPath,
+      '-af',
+      `volume=${gainDb.toFixed(2)}dB,apad=pad_dur=0.08`,
       '-ar',
       '24000',
       '-ac',
@@ -261,15 +316,42 @@ async function normalizeAndSave(clip: Clip, audio: Buffer): Promise<void> {
       processedPath,
     ]);
     const duration = Number(stdout.trim());
-    const maxDuration = noSoundLetterIds.has(clip.id) ? 15 : clip.kind === 'phoneme' ? 8 : clip.merge ? 12 : 6;
+    const maxDuration = noSoundLetterIds.has(clip.id) ? 15 : clip.kind === 'phoneme' ? 6 : clip.merge ? 12 : 4;
     if (!Number.isFinite(duration) || duration < 0.1 || duration > maxDuration) {
       throw new Error(`Подозрительная длительность ${clip.fileName}: ${duration.toFixed(2)} с (максимум ${maxDuration} с)`);
+    }
+
+    const { stderr: statsOutput } = await execFileAsync('ffmpeg', [
+      '-i',
+      processedPath,
+      '-af',
+      'astats=metadata=0:reset=0',
+      '-f',
+      'null',
+      '-',
+    ]);
+    const rms = Number((statsOutput.match(/RMS level dB:\s*([-\d.]+)/) || [])[1]);
+    const crest = Number((statsOutput.match(/Crest factor:\s*([-\d.]+)/) || [])[1]);
+    const zcr = Number((statsOutput.match(/Zero crossings rate:\s*([-\d.]+)/) || [])[1]);
+    if (
+      !Number.isFinite(rms) ||
+      !Number.isFinite(crest) ||
+      !Number.isFinite(zcr) ||
+      rms < -28 ||
+      rms > -12.5 ||
+      crest < 2.6 ||
+      zcr < 0.01
+    ) {
+      throw new Error(
+        `Обнаружен шум/искажение/тишина в ${clip.fileName} (RMS=${rms} dB, Crest=${crest}, ZCR=${zcr})`
+      );
     }
 
     await writeFile(path.join(outputDir, clip.fileName), await readFile(processedPath));
   } finally {
     await Promise.all([
       unlink(rawPath).catch(() => {}),
+      unlink(trimmedPath).catch(() => {}),
       unlink(processedPath).catch(() => {}),
     ]);
   }
@@ -280,12 +362,26 @@ await mkdir(workDir, { recursive: true });
 
 try {
   for (const [index, clip] of selectedClips.entries()) {
-    const audio = provider === 'polza'
-      ? await generateWithPolza(clip)
-      : provider === 'espeak'
-        ? await generateWithEspeak(clip)
-        : await readFile(path.join(outputDir, clip.fileName));
-    await normalizeAndSave(clip, audio);
+    let lastError: unknown;
+    for (let attempt = 0; attempt < 4; attempt++) {
+      try {
+        const audio = provider === 'polza'
+          ? await generateWithPolza(clip)
+          : provider === 'server'
+            ? await generateWithServer(clip)
+            : provider === 'espeak'
+              ? await generateWithEspeak(clip)
+              : await readFile(path.join(outputDir, clip.fileName));
+        await normalizeAndSave(clip, audio);
+        lastError = null;
+        break;
+      } catch (err) {
+        lastError = err;
+        if (provider === 'normalize' || attempt === 3) break;
+        await new Promise((r) => setTimeout(r, 1500 * (attempt + 1)));
+      }
+    }
+    if (lastError) throw lastError;
     console.log(`[${index + 1}/${selectedClips.length}] ${clip.fileName}`);
   }
 } finally {

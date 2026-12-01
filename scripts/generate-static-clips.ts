@@ -1,0 +1,302 @@
+import 'dotenv/config';
+import { execFile } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import { existsSync } from 'node:fs';
+import { mkdir, readFile, rm, unlink, writeFile } from 'node:fs/promises';
+import path from 'node:path';
+import { promisify } from 'node:util';
+import {
+  AUDITORY_TASKS,
+  LEVELS,
+  PHONEMES,
+  SENTENCES,
+  STORIES,
+  WORDS,
+} from '../src/engine/curriculum';
+
+const execFileAsync = promisify(execFile);
+const clipsDir = path.resolve(process.cwd(), 'public/audio/speech/clips');
+const manifestPath = path.resolve(process.cwd(), 'src/utils/localSpeechManifest.ts');
+const workDir = path.resolve(process.cwd(), '.speech-clips-work');
+
+const args = process.argv.slice(2);
+const forceRegenerate = args.includes('--force');
+const serverUrlArgIdx = args.indexOf('--server');
+const serverUrl =
+  serverUrlArgIdx >= 0 ? args[serverUrlArgIdx + 1] : 'http://localhost:3000';
+const providerArgIdx = args.indexOf('--provider');
+const provider = providerArgIdx >= 0 ? args[providerArgIdx + 1] : 'server';
+
+if (provider !== 'server' && provider !== 'polza') {
+  throw new Error('Usage: tsx scripts/generate-static-clips.ts [--provider server|polza] [--server http://localhost:3000] [--force]');
+}
+
+type ClipKind = 'word' | 'sentence';
+
+interface StaticClipSpec {
+  id: string;
+  text: string;
+  normalized: string;
+  kind: ClipKind;
+  speed: number;
+}
+
+const LEVEL3_LABELS = [
+  'Мыло', 'Луна', 'Лимон', 'Мама', 'Рама', 'Молоко', 'Дом', 'Кот',
+  'Солнце', 'Рыба', 'Мяч', 'Лиса', 'Нора', 'Лес', 'Зонт',
+];
+
+const UI_FEEDBACK_PHRASES = [
+  'Молодец! Верно!',
+  'Послушай ещё раз!',
+  'Отлично обведено!',
+  'Послушай слово ещё раз!',
+  'Попробуй собрать слово ещё раз!',
+  'Нажми на слова, чтобы проверить',
+  'Привет, Миша! Давай поиграем со звуками!',
+  'Привет, Малыш! Давай поиграем со звуками!',
+];
+
+const NON_SINGLE_SOUND_IDS = new Set(['ph_hard_sign', 'ph_soft_sign']);
+
+function buildClipSpecs(): StaticClipSpec[] {
+  const byNormalized = new Map<string, { text: string; kind: ClipKind; speed: number; prefix: string }>();
+
+  const register = (rawText: string, kind: ClipKind, speed: number, prefix: string) => {
+    const trimmed = rawText.trim();
+    const normalized = trimmed.toLowerCase();
+    if (!normalized) return;
+    if (!byNormalized.has(normalized)) {
+      byNormalized.set(normalized, { text: trimmed, kind, speed, prefix });
+    }
+  };
+
+  // Level 0 prompts & option audio
+  for (const task of AUDITORY_TASKS) {
+    register(task.promptAudio, 'sentence', 0.85, 'aud_p');
+    for (const opt of task.options) {
+      register(opt.audioText, 'word', 0.82, 'aud_o');
+    }
+  }
+
+  // Level 1 quiz prompts & sample words
+  for (const unit of PHONEMES) {
+    const prompt = NON_SINGLE_SOUND_IDS.has(unit.id)
+      ? `Найди букву ${unit.letter}`
+      : `Найди звук ${unit.soundCue}`;
+    register(prompt, 'sentence', 0.85, 'l1_q');
+    register(unit.sampleWord.toLowerCase(), 'word', 0.85, 'word');
+  }
+
+  // Level 3 words & visual labels
+  for (const w of WORDS) {
+    register(w.word.toLowerCase(), 'word', 0.85, 'word');
+  }
+  for (const label of LEVEL3_LABELS) {
+    register(label.toLowerCase(), 'word', 0.82, 'word');
+  }
+
+  // Level 4 sentences & clickable words
+  for (const sent of SENTENCES) {
+    register(sent.text, 'sentence', 0.85, 'sent');
+    for (const word of sent.words) {
+      register(word, 'word', 0.82, 'word');
+    }
+  }
+
+  // Level 5 static stories, lines, comprehension questions, options
+  for (const story of STORIES) {
+    register(story.sentences.join(' '), 'sentence', 0.88, 'story_full');
+    for (const line of story.sentences) {
+      register(line, 'sentence', 0.85, 'story_line');
+    }
+    register(story.comprehensionQuestion, 'sentence', 0.88, 'story_q');
+    for (const opt of story.options) {
+      register(opt.text, 'sentence', 0.88, 'story_opt');
+    }
+  }
+
+  // Journey map level intros
+  for (const lvl of LEVELS) {
+    register(`Уровень ${lvl.id}. ${lvl.title}. ${lvl.goal}`, 'sentence', 0.9, `lvl_${lvl.id}`);
+  }
+
+  // Common UI feedback & default greetings
+  for (const phrase of UI_FEEDBACK_PHRASES) {
+    register(phrase, 'sentence', 0.9, 'ui');
+  }
+
+  const specs: StaticClipSpec[] = [];
+  for (const [normalized, item] of byNormalized.entries()) {
+    const hash = createHash('sha1').update(normalized).digest('hex').slice(0, 10);
+    specs.push({
+      id: `${item.prefix}_${hash}`,
+      text: item.text,
+      normalized,
+      kind: item.kind,
+      speed: item.speed,
+    });
+  }
+  return specs.sort((a, b) => a.id.localeCompare(b.id));
+}
+
+async function fetchTtsWavViaServer(spec: StaticClipSpec): Promise<Buffer> {
+  const res = await fetch(`${serverUrl}/api/tts`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      text: spec.text,
+      speed: spec.speed,
+      kind: spec.kind,
+    }),
+  });
+  if (!res.ok) {
+    const body = await res.text().catch(() => '');
+    throw new Error(`Server TTS ${res.status} for "${spec.text}": ${body.slice(0, 200)}`);
+  }
+  const json = (await res.json()) as { audioBase64?: string };
+  if (!json.audioBase64) {
+    throw new Error(`Empty audioBase64 for "${spec.text}"`);
+  }
+  return Buffer.from(json.audioBase64, 'base64');
+}
+
+async function fetchTtsWavDirectPolza(spec: StaticClipSpec): Promise<Buffer> {
+  const apiKey = process.env.POLZA_AI_API_KEY;
+  if (!apiKey) {
+    throw new Error('POLZA_AI_API_KEY is not set');
+  }
+  const model = process.env.POLZA_TTS_MODEL || 'google/gemini-3.8-flash-tts';
+  const isGemini = model.toLowerCase().includes('gemini');
+  const voice = isGemini ? 'Aoede' : (process.env.POLZA_TTS_VOICE || 'alloy');
+  const body: Record<string, unknown> = {
+    model,
+    input: spec.text,
+    voice,
+    response_format: 'wav',
+  };
+  if (isGemini) {
+    body.instructions =
+      spec.kind === 'word'
+        ? 'Произнеси слово медленно, естественно и отчётливо.'
+        : 'Прочитай фразу выразительно, ясно и дружелюбно.';
+  } else {
+    body.speed = spec.speed;
+  }
+
+  const res = await fetch('https://polza.ai/api/v1/audio/speech', {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${apiKey}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify(body),
+  });
+  if (!res.ok) {
+    const errText = await res.text().catch(() => '');
+    throw new Error(`Polza ${res.status} for "${spec.text}": ${errText.slice(0, 200)}`);
+  }
+  const json = (await res.json()) as { audio?: string };
+  if (!json.audio) {
+    throw new Error(`Empty Polza audio for "${spec.text}"`);
+  }
+  return Buffer.from(json.audio, 'base64');
+}
+
+async function normalizeToMp3(spec: StaticClipSpec, wavBuffer: Buffer, destPath: string): Promise<void> {
+  const rawPath = path.join(workDir, `${spec.id}.wav`);
+  const tmpMp3Path = path.join(workDir, `${spec.id}.mp3`);
+  await writeFile(rawPath, wavBuffer);
+
+  try {
+    await execFileAsync('ffmpeg', [
+      '-y',
+      '-hide_banner',
+      '-loglevel',
+      'error',
+      '-i',
+      rawPath,
+      '-af',
+      'silenceremove=start_periods=1:start_duration=0:start_threshold=-48dB:start_silence=0.06,areverse,silenceremove=start_periods=1:start_duration=0:start_threshold=-48dB:start_silence=0.08,areverse,loudnorm=I=-18:TP=-2:LRA=7,apad=pad_dur=0.05',
+      '-ar',
+      '24000',
+      '-ac',
+      '1',
+      '-c:a',
+      'libmp3lame',
+      '-b:a',
+      '64k',
+      tmpMp3Path,
+    ]);
+    await writeFile(destPath, await readFile(tmpMp3Path));
+  } finally {
+    await Promise.all([
+      unlink(rawPath).catch(() => {}),
+      unlink(tmpMp3Path).catch(() => {}),
+    ]);
+  }
+}
+
+async function generateWithRetry(spec: StaticClipSpec, destPath: string): Promise<void> {
+  let lastErr: unknown;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    try {
+      const wavBuffer =
+        provider === 'server'
+          ? await fetchTtsWavViaServer(spec)
+          : await fetchTtsWavDirectPolza(spec);
+      await normalizeToMp3(spec, wavBuffer, destPath);
+      return;
+    } catch (err) {
+      lastErr = err;
+      await new Promise((r) => setTimeout(r, 800 * (attempt + 1)));
+    }
+  }
+  throw lastErr;
+}
+
+async function writeManifest(specs: StaticClipSpec[]): Promise<void> {
+  const entries = specs
+    .map((s) => `  ${JSON.stringify(s.normalized)}: ${JSON.stringify(`/audio/speech/clips/${s.id}.mp3`)},`)
+    .join('\n');
+
+  const content = `// Auto-generated by scripts/generate-static-clips.ts. Do not edit manually.
+export const LOCAL_PHRASE_CLIPS: Record<string, string> = {
+${entries}
+};
+`;
+  await writeFile(manifestPath, content, 'utf8');
+}
+
+const specs = buildClipSpecs();
+await mkdir(clipsDir, { recursive: true });
+await mkdir(workDir, { recursive: true });
+
+try {
+  let completed = 0;
+  let skipped = 0;
+  const queue = [...specs];
+
+  const worker = async () => {
+    while (queue.length > 0) {
+      const spec = queue.shift();
+      if (!spec) break;
+      const destPath = path.join(clipsDir, `${spec.id}.mp3`);
+      if (!forceRegenerate && existsSync(destPath)) {
+        skipped++;
+        completed++;
+        continue;
+      }
+      await generateWithRetry(spec, destPath);
+      completed++;
+      console.log(`[${completed}/${specs.length}] ${spec.id}.mp3 <- "${spec.text}"`);
+    }
+  };
+
+  // Match server.ts concurrency limit of 2 TTS slots
+  await Promise.all([worker(), worker()]);
+  await writeManifest(specs);
+  console.log(`Done: ${specs.length} clips in manifest (${skipped} reused, ${specs.length - skipped} generated).`);
+} finally {
+  await rm(workDir, { recursive: true, force: true });
+}

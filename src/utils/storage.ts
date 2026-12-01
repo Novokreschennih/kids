@@ -1,5 +1,5 @@
 import {
-  createSeededLearnerState,
+  createInitialLearnerState,
   LearnerState,
   normalizeLearnerStateForToday,
 } from '../engine/mastery';
@@ -8,20 +8,20 @@ const STORAGE_KEY = 'slogomir_learner_state_v1';
 
 export function loadLearnerState(): LearnerState {
   if (typeof window === 'undefined') {
-    return createSeededLearnerState();
+    return createInitialLearnerState();
   }
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
     if (!raw) {
-      return createSeededLearnerState();
+      return createInitialLearnerState();
     }
     const parsed = JSON.parse(raw) as LearnerState;
     if (!parsed || typeof parsed !== 'object' || !parsed.items || !parsed.settings) {
-      return createSeededLearnerState();
+      return createInitialLearnerState();
     }
     return normalizeLearnerStateForToday(parsed);
   } catch {
-    return createSeededLearnerState();
+    return createInitialLearnerState();
   }
 }
 

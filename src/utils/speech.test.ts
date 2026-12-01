@@ -2,7 +2,16 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { PHONEMES, SYLLABLES, WORDS } from '../engine/curriculum';
+import {
+  AUDITORY_TASKS,
+  LEVELS,
+  PHONEMES,
+  SENTENCES,
+  STORIES,
+  SYLLABLES,
+  WORDS,
+} from '../engine/curriculum';
+import { LOCAL_PHRASE_CLIPS } from './localSpeechManifest';
 import {
   __resetAudioForTests,
   getAudioInitState,
@@ -189,11 +198,11 @@ test('speakRussian plays server WAV audio when /api/tts succeeds and initializes
   const unsub = subscribeSpeechStatus((txt) => seen.push(txt));
 
   try {
-    speakRussian('мама', true);
+    speakRussian('Привет, Алиса! Почитаем сказку!', true);
     await new Promise((r) => setTimeout(r, 30));
 
     assert.equal(isAudioInitialized(), true);
-    assert.equal(seen[0], 'мама');
+    assert.equal(seen[0], 'Привет, Алиса! Почитаем сказку!');
     assert.equal(mock.getStartedBuffers().length, 1);
     assert.equal(mock.getSpokenTexts().length, 0);
   } finally {
@@ -214,10 +223,10 @@ test('speakRussian cleanly falls back to browser Russian speechSynthesis when /a
   })) as unknown as typeof fetch;
 
   try {
-    speakRussian('лимон', true);
+    speakRussian('Ёжик нашёл вкусное яблоко.', true);
     await new Promise((r) => setTimeout(r, 30));
 
-    assert.deepEqual(mock.getSpokenTexts(), ['лимон']);
+    assert.deepEqual(mock.getSpokenTexts(), ['Ёжик нашёл вкусное яблоко.']);
   } finally {
     globalThis.fetch = originalFetch;
   }
@@ -234,7 +243,9 @@ test('fixed phonemes and syllables resolve to bundled audio paths', () => {
     getLocalSpeechClipPath('мммааа — ма', 'syllable'),
     '/audio/speech/syl_ma_merge.wav'
   );
-  assert.equal(getLocalSpeechClipPath('мама', 'word'), null);
+  assert.ok(getLocalSpeechClipPath('мама', 'word')?.startsWith('/audio/speech/clips/'));
+  assert.ok(getLocalSpeechClipPath('Молодец! Верно!', 'sentence')?.startsWith('/audio/speech/clips/'));
+  assert.equal(getLocalSpeechClipPath('Ёжик нашёл вкусное яблоко.', 'sentence'), null);
 
   for (const word of WORDS) {
     for (const syllable of word.syllables) {
@@ -252,6 +263,16 @@ test('all resolved phonics clips are present in the application bundle', () => {
     clipPaths.add(getLocalSpeechClipPath(unit.soundCue, 'phoneme')!);
   }
   for (const unit of SYLLABLES) {
+    const consonant = PHONEMES.find((p) => p.letter === unit.consonant);
+    const vowel = PHONEMES.find((p) => p.letter === unit.vowel);
+    assert.ok(consonant, `Для слога ${unit.syllable} должен существовать согласный звук ${unit.consonant}`);
+    assert.ok(vowel, `Для слога ${unit.syllable} должен существовать гласный звук ${unit.vowel}`);
+    const consonantPath = getLocalSpeechClipPath(consonant.soundCue, 'phoneme');
+    const vowelPath = getLocalSpeechClipPath(vowel.soundCue, 'phoneme');
+    assert.ok(consonantPath, `Нет клипа для согласного ${unit.consonant}`);
+    assert.ok(vowelPath, `Нет клипа для гласного ${unit.vowel}`);
+    clipPaths.add(consonantPath);
+    clipPaths.add(vowelPath);
     clipPaths.add(getLocalSpeechClipPath(unit.syllable, 'syllable')!);
     clipPaths.add(getLocalSpeechClipPath(unit.mergeCue, 'syllable')!);
   }
@@ -308,11 +329,56 @@ test('remote TTS receives speech kind and precise playback speed', async () => {
   }) as unknown as typeof fetch;
 
   try {
-    speakRussian('мама', true, 0.85, 'word');
+    speakRussian('Ёжик нашёл вкусное яблоко.', true, 0.85, 'sentence');
     await new Promise((r) => setTimeout(r, 30));
-    assert.deepEqual(requestBody, { text: 'мама', speed: 0.85, kind: 'word' });
+    assert.deepEqual(requestBody, {
+      text: 'Ёжик нашёл вкусное яблоко.',
+      speed: 0.85,
+      kind: 'sentence',
+    });
   } finally {
     globalThis.fetch = originalFetch;
+  }
+});
+
+test('all repeated curriculum prompts, words, sentences, stories, and UI feedback are bundled on disk', () => {
+  for (const task of AUDITORY_TASKS) {
+    assert.ok(getLocalSpeechClipPath(task.promptAudio, 'sentence'), `Missing prompt clip: ${task.promptAudio}`);
+    for (const opt of task.options) {
+      assert.ok(getLocalSpeechClipPath(opt.audioText, 'word'), `Missing option clip: ${opt.audioText}`);
+    }
+  }
+  for (const unit of PHONEMES) {
+    assert.ok(
+      getLocalSpeechClipPath(unit.sampleWord.toLowerCase(), 'word'),
+      `Missing sampleWord clip: ${unit.sampleWord}`
+    );
+  }
+  for (const word of WORDS) {
+    assert.ok(getLocalSpeechClipPath(word.word.toLowerCase(), 'word'), `Missing word clip: ${word.word}`);
+  }
+  for (const sent of SENTENCES) {
+    assert.ok(getLocalSpeechClipPath(sent.text, 'sentence'), `Missing sentence clip: ${sent.text}`);
+    for (const w of sent.words) {
+      assert.ok(getLocalSpeechClipPath(w, 'word'), `Missing sentence word clip: ${w}`);
+    }
+  }
+  for (const story of STORIES) {
+    assert.ok(getLocalSpeechClipPath(story.sentences.join(' '), 'sentence'));
+    for (const line of story.sentences) {
+      assert.ok(getLocalSpeechClipPath(line, 'sentence'), `Missing story line clip: ${line}`);
+    }
+    assert.ok(getLocalSpeechClipPath(story.comprehensionQuestion, 'sentence'));
+    for (const opt of story.options) {
+      assert.ok(getLocalSpeechClipPath(opt.text, 'sentence'));
+    }
+  }
+  for (const lvl of LEVELS) {
+    assert.ok(getLocalSpeechClipPath(`Уровень ${lvl.id}. ${lvl.title}. ${lvl.goal}`, 'sentence'));
+  }
+  for (const clipPath of Object.values(LOCAL_PHRASE_CLIPS)) {
+    const filePath = fileURLToPath(new URL(`../../public${clipPath}`, import.meta.url));
+    assert.ok(existsSync(filePath), `Missing bundled MP3 clip: ${filePath}`);
   }
 });
 
@@ -332,12 +398,12 @@ test('prefetchRussianSpeech warms cache and deduplicates concurrent requests', a
   }) as unknown as typeof fetch;
 
   try {
-    prefetchRussianSpeech(['дом', 'дом', 'кот'], true, false);
+    prefetchRussianSpeech(['собака спит', 'собака спит', 'птичка поёт'], true, false);
     await new Promise((r) => setTimeout(r, 40));
     assert.equal(fetchCalls, 2);
 
-    // Subsequent speakRussian for cached word must not trigger another fetch
-    speakRussian('дом', true, 0.85);
+    // Subsequent speakRussian for cached dynamic phrase must not trigger another fetch
+    speakRussian('собака спит', true, 0.85);
     await new Promise((r) => setTimeout(r, 20));
     assert.equal(fetchCalls, 2);
   } finally {

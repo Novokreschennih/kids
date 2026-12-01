@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Volume2, Hand, CheckCircle2, ArrowRight } from 'lucide-react';
+import { Volume2, Hand, CheckCircle2, ArrowRight, Check } from 'lucide-react';
 import { AUDITORY_TASKS } from '../../engine/curriculum';
-import { LearnerState, orderItemsBySrs } from '../../engine/mastery';
+import { getSyllableDotCount, LearnerState, orderItemsBySrs } from '../../engine/mastery';
 import { StoryIllustration } from '../StoryIllustration';
 import { playSoftChime, speakRussian } from '../../utils/speech';
 
@@ -20,6 +20,7 @@ export const Level0Hearing: React.FC<Level0HearingProps> = ({
 }) => {
   const orderedTasks = useMemo(() => orderItemsBySrs(AUDITORY_TASKS, state), []);
   const [taskIdx, setTaskIdx] = useState(0);
+  const [previewId, setPreviewId] = useState<string | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<{ kind: 'success' | 'retry'; text: string } | null>(null);
   const [claps, setClaps] = useState(0);
@@ -27,6 +28,7 @@ export const Level0Hearing: React.FC<Level0HearingProps> = ({
 
   const task = orderedTasks[taskIdx] ?? AUDITORY_TASKS[0];
   const isLast = taskIdx === orderedTasks.length - 1;
+  const isSyllableTask = task.kind === 'syllable_count';
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -41,16 +43,17 @@ export const Level0Hearing: React.FC<Level0HearingProps> = ({
 
   const handleClap = () => {
     playSoftChime('tap', soundEnabled);
-    setClaps((prev) => prev + 1);
+    setClaps((prev) => (prev >= 5 ? 1 : prev + 1));
   };
 
-  const handleChoose = (optId: string, isCorrect: boolean, audioText: string) => {
+  const handleChoose = (optId: string, isCorrect: boolean) => {
     setSelectedId(optId);
+    setPreviewId(optId);
     const elapsed = Date.now() - startTime;
-    speakRussian(audioText, soundEnabled, 0.85, 'word');
 
     if (isCorrect) {
       playSoftChime('success', soundEnabled);
+      speakRussian('Молодец! Верно!', soundEnabled, 0.9, 'sentence');
       setFeedback({ kind: 'success', text: 'Верно!' });
       onAttempt({
         itemId: task.id,
@@ -61,6 +64,7 @@ export const Level0Hearing: React.FC<Level0HearingProps> = ({
       });
     } else {
       playSoftChime('gentle', soundEnabled);
+      speakRussian('Послушай ещё раз!', soundEnabled, 0.9, 'sentence');
       setFeedback({ kind: 'retry', text: 'Слушай ещё раз' });
       onAttempt({
         itemId: task.id,
@@ -72,12 +76,22 @@ export const Level0Hearing: React.FC<Level0HearingProps> = ({
     }
   };
 
+  const handleCardTap = (optId: string, isCorrect: boolean, audioText: string) => {
+    if (previewId === optId && feedback?.kind !== 'success') {
+      handleChoose(optId, isCorrect);
+      return;
+    }
+    setPreviewId(optId);
+    speakRussian(audioText, soundEnabled, 0.82, 'word');
+  };
+
   const handleNext = () => {
     if (isLast) {
       onFinishMicroLesson();
       return;
     }
     setTaskIdx((i) => i + 1);
+    setPreviewId(null);
     setSelectedId(null);
     setFeedback(null);
     setClaps(0);
@@ -88,10 +102,10 @@ export const Level0Hearing: React.FC<Level0HearingProps> = ({
     <div className="space-y-8" data-testid="level-0-stage">
       <div className="flex flex-wrap items-center justify-between gap-4 border-b-2 border-sky-200/80 pb-4">
         <div
-          aria-label={`Задание ${taskIdx + 1} из ${AUDITORY_TASKS.length}`}
+          aria-label={`Задание ${taskIdx + 1} из ${orderedTasks.length}`}
           className="text-lg text-slate-600 font-mono-num font-semibold"
         >
-          {taskIdx + 1} / {AUDITORY_TASKS.length}
+          {taskIdx + 1} / {orderedTasks.length}
         </div>
         <button
           type="button"
@@ -100,7 +114,7 @@ export const Level0Hearing: React.FC<Level0HearingProps> = ({
           className="btn-toy inline-flex items-center gap-2 px-5 py-3 rounded-2xl bg-sky-500 text-white font-display font-extrabold border-b-4 border-sky-700 hover:bg-sky-600 cursor-pointer whitespace-nowrap shrink-0"
         >
           <Volume2 className="w-5 h-5" />
-          Слушать
+          Слушать задание
         </button>
       </div>
 
@@ -108,21 +122,43 @@ export const Level0Hearing: React.FC<Level0HearingProps> = ({
         <h2 className="font-display text-2xl sm:text-3xl font-black text-slate-900" style={{ textWrap: 'balance' }}>
           {task.promptText}
         </h2>
+        <p className="text-xs sm:text-sm font-semibold text-slate-500">
+          Нажми на картинку, чтобы послушать — а потом на галочку
+        </p>
 
-        {task.kind === 'syllable_count' && (
-          <div className="pt-2 flex items-center justify-center gap-3">
-            <button
-              type="button"
-              onClick={handleClap}
-              aria-label={`Хлопнуть в ладоши. Хлопков: ${claps}`}
-              className="btn-toy inline-flex items-center gap-3 px-6 py-3.5 rounded-2xl bg-amber-100 border-2 border-b-4 border-amber-400 text-amber-950 font-display font-extrabold hover:bg-amber-200 cursor-pointer"
-            >
-              <Hand className="w-5 h-5 text-amber-700" />
-              Хлоп
-            </button>
-            <span aria-live="polite" className="font-mono-num text-2xl font-black text-amber-800">
-              {claps}
-            </span>
+        {isSyllableTask && task.options[0] && (
+          <div className="pt-2 flex flex-col items-center gap-3">
+            <div className="w-40 rounded-3xl border-2 border-sky-200 bg-white p-2.5 shadow-sm">
+              <StoryIllustration
+                illustrationKey={task.options[0].iconKey}
+                alt={task.word}
+                className="w-full h-24 rounded-2xl"
+              />
+            </div>
+
+            <div className="flex flex-wrap items-center justify-center gap-3">
+              <button
+                type="button"
+                onClick={handleClap}
+                aria-label={`Хлопнуть в ладоши. Хлопков: ${claps}`}
+                className="btn-toy inline-flex items-center gap-2.5 px-6 py-3 rounded-2xl bg-amber-100 border-2 border-b-4 border-amber-400 text-amber-950 font-display font-extrabold hover:bg-amber-200 cursor-pointer"
+              >
+                <Hand className="w-5 h-5 text-amber-700" />
+                Хлоп
+              </button>
+              <div className="flex items-center gap-1.5 min-h-[28px]" aria-live="polite" aria-label={`Хлопков: ${claps}`}>
+                {claps === 0 ? (
+                  <span className="text-xs font-bold text-slate-400">Прохлопай слово</span>
+                ) : (
+                  Array.from({ length: claps }).map((_, i) => (
+                    <span
+                      key={i}
+                      className="w-5 h-5 rounded-full bg-amber-400 border-2 border-amber-600 inline-block animate-card-pop"
+                    />
+                  ))
+                )}
+              </div>
+            </div>
           </div>
         )}
       </div>
@@ -130,12 +166,19 @@ export const Level0Hearing: React.FC<Level0HearingProps> = ({
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-5 max-w-4xl mx-auto">
         {task.options.map((opt) => {
           const isSelected = selectedId === opt.id;
+          const isPreviewed = previewId === opt.id;
+          const dotCount = isSyllableTask ? getSyllableDotCount(opt.label, opt.audioText) : 0;
+          const matchesClap = isSyllableTask && claps > 0 && dotCount === claps;
           const borderStyle =
             isSelected && opt.isCorrect
-              ? 'border-emerald-500 ring-2 ring-emerald-400/30 bg-emerald-50/70 animate-card-pop'
+              ? 'border-emerald-500 ring-2 ring-emerald-400/40 bg-emerald-50/75 animate-card-pop'
               : isSelected && !opt.isCorrect
-                ? 'border-amber-400 bg-amber-50/70 animate-gentle-wobble'
-                : 'border-sky-200 hover:border-sky-400 bg-white/95 hover:-translate-y-0.5';
+                ? 'border-amber-400 bg-amber-50/75 animate-gentle-wobble'
+                : isPreviewed
+                  ? 'border-sky-500 ring-2 ring-sky-300/50 bg-sky-50/40 -translate-y-0.5'
+                  : matchesClap
+                    ? 'border-amber-400 ring-2 ring-amber-300/60 bg-amber-50/50 -translate-y-0.5'
+                    : 'border-sky-200 hover:border-sky-400 bg-white/95 hover:-translate-y-0.5';
 
           return (
             <div
@@ -144,29 +187,57 @@ export const Level0Hearing: React.FC<Level0HearingProps> = ({
             >
               <button
                 type="button"
-                onClick={() => handleChoose(opt.id, opt.isCorrect, opt.audioText)}
-                aria-label={`Выбрать ${opt.label}`}
-                className="w-full text-left cursor-pointer focus-visible:outline-2 focus-visible:outline-sky-600 rounded-2xl overflow-hidden"
+                onClick={() => handleCardTap(opt.id, opt.isCorrect, opt.audioText)}
+                aria-label={`Послушать: ${opt.label}`}
+                className="w-full cursor-pointer focus-visible:outline-2 focus-visible:outline-sky-600 rounded-2xl overflow-hidden"
               >
-                <StoryIllustration illustrationKey={opt.iconKey} alt={opt.label} className="w-full h-36" />
+                {isSyllableTask ? (
+                  <div
+                    className="w-full h-36 rounded-2xl bg-gradient-to-b from-amber-50 to-sky-50 border border-amber-200/80 flex flex-col items-center justify-center gap-3 px-3"
+                    data-testid={`syllable-dots-${dotCount}`}
+                  >
+                    <div className="flex items-center justify-center gap-2.5">
+                      {Array.from({ length: dotCount }).map((_, idx) => (
+                        <span
+                          key={idx}
+                          className="w-9 h-9 rounded-full bg-amber-400 border-2 border-b-4 border-amber-600 shadow-xs inline-flex items-center justify-center text-amber-950"
+                        >
+                          <Hand className="w-4 h-4" />
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                ) : (
+                  <StoryIllustration illustrationKey={opt.iconKey} alt={opt.label} className="w-full h-40" />
+                )}
               </button>
 
               <div className="flex items-center justify-between gap-2">
                 <button
                   type="button"
-                  onClick={() => handleChoose(opt.id, opt.isCorrect, opt.audioText)}
-                  className="font-display text-xl font-extrabold text-slate-900 hover:text-sky-700 cursor-pointer text-left"
-                >
-                  {opt.label}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => speakRussian(opt.audioText, soundEnabled, 0.82, 'word')}
-                  aria-label={`Послушать слово ${opt.label}`}
-                  className="btn-toy inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-sky-100 text-sky-900 border-b-2 border-sky-300 hover:bg-sky-200 text-xs font-bold cursor-pointer shrink-0"
+                  onClick={() => {
+                    setPreviewId(opt.id);
+                    speakRussian(opt.audioText, soundEnabled, 0.82, 'word');
+                  }}
+                  aria-label={`Послушать вариант: ${opt.label}`}
+                  className="btn-toy inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-2xl bg-sky-100 text-sky-900 border-b-2 border-sky-300 hover:bg-sky-200 text-xs font-extrabold cursor-pointer"
                 >
                   <Volume2 className="w-4 h-4" />
                   Слушать
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => handleChoose(opt.id, opt.isCorrect)}
+                  aria-label={`Выбрать ${opt.label}`}
+                  className={`btn-toy flex-1 inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-2xl font-display font-extrabold text-sm border-b-4 cursor-pointer ${
+                    isPreviewed
+                      ? 'bg-emerald-500 text-white border-emerald-700 hover:bg-emerald-600'
+                      : 'bg-emerald-50 text-emerald-900 border-emerald-300 hover:bg-emerald-100'
+                  }`}
+                >
+                  <Check className="w-4 h-4" />
+                  Выбрать
                 </button>
               </div>
             </div>
@@ -202,3 +273,4 @@ export const Level0Hearing: React.FC<Level0HearingProps> = ({
     </div>
   );
 };
+

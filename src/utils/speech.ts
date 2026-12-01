@@ -1,4 +1,5 @@
 import { PHONEMES, SYLLABLES } from '../engine/curriculum';
+import { LOCAL_PHRASE_CLIPS } from './localSpeechManifest';
 
 export type RussianSpeechKind = 'default' | 'phoneme' | 'syllable' | 'word' | 'sentence';
 
@@ -311,7 +312,14 @@ async function playWavBuffer(wavBuffer: ArrayBuffer, playbackSeq: number): Promi
 
   if (typeof Audio !== 'undefined' && typeof URL !== 'undefined' && typeof Blob !== 'undefined') {
     try {
-      const blob = new Blob([wavBuffer], { type: 'audio/wav' });
+      const header = new Uint8Array(wavBuffer.slice(0, 4));
+      const isWav =
+        header.length >= 4 &&
+        header[0] === 0x52 &&
+        header[1] === 0x49 &&
+        header[2] === 0x46 &&
+        header[3] === 0x46;
+      const blob = new Blob([wavBuffer], { type: isWav ? 'audio/wav' : 'audio/mpeg' });
       const url = URL.createObjectURL(blob);
       const audio = new Audio(url);
       activeHtmlAudio = audio;
@@ -433,7 +441,7 @@ export function getLocalSpeechClipPath(text: string, kind: RussianSpeechKind): s
     return phoneme ? `/audio/speech/${phoneme.id}.wav` : null;
   }
 
-  return null;
+  return LOCAL_PHRASE_CLIPS[normalized] ?? null;
 }
 
 function getSpeechCacheKey(trimmed: string, rate: number, kind: RussianSpeechKind): string {

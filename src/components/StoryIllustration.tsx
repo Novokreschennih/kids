@@ -16,6 +16,11 @@ const IMAGE_MAP: Partial<Record<IllustrationKey, string>> = {
   cat: '/src/assets/images/word_card_cat_1796013522018.jpg',
   house: '/src/assets/images/word_card_house_1796013521594.jpg',
   fish: '/src/assets/images/word_card_fish_1796013521905.jpg',
+  mom: '/src/assets/images/word_card_mom_1796115872996.jpg',
+  frame: '/src/assets/images/word_card_frame_1796115874069.jpg',
+  milk: '/src/assets/images/word_card_milk_1796115875420.jpg',
+  sun: '/src/assets/images/word_card_sun_1796115875455.jpg',
+  ball: '/src/assets/images/word_card_ball_1796115876120.jpg',
 };
 
 export const StoryIllustration: React.FC<StoryIllustrationProps> = ({
@@ -29,13 +34,15 @@ export const StoryIllustration: React.FC<StoryIllustrationProps> = ({
 
   if (resolvedSrc && !imgFailed) {
     return (
-      <div className={`overflow-hidden rounded-xl bg-slate-100 ${className}`}>
+      <div className={`overflow-hidden rounded-xl bg-[#FDFBF6] ${className}`}>
         <img
           src={resolvedSrc}
           alt={alt}
           referrerPolicy="no-referrer"
           onError={() => setImgFailed(true)}
-          className="w-full h-full object-cover"
+          className={`w-full h-full object-cover ${
+            illustrationKey === 'mom' ? 'object-[50%_22%]' : 'object-center'
+          }`}
         />
       </div>
     );
@@ -43,7 +50,7 @@ export const StoryIllustration: React.FC<StoryIllustrationProps> = ({
 
   return (
     <div
-      className={`overflow-hidden rounded-xl bg-slate-50 flex items-center justify-center p-2 ${className}`}
+      className={`overflow-hidden rounded-xl bg-[#FDFBF6] flex items-center justify-center ${className}`}
       role="img"
       aria-label={alt}
     >
@@ -54,129 +61,136 @@ export const StoryIllustration: React.FC<StoryIllustrationProps> = ({
 
 const InlineVectorArt: React.FC<{ illustrationKey: IllustrationKey }> = ({ illustrationKey }) => {
   switch (illustrationKey) {
-    case 'mom':
-      return (
-        <svg viewBox="0 0 160 120" className="w-full h-full" aria-hidden="true">
-          <rect width="160" height="120" rx="12" fill="#FEF2F2" />
-          <circle cx="80" cy="48" r="22" fill="#FDE68A" stroke="#0F172A" strokeWidth="2.5" />
-          <path d="M56 46 C56 20, 104 20, 104 46" fill="#92400E" />
-          <circle cx="72" cy="48" r="2.5" fill="#0F172A" />
-          <circle cx="88" cy="48" r="2.5" fill="#0F172A" />
-          <path d="M73 57 Q80 63 87 57" fill="none" stroke="#DC2626" strokeWidth="2.5" strokeLinecap="round" />
-          <path d="M50 110 C52 80, 108 80, 110 110" fill="#FB7185" stroke="#0F172A" strokeWidth="2.5" />
-          <path d="M122 36 C122 30, 130 28, 133 34 C136 28, 144 30, 144 36 C144 44, 133 50, 133 50 C133 50, 122 44, 122 36 Z" fill="#E11D48" />
-        </svg>
-      );
-    case 'frame':
-      return (
-        <svg viewBox="0 0 160 120" className="w-full h-full" aria-hidden="true">
-          <rect width="160" height="120" rx="12" fill="#EFF6FF" />
-          <rect x="34" y="18" width="92" height="84" rx="4" fill="#BAE6FD" stroke="#92400E" strokeWidth="8" />
-          <line x1="80" y1="18" x2="80" y2="102" stroke="#92400E" strokeWidth="5" />
-          <line x1="34" y1="60" x2="126" y2="60" stroke="#92400E" strokeWidth="5" />
-          <circle cx="56" cy="40" r="7" fill="#FFFFFF" fillOpacity="0.8" />
-          <circle cx="104" cy="80" r="9" fill="#FFFFFF" fillOpacity="0.7" />
-        </svg>
-      );
-    case 'milk':
-      return (
-        <svg viewBox="0 0 160 120" className="w-full h-full" aria-hidden="true">
-          <rect width="160" height="120" rx="12" fill="#F0F9FF" />
-          <path d="M56 34 L104 34 L98 98 C98 102, 62 102, 62 98 Z" fill="#FFFFFF" stroke="#0284C7" strokeWidth="3" />
-          <path d="M58 46 Q80 52 102 46" fill="none" stroke="#BAE6FD" strokeWidth="3" />
-          <path d="M103 48 C118 48, 118 74, 100 76" fill="none" stroke="#0284C7" strokeWidth="4" strokeLinecap="round" />
-        </svg>
-      );
-    case 'cat':
-      return (
-        <svg viewBox="0 0 160 120" className="w-full h-full" aria-hidden="true">
-          <rect width="160" height="120" rx="12" fill="#FFFBEB" />
-          <polygon points="50,48 58,20 74,40" fill="#F59E0B" stroke="#0F172A" strokeWidth="2.5" />
-          <polygon points="110,48 102,20 86,40" fill="#F59E0B" stroke="#0F172A" strokeWidth="2.5" />
-          <circle cx="80" cy="64" r="30" fill="#FBBF24" stroke="#0F172A" strokeWidth="2.5" />
-          <circle cx="69" cy="60" r="3.5" fill="#0F172A" />
-          <circle cx="91" cy="60" r="3.5" fill="#0F172A" />
-          <polygon points="76,68 84,68 80,73" fill="#EC4899" />
-          <line x1="38" y1="66" x2="58" y2="68" stroke="#0F172A" strokeWidth="2" />
-          <line x1="102" y1="68" x2="122" y2="66" stroke="#0F172A" strokeWidth="2" />
-        </svg>
-      );
-    case 'house':
-      return (
-        <svg viewBox="0 0 160 120" className="w-full h-full" aria-hidden="true">
-          <rect width="160" height="120" rx="12" fill="#ECFDF5" />
-          <polygon points="80,18 32,56 128,56" fill="#DC2626" stroke="#0F172A" strokeWidth="2.5" />
-          <rect x="44" y="56" width="72" height="48" fill="#FEF3C7" stroke="#0F172A" strokeWidth="2.5" />
-          <rect x="70" y="72" width="20" height="32" fill="#92400E" />
-          <rect x="52" y="66" width="14" height="14" fill="#38BDF8" stroke="#0F172A" strokeWidth="2" />
-        </svg>
-      );
-    case 'sun':
-      return (
-        <svg viewBox="0 0 160 120" className="w-full h-full" aria-hidden="true">
-          <rect width="160" height="120" rx="12" fill="#FEFCE8" />
-          <circle cx="80" cy="60" r="24" fill="#FACC15" stroke="#CA8A04" strokeWidth="3" />
-          {[0, 45, 90, 135, 180, 225, 270, 315].map((deg) => {
-            const rad = (deg * Math.PI) / 180;
-            const x1 = 80 + Math.cos(rad) * 32;
-            const y1 = 60 + Math.sin(rad) * 32;
-            const x2 = 80 + Math.cos(rad) * 44;
-            const y2 = 60 + Math.sin(rad) * 44;
-            return <line key={deg} x1={x1} y1={y1} x2={x2} y2={y2} stroke="#EAB308" strokeWidth="4" strokeLinecap="round" />;
-          })}
-        </svg>
-      );
-    case 'fish':
-      return (
-        <svg viewBox="0 0 160 120" className="w-full h-full" aria-hidden="true">
-          <rect width="160" height="120" rx="12" fill="#ECFEFF" />
-          <polygon points="108,60 134,42 134,78" fill="#0284C7" />
-          <ellipse cx="76" cy="60" rx="38" ry="22" fill="#38BDF8" stroke="#0369A1" strokeWidth="2.5" />
-          <circle cx="54" cy="54" r="3.5" fill="#0F172A" />
-        </svg>
-      );
-    case 'ball':
-      return (
-        <svg viewBox="0 0 160 120" className="w-full h-full" aria-hidden="true">
-          <rect width="160" height="120" rx="12" fill="#EEF2FF" />
-          <circle cx="80" cy="60" r="32" fill="#FB7185" stroke="#0F172A" strokeWidth="2.5" />
-          <path d="M52 44 Q80 60 52 76" fill="none" stroke="#FFFFFF" strokeWidth="4" />
-          <path d="M108 44 Q80 60 108 76" fill="none" stroke="#FFFFFF" strokeWidth="4" />
-        </svg>
-      );
     case 'umbrella':
       return (
-        <svg viewBox="0 0 160 120" className="w-full h-full" aria-hidden="true">
-          <rect width="160" height="120" rx="12" fill="#EFF6FF" />
-          <path d="M32 62 C38 26, 122 26, 128 62 Z" fill="#0284C7" stroke="#0F172A" strokeWidth="2.5" />
-          <path d="M56 62 C60 36, 100 36, 104 62 Z" fill="#38BDF8" />
-          <line x1="80" y1="24" x2="80" y2="92" stroke="#0F172A" strokeWidth="3" strokeLinecap="round" />
-          <path d="M80 92 C80 102, 92 102, 92 92" fill="none" stroke="#0F172A" strokeWidth="3" strokeLinecap="round" />
+        <svg viewBox="0 0 240 180" className="w-full h-full" aria-hidden="true">
+          <defs>
+            <linearGradient id="umbSky" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#E0F2FE" />
+              <stop offset="65%" stopColor="#F0F9FF" />
+              <stop offset="100%" stopColor="#ECFDF5" />
+            </linearGradient>
+            <radialGradient id="umbPuddle" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stopColor="#BAE6FD" />
+              <stop offset="100%" stopColor="#7DD3FC" />
+            </radialGradient>
+          </defs>
+          <rect width="240" height="180" fill="url(#umbSky)" />
+          {/* Fluffy rain clouds */}
+          <g fill="#FFFFFF" opacity="0.92">
+            <circle cx="54" cy="34" r="18" />
+            <circle cx="74" cy="28" r="22" />
+            <circle cx="96" cy="35" r="16" />
+            <circle cx="164" cy="30" r="16" />
+            <circle cx="182" cy="26" r="19" />
+            <circle cx="198" cy="33" r="14" />
+          </g>
+          {/* Raindrops */}
+          <g fill="#38BDF8" opacity="0.75">
+            <path d="M38 58 Q42 66 38 70 Q34 66 38 58 Z" />
+            <path d="M204 56 Q208 64 204 68 Q200 64 204 56 Z" />
+            <path d="M52 86 Q56 94 52 98 Q48 94 52 86 Z" />
+            <path d="M192 84 Q196 92 192 96 Q188 92 192 84 Z" />
+            <path d="M32 108 Q36 116 32 120 Q28 116 32 108 Z" />
+          </g>
+          {/* Ground & puddle */}
+          <path d="M0 140 Q120 128 240 140 L240 180 L0 180 Z" fill="#BBF7D0" />
+          <ellipse cx="122" cy="154" rx="74" ry="15" fill="url(#umbPuddle)" stroke="#38BDF8" strokeWidth="2" />
+          <ellipse cx="122" cy="154" rx="46" ry="7" fill="none" stroke="#E0F2FE" strokeWidth="2" />
+          {/* Paper boat in puddle */}
+          <polygon points="154,148 182,148 175,156 161,156" fill="#FFFFFF" stroke="#64748B" strokeWidth="1.5" />
+          <polygon points="168,136 168,148 178,148" fill="#F8FAFC" stroke="#64748B" strokeWidth="1.5" />
+          {/* Umbrella shaft & wooden handle */}
+          <line x1="120" y1="36" x2="120" y2="132" stroke="#475569" strokeWidth="4.5" strokeLinecap="round" />
+          <path d="M120 132 C120 146 138 146 138 134" fill="none" stroke="#92400E" strokeWidth="6" strokeLinecap="round" />
+          {/* Striped colorful umbrella dome */}
+          <path d="M46 96 C54 44 186 44 194 96 Q175 88 157 96 Q138 88 120 96 Q102 88 83 96 Q64 88 46 96 Z" fill="#EF4444" stroke="#B91C1C" strokeWidth="2.5" />
+          <path d="M83 96 C90 54 110 47 120 46 C103 55 96 74 83 96 Z" fill="#FACC15" />
+          <path d="M120 46 C130 47 150 54 157 96 C144 74 137 55 120 46 Z" fill="#38BDF8" />
+          <path d="M120 46 C125 62 125 80 120 96 C115 80 115 62 120 46 Z" fill="#FACC15" />
+          {/* Cute grass & flowers */}
+          <circle cx="38" cy="156" r="4" fill="#F472B6" />
+          <circle cx="38" cy="156" r="1.5" fill="#FDE047" />
+          <circle cx="206" cy="158" r="4.5" fill="#FB923C" />
+          <circle cx="206" cy="158" r="1.8" fill="#FEF08A" />
         </svg>
       );
     case 'forest':
       return (
-        <svg viewBox="0 0 160 120" className="w-full h-full" aria-hidden="true">
-          <rect width="160" height="120" rx="12" fill="#ECFDF5" />
-          <rect x="46" y="76" width="10" height="28" fill="#78350F" />
-          <polygon points="51,22 26,78 76,78" fill="#16A34A" stroke="#0F172A" strokeWidth="2" />
-          <rect x="100" y="80" width="10" height="24" fill="#78350F" />
-          <polygon points="105,34 82,82 128,82" fill="#22C55E" stroke="#0F172A" strokeWidth="2" />
+        <svg viewBox="0 0 240 180" className="w-full h-full" aria-hidden="true">
+          <defs>
+            <linearGradient id="forSky" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#BAE6FD" />
+              <stop offset="65%" stopColor="#ECFDF5" />
+              <stop offset="100%" stopColor="#BBF7D0" />
+            </linearGradient>
+          </defs>
+          <rect width="240" height="180" fill="url(#forSky)" />
+          {/* Soft hills */}
+          <path d="M0 128 Q68 106 140 124 Q194 112 240 126 L240 180 L0 180 Z" fill="#86EFAC" />
+          <path d="M0 144 Q90 130 240 146 L240 180 L0 180 Z" fill="#4ADE80" />
+          {/* Warm sun peek */}
+          <circle cx="198" cy="34" r="18" fill="#FDE047" opacity="0.85" />
+          {/* Distant pine */}
+          <rect x="34" y="102" width="10" height="32" rx="3" fill="#78350F" />
+          <polygon points="39,34 14,108 64,108" fill="#15803D" />
+          <polygon points="39,24 19,78 59,78" fill="#16A34A" />
+          {/* Center lush oak & birch */}
+          <rect x="114" y="88" width="14" height="54" rx="4" fill="#92400E" />
+          <circle cx="121" cy="64" r="34" fill="#22C55E" />
+          <circle cx="98" cy="74" r="24" fill="#16A34A" />
+          <circle cx="144" cy="74" r="24" fill="#4ADE80" />
+          {/* Right pine */}
+          <rect x="186" y="106" width="11" height="34" rx="3" fill="#78350F" />
+          <polygon points="191,48 164,114 218,114" fill="#15803D" />
+          <polygon points="191,34 170,84 212,84" fill="#22C55E" />
+          {/* Cute red mushroom & daisies */}
+          <rect x="74" y="142" width="8" height="14" rx="3" fill="#FEF3C7" />
+          <path d="M64 144 C64 130 92 130 92 144 Z" fill="#EF4444" />
+          <circle cx="72" cy="138" r="2.2" fill="#FFFFFF" />
+          <circle cx="82" cy="136" r="1.8" fill="#FFFFFF" />
+          <circle cx="152" cy="156" r="4" fill="#FFFFFF" />
+          <circle cx="152" cy="156" r="1.8" fill="#FACC15" />
+          <circle cx="166" cy="150" r="3.5" fill="#F472B6" />
+          <circle cx="166" cy="150" r="1.5" fill="#FEF08A" />
         </svg>
       );
     case 'burrow':
       return (
-        <svg viewBox="0 0 160 120" className="w-full h-full" aria-hidden="true">
-          <rect width="160" height="120" rx="12" fill="#F0FDF4" />
-          <path d="M22 98 C34 46, 126 46, 138 98 Z" fill="#86EFAC" stroke="#15803D" strokeWidth="2.5" />
-          <path d="M58 98 C62 66, 98 66, 102 98 Z" fill="#451A03" />
+        <svg viewBox="0 0 240 180" className="w-full h-full" aria-hidden="true">
+          <defs>
+            <linearGradient id="burSky" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#DBEAFE" />
+              <stop offset="100%" stopColor="#ECFDF5" />
+            </linearGradient>
+          </defs>
+          <rect width="240" height="180" fill="url(#burSky)" />
+          {/* Grassy mound */}
+          <path d="M18 156 C38 58 202 58 222 156 Z" fill="#86EFAC" stroke="#22C55E" strokeWidth="3" />
+          <path d="M0 154 Q120 144 240 154 L240 180 L0 180 Z" fill="#4ADE80" />
+          {/* Round cozy wooden burrow door */}
+          <circle cx="120" cy="126" r="34" fill="#92400E" stroke="#78350F" strokeWidth="4" />
+          <circle cx="120" cy="126" r="28" fill="#B45309" />
+          <line x1="108" y1="100" x2="108" y2="152" stroke="#78350F" strokeWidth="2.5" />
+          <line x1="120" y1="98" x2="120" y2="154" stroke="#78350F" strokeWidth="2.5" />
+          <line x1="132" y1="100" x2="132" y2="152" stroke="#78350F" strokeWidth="2.5" />
+          <circle cx="136" cy="126" r="4" fill="#FACC15" />
+          {/* Warm glowing lantern & stepping stones */}
+          <circle cx="164" cy="116" r="7" fill="#FEF08A" stroke="#CA8A04" strokeWidth="2" />
+          <ellipse cx="120" cy="164" rx="14" ry="5" fill="#CBD5E1" />
+          <ellipse cx="102" cy="172" rx="10" ry="4" fill="#E2E8F0" />
+          {/* Wildflowers on roof */}
+          <circle cx="72" cy="108" r="4.5" fill="#F472B6" />
+          <circle cx="72" cy="108" r="1.8" fill="#FDE047" />
+          <circle cx="170" cy="98" r="4" fill="#FFFFFF" />
+          <circle cx="170" cy="98" r="1.6" fill="#FACC15" />
         </svg>
       );
     default:
       return (
-        <svg viewBox="0 0 160 120" className="w-full h-full" aria-hidden="true">
-          <rect width="160" height="120" rx="12" fill="#F1F5F9" />
-          <circle cx="80" cy="60" r="26" fill="#0284C7" fillOpacity="0.2" stroke="#0284C7" strokeWidth="3" />
+        <svg viewBox="0 0 240 180" className="w-full h-full" aria-hidden="true">
+          <rect width="240" height="180" fill="#F8FAFC" />
+          <circle cx="120" cy="90" r="38" fill="#BAE6FD" stroke="#0284C7" strokeWidth="4" />
         </svg>
       );
   }

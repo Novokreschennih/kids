@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Volume2, CheckCircle2, ArrowRight } from 'lucide-react';
 import { IllustrationKey, SENTENCES } from '../../engine/curriculum';
 import { StoryIllustration } from '../StoryIllustration';
@@ -25,13 +25,46 @@ export const Level4Sentences: React.FC<Level4SentencesProps> = ({
   const [idx, setIdx] = useState(0);
   const [selectedKey, setSelectedKey] = useState<IllustrationKey | null>(null);
   const [result, setResult] = useState<'idle' | 'success' | 'retry'>('idle');
+  const [highlightedWordIdx, setHighlightedWordIdx] = useState<number | null>(null);
   const [startTime, setStartTime] = useState(() => Date.now());
+  const karaokeTimersRef = useRef<number[]>([]);
 
   const sentence = SENTENCES[idx] ?? SENTENCES[0];
   const scenes = [
     { key: sentence.correctScene, caption: sentence.sceneCaption },
     ...sentence.distractorScenes,
   ].sort((a, b) => a.caption.localeCompare(b.caption, 'ru'));
+
+  const clearKaraokeTimers = () => {
+    for (const timer of karaokeTimersRef.current) {
+      window.clearTimeout(timer);
+    }
+    karaokeTimersRef.current = [];
+  };
+
+  useEffect(() => {
+    return () => clearKaraokeTimers();
+  }, []);
+
+  useEffect(() => {
+    clearKaraokeTimers();
+    setHighlightedWordIdx(null);
+  }, [sentence.id]);
+
+  const handleListenSentence = () => {
+    clearKaraokeTimers();
+    speakRussian(sentence.text, soundEnabled, 0.85, 'sentence');
+    sentence.words.forEach((_, wordIdx) => {
+      const startTimer = window.setTimeout(() => {
+        setHighlightedWordIdx(wordIdx);
+      }, wordIdx * 540);
+      karaokeTimersRef.current.push(startTimer);
+    });
+    const endTimer = window.setTimeout(() => {
+      setHighlightedWordIdx(null);
+    }, sentence.words.length * 540 + 480);
+    karaokeTimersRef.current.push(endTimer);
+  };
 
   const handleChoose = (key: IllustrationKey) => {
     setSelectedKey(key);
@@ -51,6 +84,7 @@ export const Level4Sentences: React.FC<Level4SentencesProps> = ({
       });
     } else {
       playSoftChime('gentle', soundEnabled);
+      speakRussian('Нажми на слова, чтобы проверить', soundEnabled, 0.9, 'sentence');
       setResult('retry');
       onAttempt({
         itemId: sentence.id,
@@ -64,6 +98,8 @@ export const Level4Sentences: React.FC<Level4SentencesProps> = ({
   };
 
   const handleNext = () => {
+    clearKaraokeTimers();
+    setHighlightedWordIdx(null);
     if (idx < SENTENCES.length - 1) {
       setIdx((i) => i + 1);
       setSelectedKey(null);
@@ -82,7 +118,7 @@ export const Level4Sentences: React.FC<Level4SentencesProps> = ({
         </div>
         <button
           type="button"
-          onClick={() => speakRussian(sentence.text, soundEnabled, 0.85, 'sentence')}
+          onClick={handleListenSentence}
           aria-label="Послушать всё предложение"
           className="btn-toy inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-amber-100 text-amber-950 border-2 border-b-4 border-amber-300 font-display font-extrabold hover:bg-amber-200 cursor-pointer"
         >
@@ -97,18 +133,28 @@ export const Level4Sentences: React.FC<Level4SentencesProps> = ({
             Прочитай предложение (нажми на любое слово для подсказки) и выбери подходящую картинку
           </div>
           <div className="flex flex-wrap items-center justify-center gap-2.5 py-3">
-            {sentence.words.map((word, i) => (
-              <button
-                key={`${word}-${i}`}
-                type="button"
-                onClick={() => {
-                  speakRussian(word, soundEnabled, 0.82, 'word');
-                }}
-                className="btn-toy px-4 py-2.5 rounded-2xl border-2 border-b-4 border-sky-200 bg-sky-50 hover:bg-sky-100 hover:border-sky-400 font-display text-2xl sm:text-3xl font-black text-slate-900 cursor-pointer"
-              >
-                {word}
-              </button>
-            ))}
+            {sentence.words.map((word, i) => {
+              const isHighlighted = highlightedWordIdx === i;
+              return (
+                <button
+                  key={`${word}-${i}`}
+                  type="button"
+                  onClick={() => {
+                    clearKaraokeTimers();
+                    setHighlightedWordIdx(i);
+                    speakRussian(word, soundEnabled, 0.82, 'word');
+                  }}
+                  data-highlighted={isHighlighted ? 'true' : undefined}
+                  className={`btn-toy px-4 py-2.5 rounded-2xl border-2 border-b-4 font-display text-2xl sm:text-3xl font-black cursor-pointer transition-all ${
+                    isHighlighted
+                      ? 'border-amber-400 bg-amber-100 text-amber-950 scale-105 ring-2 ring-amber-300/60'
+                      : 'border-sky-200 bg-sky-50 hover:bg-sky-100 hover:border-sky-400 text-slate-900'
+                  }`}
+                >
+                  {word}
+                </button>
+              );
+            })}
           </div>
         </div>
 
@@ -121,6 +167,7 @@ export const Level4Sentences: React.FC<Level4SentencesProps> = ({
                 key={scene.key}
                 type="button"
                 onClick={() => handleChoose(scene.key)}
+                aria-label={`Выбрать картинку: ${scene.caption}`}
                 className={`rounded-3xl border-2 border-b-4 p-3 text-left transition-all cursor-pointer ${
                   isSelected && isRight
                     ? 'border-emerald-500 ring-2 ring-emerald-400/30 bg-emerald-50/60 animate-card-pop'
@@ -129,8 +176,7 @@ export const Level4Sentences: React.FC<Level4SentencesProps> = ({
                       : 'border-sky-200 hover:border-sky-400 bg-white hover:-translate-y-0.5'
                 }`}
               >
-                <StoryIllustration illustrationKey={scene.key} alt={scene.caption} className="w-full h-36 mb-2.5 rounded-2xl" />
-                <div className="font-display text-sm font-bold text-slate-800">{scene.caption}</div>
+                <StoryIllustration illustrationKey={scene.key} alt={scene.caption} className="w-full h-44 rounded-2xl" />
               </button>
             );
           })}

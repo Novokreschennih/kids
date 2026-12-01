@@ -12,6 +12,7 @@ import { Level2Syllables } from './lessons/Level2Syllables';
 import { Level3Words } from './lessons/Level3Words';
 import { Level4Sentences } from './lessons/Level4Sentences';
 import { Level5Fluency } from './lessons/Level5Fluency';
+import { WarmupLesson } from './lessons/WarmupLesson';
 
 const LEVEL_SHORT_TITLES: Record<number, string> = {
   0: 'Слух',
@@ -25,9 +26,11 @@ const LEVEL_SHORT_TITLES: Record<number, string> = {
 interface LessonRunnerViewProps {
   state: LearnerState;
   activeLevel: number;
+  isWarmup?: boolean;
   voiceResetToken: number;
   celebrationTick?: number;
   onSelectLevel: (levelId: number) => void;
+  onSelectWarmup?: () => void;
   onAttempt: (params: {
     itemId: string;
     label: string;
@@ -50,9 +53,11 @@ interface LessonRunnerViewProps {
 export const LessonRunnerView: React.FC<LessonRunnerViewProps> = ({
   state,
   activeLevel,
+  isWarmup = false,
   voiceResetToken,
   celebrationTick = 0,
   onSelectLevel,
+  onSelectWarmup,
   onAttempt,
   onStoryComplete,
   onCompleteSession,
@@ -60,6 +65,7 @@ export const LessonRunnerView: React.FC<LessonRunnerViewProps> = ({
   onRecordedClipChange,
 }) => {
   const [sessionDone, setSessionDone] = useState(false);
+  const [warmupFinished, setWarmupFinished] = useState(false);
   const [showConfetti, setShowConfetti] = useState(false);
   const [confettiKey, setConfettiKey] = useState(0);
   const [sessionAttempts, setSessionAttempts] = useState(0);
@@ -87,8 +93,9 @@ export const LessonRunnerView: React.FC<LessonRunnerViewProps> = ({
     onCompleteSession({
       hadAttempts,
       levelId: activeLevel,
-      levelCompleted: fromCurriculumCompletion,
+      levelCompleted: !isWarmup && fromCurriculumCompletion,
     });
+    setWarmupFinished(isWarmup && fromCurriculumCompletion);
     setSessionDone(true);
     if (isLevelSuccess) {
       triggerConfetti();
@@ -116,12 +123,18 @@ export const LessonRunnerView: React.FC<LessonRunnerViewProps> = ({
           </div>
           <div className="space-y-2">
             <h2 className="font-display text-3xl font-black text-slate-900">
-              {levelCompleted ? 'Уровень успешно завершён!' : 'Тренировка завершена!'}
+              {warmupFinished
+                ? 'Разминка дня завершена!'
+                : levelCompleted
+                  ? 'Уровень успешно завершён!'
+                  : 'Тренировка завершена!'}
             </h2>
             <p className="text-slate-700">
-              {levelCompleted
-                ? 'Все задания уровня выполнены — Умка гордится тобой!'
-                : 'Чтобы получить опыт Умки, выполни правильно каждое задание этого уровня.'}{' '}
+              {warmupFinished
+                ? 'Отличная разминка! Умка получил опыт за все задания и стал ещё умнее.'
+                : levelCompleted
+                  ? 'Все задания уровня выполнены — Умка гордится тобой!'
+                  : 'Чтобы получить опыт Умки, выполни правильно каждое задание этого уровня.'}{' '}
               Прочитано слов самостоятельно:{' '}
               <strong className="font-mono-num text-slate-950">{state.unlockedWords.length}</strong>.
             </p>
@@ -180,6 +193,25 @@ export const LessonRunnerView: React.FC<LessonRunnerViewProps> = ({
         </button>
 
         <div className="order-last flex w-full flex-nowrap items-center gap-1 overflow-x-auto p-1.5 bg-white/90 border border-sky-200 rounded-2xl sm:order-none sm:w-auto">
+          {onSelectWarmup && (
+            <button
+              type="button"
+              onClick={() => {
+                setSessionAttempts(0);
+                setSessionCorrectAttempts(0);
+                setShowConfetti(false);
+                setWarmupFinished(false);
+                onSelectWarmup();
+              }}
+              className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                isWarmup
+                  ? 'bg-emerald-500 text-white shadow-sm'
+                  : 'text-emerald-800 hover:bg-emerald-50'
+              }`}
+            >
+              Разминка
+            </button>
+          )}
           {LEVELS.map((lvl) => (
             <button
               key={lvl.id}
@@ -188,11 +220,12 @@ export const LessonRunnerView: React.FC<LessonRunnerViewProps> = ({
                 setSessionAttempts(0);
                 setSessionCorrectAttempts(0);
                 setShowConfetti(false);
+                setWarmupFinished(false);
                 onSelectLevel(lvl.id);
               }}
               aria-label={`Уровень ${lvl.id}: ${lvl.title}`}
               className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
-                activeLevel === lvl.id
+                !isWarmup && activeLevel === lvl.id
                   ? 'bg-sky-500 text-white shadow-sm'
                   : 'text-slate-600 hover:text-sky-700 hover:bg-sky-50'
               }`}
@@ -219,61 +252,72 @@ export const LessonRunnerView: React.FC<LessonRunnerViewProps> = ({
         </button>
       </div>
 
-      {activeLevel === 0 && (
-        <Level0Hearing
+      {isWarmup ? (
+        <WarmupLesson
           state={state}
           soundEnabled={state.settings.soundEnabled}
           onAttempt={handleTrackedAttempt}
-          onFinishMicroLesson={() => handleFinishMicroLesson(true)}
+          onFinishWarmup={() => handleFinishMicroLesson(true)}
         />
-      )}
+      ) : (
+        <>
+          {activeLevel === 0 && (
+            <Level0Hearing
+              state={state}
+              soundEnabled={state.settings.soundEnabled}
+              onAttempt={handleTrackedAttempt}
+              onFinishMicroLesson={() => handleFinishMicroLesson(true)}
+            />
+          )}
 
-      {activeLevel === 1 && (
-        <Level1Letters
-          state={state}
-          soundEnabled={state.settings.soundEnabled}
-          onAttempt={handleTrackedAttempt}
-          onFinishMicroLesson={() => handleFinishMicroLesson(true)}
-        />
-      )}
+          {activeLevel === 1 && (
+            <Level1Letters
+              state={state}
+              soundEnabled={state.settings.soundEnabled}
+              onAttempt={handleTrackedAttempt}
+              onFinishMicroLesson={() => handleFinishMicroLesson(true)}
+            />
+          )}
 
-      {activeLevel === 2 && (
-        <Level2Syllables
-          state={state}
-          soundEnabled={state.settings.soundEnabled}
-          onAttempt={handleTrackedAttempt}
-          onFinishMicroLesson={() => handleFinishMicroLesson(true)}
-        />
-      )}
+          {activeLevel === 2 && (
+            <Level2Syllables
+              state={state}
+              soundEnabled={state.settings.soundEnabled}
+              onAttempt={handleTrackedAttempt}
+              onFinishMicroLesson={() => handleFinishMicroLesson(true)}
+            />
+          )}
 
-      {activeLevel === 3 && (
-        <Level3Words
-          state={state}
-          soundEnabled={state.settings.soundEnabled}
-          onAttempt={handleTrackedAttempt}
-          onFinishMicroLesson={() => handleFinishMicroLesson(true)}
-        />
-      )}
+          {activeLevel === 3 && (
+            <Level3Words
+              state={state}
+              soundEnabled={state.settings.soundEnabled}
+              onAttempt={handleTrackedAttempt}
+              onFinishMicroLesson={() => handleFinishMicroLesson(true)}
+            />
+          )}
 
-      {activeLevel === 4 && (
-        <Level4Sentences
-          soundEnabled={state.settings.soundEnabled}
-          onAttempt={handleTrackedAttempt}
-          onFinishMicroLesson={() => handleFinishMicroLesson(true)}
-        />
-      )}
+          {activeLevel === 4 && (
+            <Level4Sentences
+              soundEnabled={state.settings.soundEnabled}
+              onAttempt={handleTrackedAttempt}
+              onFinishMicroLesson={() => handleFinishMicroLesson(true)}
+            />
+          )}
 
-      {activeLevel === 5 && (
-        <Level5Fluency
-          state={state}
-          soundEnabled={state.settings.soundEnabled}
-          localVoiceConsent={state.settings.localVoiceConsent}
-          voiceResetToken={voiceResetToken}
-          onAttempt={handleTrackedAttempt}
-          onStoryComplete={onStoryComplete}
-          onFinishMicroLesson={() => handleFinishMicroLesson(true)}
-          onRecordedClipChange={onRecordedClipChange}
-        />
+          {activeLevel === 5 && (
+            <Level5Fluency
+              state={state}
+              soundEnabled={state.settings.soundEnabled}
+              localVoiceConsent={state.settings.localVoiceConsent}
+              voiceResetToken={voiceResetToken}
+              onAttempt={handleTrackedAttempt}
+              onStoryComplete={onStoryComplete}
+              onFinishMicroLesson={() => handleFinishMicroLesson(true)}
+              onRecordedClipChange={onRecordedClipChange}
+            />
+          )}
+        </>
       )}
     </div>
   );

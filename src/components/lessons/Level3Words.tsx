@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Volume2, CheckCircle2, ArrowRight, RotateCcw } from 'lucide-react';
+import { Volume2, CheckCircle2, ArrowRight, RotateCcw, Image as ImageIcon, Puzzle } from 'lucide-react';
 import { IllustrationKey, WORDS, WordUnit } from '../../engine/curriculum';
 import { LearnerState, orderItemsBySrs } from '../../engine/mastery';
 import { StoryIllustration } from '../StoryIllustration';
@@ -50,16 +50,24 @@ export const Level3Words: React.FC<Level3WordsProps> = ({
   const [selectedKey, setSelectedKey] = useState<IllustrationKey | null>(null);
   const [builtSyllables, setBuiltSyllables] = useState<string[]>([]);
   const [status, setStatus] = useState<'idle' | 'success' | 'retry'>('idle');
+  const [activeSyllableIdx, setActiveSyllableIdx] = useState<number | null>(null);
   const [startTime, setStartTime] = useState(() => Date.now());
 
   const current: WordUnit = orderedWords[wordIdx] ?? WORDS[0];
 
   useEffect(() => {
+    setActiveSyllableIdx(null);
     const timer = window.setTimeout(() => {
       speakRussian(current.word.toLowerCase(), soundEnabled, 0.85, 'word');
     }, 300);
     return () => window.clearTimeout(timer);
   }, [current.id, current.word, soundEnabled]);
+
+  useEffect(() => {
+    if (activeSyllableIdx === null) return;
+    const timer = window.setTimeout(() => setActiveSyllableIdx(null), 900);
+    return () => window.clearTimeout(timer);
+  }, [activeSyllableIdx]);
 
   const pictureOptions: IllustrationKey[] = [
     current.illustrationKey,
@@ -88,6 +96,7 @@ export const Level3Words: React.FC<Level3WordsProps> = ({
       });
     } else {
       playSoftChime('gentle', soundEnabled);
+      speakRussian('Послушай слово ещё раз!', soundEnabled, 0.9, 'sentence');
       setStatus('retry');
       onAttempt({
         itemId: current.id,
@@ -122,6 +131,7 @@ export const Level3Words: React.FC<Level3WordsProps> = ({
         });
       } else {
         playSoftChime('gentle', soundEnabled);
+        speakRussian('Попробуй собрать слово ещё раз!', soundEnabled, 0.9, 'sentence');
         setStatus('retry');
       }
     }
@@ -132,6 +142,7 @@ export const Level3Words: React.FC<Level3WordsProps> = ({
       setWordIdx((i) => i + 1);
       setSelectedKey(null);
       setBuiltSyllables([]);
+      setActiveSyllableIdx(null);
       setStatus('idle');
       setStartTime(Date.now());
     } else {
@@ -157,10 +168,11 @@ export const Level3Words: React.FC<Level3WordsProps> = ({
               setSelectedKey(null);
             }}
             aria-label="Прочитать слово и выбрать картинку"
-            className={`px-3.5 py-1.5 text-xs font-bold rounded-xl transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+            className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-bold rounded-xl transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
               mode === 'match' ? 'bg-emerald-500 text-white shadow-sm' : 'text-slate-600 hover:text-emerald-700'
             }`}
           >
+            <ImageIcon className="w-3.5 h-3.5" />
             Картинки
           </button>
           <button
@@ -169,12 +181,14 @@ export const Level3Words: React.FC<Level3WordsProps> = ({
               setMode('build');
               setStatus('idle');
               setBuiltSyllables([]);
+              speakRussian(current.word.toLowerCase(), soundEnabled, 0.85, 'word');
             }}
             aria-label="Собрать слово из слогов"
-            className={`px-3.5 py-1.5 text-xs font-bold rounded-xl transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+            className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-bold rounded-xl transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
               mode === 'build' ? 'bg-emerald-500 text-white shadow-sm' : 'text-slate-600 hover:text-emerald-700'
             }`}
           >
+            <Puzzle className="w-3.5 h-3.5" />
             Собери
           </button>
         </div>
@@ -184,39 +198,76 @@ export const Level3Words: React.FC<Level3WordsProps> = ({
       <div className="hc-surface bg-white/95 border-2 border-emerald-200 rounded-3xl p-6 sm:p-8 max-w-4xl mx-auto space-y-6 shadow-sm">
         <div className="flex flex-col items-center text-center space-y-4">
           <h2 className="font-display text-xl font-black text-slate-800">
-            {mode === 'match' ? 'Выбери картинку' : 'Собери слово'}
+            {mode === 'match' ? 'Выбери картинку' : 'Собери слово из слогов'}
           </h2>
 
           {mode === 'match' ? (
-            <div className="flex flex-wrap items-center justify-center gap-3">
-              {current.syllables.map((syl, i) => (
+            <div className="space-y-3">
+              <div className="flex flex-wrap items-center justify-center gap-3">
+                {current.syllables.map((syl, i) => {
+                  const isActive = activeSyllableIdx === i;
+                  const isEven = i % 2 === 0;
+                  return (
+                    <div key={`${syl}-${i}`} className="flex flex-col items-center gap-1">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setActiveSyllableIdx(i);
+                          speakRussian(syl.toLowerCase(), soundEnabled, 0.78, 'syllable');
+                        }}
+                        aria-label={`Прослушать слог ${syl}`}
+                        className={`btn-toy px-5 py-3 rounded-2xl border-2 border-b-4 font-display text-4xl sm:text-5xl font-black cursor-pointer transition-transform ${
+                          isEven
+                            ? 'border-sky-300 bg-sky-50 text-sky-900 hover:bg-sky-100'
+                            : 'border-rose-300 bg-rose-50 text-rose-900 hover:bg-rose-100'
+                        } ${isActive ? 'ring-4 ring-amber-300 scale-105' : ''}`}
+                      >
+                        {syl}
+                      </button>
+                      {/* Curved syllable-reading arc */}
+                      <svg
+                        viewBox="0 0 80 18"
+                        className={`w-16 sm:w-20 h-4 transition-opacity ${
+                          isActive ? 'opacity-100' : 'opacity-70'
+                        }`}
+                        aria-hidden="true"
+                      >
+                        <path
+                          d="M6 3 Q 40 18 74 3"
+                          fill="none"
+                          stroke={isActive ? '#f59e0b' : isEven ? '#0284c7' : '#e11d48'}
+                          strokeWidth="3.5"
+                          strokeLinecap="round"
+                        />
+                      </svg>
+                    </div>
+                  );
+                })}
                 <button
-                  key={`${syl}-${i}`}
                   type="button"
-                  onClick={() => {
-                    speakRussian(syl.toLowerCase(), soundEnabled, 0.78, 'syllable');
-                  }}
-                  aria-label={`Прослушать слог ${syl}`}
-                  className={`btn-toy px-5 py-3 rounded-2xl border-2 border-b-4 font-display text-4xl sm:text-5xl font-black cursor-pointer ${
-                    i % 2 === 0
-                      ? 'border-sky-300 bg-sky-50 text-sky-900 hover:bg-sky-100'
-                      : 'border-rose-300 bg-rose-50 text-rose-900 hover:bg-rose-100'
-                  }`}
+                  onClick={() => speakRussian(current.word.toLowerCase(), soundEnabled, 0.85, 'word')}
+                  aria-label="Послушать слово целиком"
+                  className="btn-toy ml-2 mb-4 p-3.5 rounded-2xl bg-amber-100 border-2 border-b-4 border-amber-300 text-amber-900 hover:bg-amber-200 cursor-pointer"
                 >
-                  {syl}
+                  <Volume2 className="w-6 h-6 text-amber-800" />
                 </button>
-              ))}
-              <button
-                type="button"
-                onClick={() => speakRussian(current.word.toLowerCase(), soundEnabled, 0.85, 'word')}
-                aria-label="Послушать слово целиком"
-                className="btn-toy ml-2 p-3.5 rounded-2xl bg-amber-100 border-2 border-b-4 border-amber-300 text-amber-900 hover:bg-amber-200 cursor-pointer"
-              >
-                <Volume2 className="w-6 h-6 text-amber-800" />
-              </button>
+              </div>
+              {status === 'success' && (
+                <div
+                  data-testid="assembled-word-pill"
+                  className="animate-card-pop inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-emerald-100 border border-emerald-300 font-display text-lg font-black tracking-wide"
+                >
+                  {current.syllables.map((syl, i) => (
+                    <React.Fragment key={`pill-${syl}-${i}`}>
+                      {i > 0 && <span className="text-emerald-500">·</span>}
+                      <span className={i % 2 === 0 ? 'text-sky-800' : 'text-rose-700'}>{syl}</span>
+                    </React.Fragment>
+                  ))}
+                </div>
+              )}
             </div>
           ) : (
-            <div className="flex items-center gap-4">
+            <div className="flex flex-wrap items-center justify-center gap-3">
               <div className="min-h-[68px] min-w-[230px] px-6 py-3 rounded-2xl border-2 border-dashed border-emerald-300 bg-emerald-50/40 flex items-center justify-center gap-2 font-display text-3xl font-black text-emerald-800">
                 {builtSyllables.length > 0 ? builtSyllables.join(' · ') : '—'}
               </div>
@@ -287,14 +338,23 @@ export const Level3Words: React.FC<Level3WordsProps> = ({
             })}
           </div>
         ) : (
-          <div className="space-y-4">
-            <div className="max-w-xs mx-auto">
+          <div className="space-y-5">
+            <div className="max-w-xs mx-auto flex flex-col items-center gap-3">
               <StoryIllustration
                 illustrationKey={current.illustrationKey}
                 imageSrc={current.imageSrc}
                 alt={current.meaningHint}
                 className="w-full h-36 rounded-2xl"
               />
+              <button
+                type="button"
+                onClick={() => speakRussian(current.word.toLowerCase(), soundEnabled, 0.85, 'word')}
+                aria-label="Послушать загаданное слово"
+                className="btn-toy inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-amber-100 border border-b-2 border-amber-300 text-amber-950 text-xs font-extrabold hover:bg-amber-200 cursor-pointer"
+              >
+                <Volume2 className="w-4 h-4 text-amber-800" />
+                Послушать слово
+              </button>
             </div>
             <div className="flex flex-wrap items-center justify-center gap-3">
               {tilePool.map((syl, i) => (

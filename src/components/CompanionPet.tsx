@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { LearnerState } from '../engine/mastery';
 import { getPetProgress } from '../engine/gamification';
+import { playSoftChime } from '../utils/speech';
 import { UmkaAvatar } from './UmkaAvatar';
 
 interface CompanionPetProps {
@@ -16,7 +17,21 @@ export const CompanionPet: React.FC<CompanionPetProps> = ({
 }) => {
   const progress = getPetProgress(state);
   const previousStageRef = useRef(progress.stage);
+  const previousXpRef = useRef(progress.experience);
   const [stageMessage, setStageMessage] = useState<string | null>(null);
+  const [xpDelta, setXpDelta] = useState<number | null>(null);
+  const [tapBounceTick, setTapBounceTick] = useState(0);
+
+  useEffect(() => {
+    const previousXp = previousXpRef.current;
+    previousXpRef.current = progress.experience;
+    const diff = progress.experience - previousXp;
+    if (diff > 0) {
+      setXpDelta(diff);
+      const timer = window.setTimeout(() => setXpDelta(null), 2200);
+      return () => window.clearTimeout(timer);
+    }
+  }, [progress.experience]);
 
   useEffect(() => {
     const previousStage = previousStageRef.current;
@@ -36,6 +51,11 @@ export const CompanionPet: React.FC<CompanionPetProps> = ({
     ? 0
     : Math.max(0, progress.nextThreshold - progress.experience);
 
+  const handleUmkaChirp = () => {
+    setTapBounceTick((t) => t + 1);
+    playSoftChime('tap', state.settings.soundEnabled);
+  };
+
   return (
     <section
       className={`companion-pet hc-surface overflow-visible rounded-2xl border-2 border-amber-200 bg-gradient-to-r from-amber-50/95 via-white to-sky-50/80 shadow-sm ${
@@ -44,7 +64,13 @@ export const CompanionPet: React.FC<CompanionPetProps> = ({
       aria-label="Развитие совёнка Умки"
     >
       <div className="flex items-center gap-3 sm:gap-4">
-        <UmkaAvatar size={compact ? 'sm' : 'md'} stage={progress.stage} celebrateTick={celebrateTick} />
+        <UmkaAvatar
+          size={compact ? 'sm' : 'md'}
+          stage={progress.stage}
+          celebrateTick={celebrateTick + tapBounceTick}
+          onClick={handleUmkaChirp}
+          title="Умка всегда рядом!"
+        />
 
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
@@ -60,9 +86,19 @@ export const CompanionPet: React.FC<CompanionPetProps> = ({
                 </>
               )}
             </div>
-            <p className="hc-muted whitespace-nowrap text-sm font-extrabold text-slate-700">
-              <span className="font-mono-num">{progress.experience}</span> XP
-            </p>
+            <div className="flex items-center gap-2">
+              {xpDelta !== null && (
+                <span
+                  data-testid="xp-delta-badge"
+                  className="animate-card-pop inline-flex items-center px-2 py-0.5 rounded-full bg-emerald-100 border border-emerald-300 text-xs font-black text-emerald-800"
+                >
+                  +{xpDelta} XP
+                </span>
+              )}
+              <p className="hc-muted whitespace-nowrap text-sm font-extrabold text-slate-700">
+                <span className="font-mono-num">{progress.experience}</span> XP
+              </p>
+            </div>
           </div>
 
           <div

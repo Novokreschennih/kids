@@ -13,6 +13,7 @@
     "test": "tsx --test src/engine/engine.test.ts src/utils/speech.test.ts",
     "speech:generate": "tsx scripts/generate-local-speech.ts",
     "speech:generate:polza": "tsx scripts/generate-local-speech.ts --provider polza",
+    "speech:generate:clips": "tsx scripts/generate-static-clips.ts",
     "speech:normalize": "tsx scripts/generate-local-speech.ts --provider normalize"
   },
   "dependencies": {

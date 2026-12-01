@@ -70,7 +70,7 @@ function productIdForPlan(plan) {
   return '';
 }
 
-function createCheckout({ email, name, plan }) {
+function createCheckout({ email, plan }) {
   const buyerEmail = String(email || '').trim().toLowerCase();
   if (!buyerEmail || !buyerEmail.includes('@')) {
     const error = new Error('email_required');
@@ -83,13 +83,6 @@ function createCheckout({ email, name, plan }) {
     throw error;
   }
 
-  const secret = monecleSecret();
-  if (!secret) {
-    const error = new Error('monecle_secret_not_configured');
-    error.statusCode = 503;
-    throw error;
-  }
-
   const productId = productIdForPlan(plan);
   if (!productId) {
     const error = new Error('monecle_product_not_configured');
@@ -97,30 +90,15 @@ function createCheckout({ email, name, plan }) {
     throw error;
   }
 
-  const apiBase = String(process.env.PUBLIC_API_URL || '').replace(/\/+$/, '');
-  if (!apiBase) {
-    const error = new Error('public_api_url_not_configured');
-    error.statusCode = 503;
-    throw error;
-  }
-
-  const appUrl = String(process.env.PUBLIC_APP_URL || 'https://slogomir-kids.netlify.app').replace(/\/+$/, '');
-  const fields = {
-    buyer_email: buyerEmail,
-    buyer_name: String(name || '').trim() || 'Родитель',
-    good_name: `Слогомир ${PLANS[plan].label} — год`,
-    good_price: String(PLANS[plan].priceRub),
-    success_url: `${appUrl}/?paid=1`,
-    fail_url: `${appUrl}/?paid=0`,
-    callback_url: `${apiBase}/monecle/webhook`,
-    user_id: String(process.env.MONECLE_USER_ID || ''),
-    external_good_id: productId,
-  };
-  fields.signature = signatureOf(fields, secret);
-
+  // Monecle's current checkout is the product page, not the legacy
+  // /payment + signed-fields endpoint. The webhook is configured per product
+  // in the Monecle seller cabinet.
   return {
-    action: process.env.MONECLE_PAYMENT_URL || 'https://monecle.com/payment',
-    fields,
+    url: `https://monecle.com/buy/${encodeURIComponent(productId)}`,
+    plan,
+    planLabel: PLANS[plan].label,
+    priceRub: PLANS[plan].priceRub,
+    email: buyerEmail,
   };
 }
 

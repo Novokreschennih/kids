@@ -150,18 +150,7 @@ export const ParentAccountCard: React.FC = () => {
     setCheckoutError(null);
     try {
       const checkout = await createMonecleCheckout(session.token, plan);
-      const form = document.createElement('form');
-      form.method = 'POST';
-      form.action = checkout.action;
-      for (const [name, value] of Object.entries(checkout.fields)) {
-        const input = document.createElement('input');
-        input.type = 'hidden';
-        input.name = name;
-        input.value = String(value);
-        form.appendChild(input);
-      }
-      document.body.appendChild(form);
-      form.submit();
+      window.location.href = checkout.url;
     } catch (err) {
       setCheckoutError(err instanceof Error ? err.message : 'Оплата временно недоступна.');
       setBusy(null);
@@ -325,8 +314,9 @@ export const ParentAccountCard: React.FC = () => {
           <h3 className="font-display text-base font-extrabold text-slate-900">Купить лицензию</h3>
         </div>
         <p className="mt-1 text-xs text-slate-600">
-          Оплата откроется на защищённой странице Monecle. После оплаты лицензия появится здесь
-          автоматически.
+          Оплата откроется на защищённой странице Monecle. На странице оплаты укажите email
+          аккаунта <strong className="font-semibold text-slate-800">{session.email}</strong> —
+          после оплаты лицензия появится здесь автоматически.
         </p>
         <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
           <button

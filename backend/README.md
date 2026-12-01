@@ -83,16 +83,16 @@ yc serverless function version create \
   --environment ALLOWED_ORIGINS=https://slogomir-kids.netlify.app,http://localhost:3100,http://127.0.0.1:3100 \
   --environment ALLOW_ADMIN_ISSUE=1 \
   --environment ALLOW_UNSIGNED_WEBHOOK=0 \
-  --environment MONECLE_SECRET=... \
-  --environment MONECLE_USER_ID=... \
-  --environment MONECLE_PRO_PRODUCT_ID=... \
-  --environment MONECLE_FAMILY_PRODUCT_ID=... \
-  --environment MONECLE_PAYMENT_URL=https://monecle.com/payment \
+  --environment MONECLE_USER_ID=24533 \
+  --environment MONECLE_PRO_PRODUCT_ID=101729 \
+  --environment MONECLE_FAMILY_PRODUCT_ID=101730 \
+  --environment MONECLE_TEST_PRODUCT_ID=101731 \
   --environment PRO_PRICE_RUB=2490 \
   --environment FAMILY_PRICE_RUB=3990 \
   --secret id=e6qdbns1p34c07ijn2vt,key=LICENSE_KEY_SECRET,environment-variable=LICENSE_KEY_SECRET \
   --secret id=e6qdbns1p34c07ijn2vt,key=SESSION_SECRET,environment-variable=SESSION_SECRET \
   --secret id=e6qdbns1p34c07ijn2vt,key=ADMIN_TOKEN,environment-variable=ADMIN_TOKEN \
+  --secret id=e6qhore02a0qoqfup0ac,key=MONECLE_SECRET,environment-variable=MONECLE_SECRET \
   --folder-id b1gui2u4i86j79b6supq
 ```
 
@@ -129,16 +129,29 @@ Checkout is account-bound: the webhook creates a license for the account email;
 the parent sees it after refreshing the account panel. No email delivery is
 required for the first version.
 
+Current products:
+
+| Plan | Monecle product |
+| --- | --- |
+| PRO annual | `101729` |
+| Family annual | `101730` |
+| Test 10 ₽ | `101731` |
+
 Required environment variables:
 
-- `MONECLE_SECRET`;
-- `MONECLE_USER_ID`;
-- `MONECLE_PRO_PRODUCT_ID` — PRO annual product;
-- `MONECLE_FAMILY_PRODUCT_ID` — Family annual product;
-- optional `MONECLE_TEST_PRODUCT_ID` for the 10 ₽ test product.
+- `MONECLE_SECRET` — stored in a separate Lockbox secret `MONECLE_SECRET`
+  (`e6qhore02a0qoqfup0ac`);
+- `MONECLE_USER_ID` — `24533`;
+- `MONECLE_PRO_PRODUCT_ID` — `101729`;
+- `MONECLE_FAMILY_PRODUCT_ID` — `101730`;
+- optional `MONECLE_TEST_PRODUCT_ID` — `101731`. Remove it after E2E testing,
+  because the test product issues a PRO license.
 
-The webhook must be registered by Monecle at
+The webhook must be registered in **each Monecle product card** at
 `https://d5dpl74ujr4hjmhhvo5j.uvah0e6r.apigw.yandexcloud.net/monecle/webhook`.
+The checkout opens the product page at `https://monecle.com/buy/<product-id>`;
+the parent must enter the same email as the account email. After a successful
+payment Monecle calls the webhook and the license appears in the account.
 `ALLOW_UNSIGNED_WEBHOOK=1` is for local debugging only; keep it `0` in production.
 
 ## Known limitations

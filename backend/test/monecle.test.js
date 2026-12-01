@@ -45,18 +45,15 @@ test('monecle maps products to Slogomir plans', () => {
   assert.equal(productPlan('unknown'), null);
 });
 
-test('checkout targets the selected annual plan and callback', () => {
+test('checkout opens the selected Monecle product page', () => {
   const checkout = createCheckout({
     email: 'Parent@Example.com',
-    name: 'Родитель',
     plan: 'family',
   });
-  assert.equal(checkout.action, 'https://monecle.com/payment');
-  assert.equal(checkout.fields.buyer_email, 'parent@example.com');
-  assert.equal(checkout.fields.good_price, '3990');
-  assert.equal(checkout.fields.external_good_id, 'family-product');
-  assert.equal(checkout.fields.callback_url, 'https://api.example.test/monecle/webhook');
-  assert.match(checkout.fields.signature, /^[a-f0-9]{64}$/);
+  assert.equal(checkout.url, 'https://monecle.com/buy/family-product');
+  assert.equal(checkout.email, 'parent@example.com');
+  assert.equal(checkout.plan, 'family');
+  assert.equal(checkout.priceRub, 3990);
 });
 
 test('monecle payload normalization keeps the expected fields', () => {

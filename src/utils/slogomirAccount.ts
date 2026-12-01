@@ -197,8 +197,11 @@ export async function deactivateDevice(
 }
 
 export interface MonecleCheckout {
-  action: string;
-  fields: Record<string, string>;
+  url: string;
+  plan: 'pro' | 'family';
+  planLabel: string;
+  priceRub: number;
+  email: string;
 }
 
 export async function createMonecleCheckout(

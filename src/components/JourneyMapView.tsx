@@ -274,12 +274,14 @@ export const JourneyMapView: React.FC<JourneyMapViewProps> = ({
         </div>
 
         {/* Right: Colorful Adventure Trail Map */}
-        <div className="lg:col-span-7 hc-surface bg-white/95 border-2 border-sky-200 rounded-3xl p-6 flex flex-col justify-between shadow-sm">
+        <div className="lg:col-span-7 hc-surface bg-white/95 border-2 border-sky-200 rounded-3xl p-4 sm:p-6 flex flex-col justify-between shadow-sm">
           <div className="flex flex-wrap items-baseline justify-between gap-2 mb-4">
             <h2 className="font-display text-2xl font-black text-slate-900">
               Программа «С нуля» по уровням
             </h2>
-            <span className="text-xs font-semibold text-slate-500">Нажми на звук рядом с уровнем</span>
+            <span className="text-xs font-semibold text-slate-500">
+              Нажми на динамик, чтобы услышать уровень
+            </span>
           </div>
 
           <div className="relative space-y-2.5">
@@ -295,34 +297,34 @@ export const JourneyMapView: React.FC<JourneyMapViewProps> = ({
               return (
                 <div
                   key={lvl.id}
-                  className={`relative rounded-2xl border-2 px-3.5 py-2.5 flex flex-wrap sm:flex-nowrap items-center justify-between gap-3 transition-colors ${
+                  className={`relative rounded-2xl border-2 px-3 py-3 sm:px-3.5 sm:py-2.5 flex flex-col gap-3 transition-colors sm:flex-row sm:items-center sm:justify-between ${
                     isCurrent
                       ? `${station.cardTone} ring-2 ring-sky-400/40`
                       : 'bg-white border-slate-200 hover:border-sky-300'
                   }`}
                 >
-                  <div className="flex items-center gap-3 min-w-0 flex-1">
+                  <div className="flex min-w-0 flex-1 items-start gap-3">
                     <div
-                      className={`w-11 h-11 rounded-2xl border-b-4 flex items-center justify-center shrink-0 ${station.badgeBg}`}
+                      className={`w-10 h-10 sm:w-11 sm:h-11 rounded-2xl border-b-4 flex items-center justify-center shrink-0 ${station.badgeBg}`}
                       aria-hidden="true"
                     >
                       <StationIcon className="w-5 h-5" />
                     </div>
 
-                    <div className="min-w-0 flex-1 space-y-0.5">
-                      <div className="flex flex-wrap items-center gap-2 text-sm">
+                    <div className="min-w-0 flex-1 space-y-1">
+                      <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-sm">
                         <span className="font-mono-num text-xs font-bold text-slate-500">
                           Уровень {lvl.id}
                         </span>
-                        <span aria-hidden="true" className="text-slate-300">·</span>
+                        <span aria-hidden="true" className="hidden text-slate-300 sm:inline">·</span>
                         <span className="font-display font-extrabold text-slate-900">{lvl.title}</span>
-                        <span aria-hidden="true" className="text-slate-300">·</span>
+                        <span aria-hidden="true" className="hidden text-slate-300 sm:inline">·</span>
                         <span className="text-xs font-medium text-slate-500">{lvl.ageRange}</span>
                       </div>
                       <p className="text-xs sm:text-sm text-slate-600 leading-snug">{lvl.goal}</p>
 
-                      <div className="flex flex-wrap items-center gap-3 pt-1">
-                        <div className="w-28 h-2.5 bg-slate-100 rounded-full overflow-hidden border border-slate-200/70">
+                      <div className="flex flex-col gap-1.5 pt-1 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3">
+                        <div className="h-2.5 w-full overflow-hidden rounded-full border border-slate-200/70 bg-slate-100 sm:w-28">
                           <div
                             className={`h-full rounded-full transition-all duration-300 ${
                               readiness.isReadyForNext ? 'bg-emerald-500' : station.barColor
@@ -330,32 +332,34 @@ export const JourneyMapView: React.FC<JourneyMapViewProps> = ({
                             style={{ width: `${readiness.progressPct}%` }}
                           />
                         </div>
-                        <span className="font-mono-num text-xs font-bold text-slate-600">
-                          {readiness.progressPct}%
-                        </span>
-                        <span className="inline-flex items-center gap-0.5" aria-label={`Звёзд: ${starsEarned} из 3`}>
-                          {[1, 2, 3].map((starNum) => (
-                            <Star
-                              key={starNum}
-                              className={`w-3.5 h-3.5 ${
-                                starNum <= starsEarned
-                                  ? 'text-amber-500 fill-amber-400'
-                                  : 'text-slate-200 fill-slate-100'
-                              }`}
-                            />
-                          ))}
-                        </span>
-                        {readiness.isReadyForNext && (
-                          <span className="inline-flex items-center gap-1 text-xs font-bold text-emerald-700">
-                            <CheckCircle2 className="w-3.5 h-3.5" />
-                            Освоено
+                        <div className="flex flex-wrap items-center gap-3">
+                          <span className="font-mono-num text-xs font-bold text-slate-600">
+                            {readiness.progressPct}%
                           </span>
-                        )}
+                          <span className="inline-flex items-center gap-0.5" aria-label={`Звёзд: ${starsEarned} из 3`}>
+                            {[1, 2, 3].map((starNum) => (
+                              <Star
+                                key={starNum}
+                                className={`w-3.5 h-3.5 ${
+                                  starNum <= starsEarned
+                                    ? 'text-amber-500 fill-amber-400'
+                                    : 'text-slate-200 fill-slate-100'
+                                }`}
+                              />
+                            ))}
+                          </span>
+                          {readiness.isReadyForNext && (
+                            <span className="inline-flex items-center gap-1 text-xs font-bold text-emerald-700">
+                              <CheckCircle2 className="w-3.5 h-3.5" />
+                              Освоено
+                            </span>
+                          )}
+                        </div>
                       </div>
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-2 shrink-0">
+                  <div className="flex w-full items-center gap-2 sm:w-auto sm:shrink-0">
                     <button
                       type="button"
                       onClick={() =>
@@ -375,7 +379,7 @@ export const JourneyMapView: React.FC<JourneyMapViewProps> = ({
                     <button
                       type="button"
                       onClick={() => onStartLevel(lvl.id)}
-                      className={`btn-toy min-h-11 px-4 py-2 rounded-xl text-xs sm:text-sm font-display font-extrabold cursor-pointer whitespace-nowrap shrink-0 inline-flex items-center gap-1.5 ${
+                      className={`btn-toy min-h-11 flex-1 px-4 py-2 rounded-xl text-xs sm:text-sm font-display font-extrabold cursor-pointer whitespace-nowrap inline-flex items-center justify-center gap-1.5 sm:flex-none ${
                         isCurrent
                           ? 'bg-sky-500 text-white border-b-4 border-sky-700 hover:bg-sky-600'
                           : prevReady

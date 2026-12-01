@@ -1,0 +1,124 @@
+# Slogomir backend
+
+Yandex Cloud Function + YDB backend for parent accounts, device-bound licenses and
+future PRO access checks.
+
+## Production contour
+
+All resources live in the separate folder `slogomir`:
+
+| Resource | Value |
+| --- | --- |
+| Folder | `b1gui2u4i86j79b6supq` |
+| YDB database | `etn95n7l1pv9f493rhed` |
+| Function | `d4e5hflebdig92ru2ulk` (`slogomir-api`) |
+| API Gateway | `d5dpl74ujr4hjmhhvo5j` (`slogomir-api-gw`) |
+| API URL | `https://d5dpl74ujr4hjmhhvo5j.uvah0e6r.apigw.yandexcloud.net` |
+| Runtime service account | `aje87e0mj36uvnds57ko` |
+| Gateway service account | `ajesfj1bfv0oe1ji78ua` |
+| Function bundle bucket | `slogomir-function` |
+| Lockbox secret | `e6qdbns1p34c07ijn2vt` (`slogomir-secrets`) |
+
+Do not use the Tachiscope YDB, functions or secrets. This backend is a separate
+folder and a separate set of service accounts.
+
+## Endpoints
+
+All endpoints are JSON and require `Content-Type: application/json`.
+
+| Method | Path | Purpose |
+| --- | --- | --- |
+| `GET` | `/health` | Liveness |
+| `POST` | `/account/register` | Email/password account registration |
+| `POST` | `/account/login` | Login, returns bearer token |
+| `POST` | `/account/logout` | Revoke current session |
+| `GET` | `/account/me` | Account, licenses and devices |
+| `POST` | `/license/activate` | Bind a license key to this device |
+| `GET` | `/license/status` | Same account payload |
+| `POST` | `/license/deactivate` | Unbind a device |
+| `POST` | `/admin/licenses` | Manual early-access key issue |
+
+Protected routes use `Authorization: Bearer <token>`.
+
+`/admin/licenses` additionally requires `x-admin-token` and
+`ALLOW_ADMIN_ISSUE=1`. The admin token is stored in Lockbox, never in this repo.
+
+## Plans
+
+| Plan | Devices | Child profiles |
+| --- | ---: | ---: |
+| `pro` | 2 | 3 |
+| `family` | 5 | 5 |
+
+Keys look like `SLOG-XXXX-XXXX-XXXX` and are deterministic from the order id
+through `LICENSE_KEY_SECRET`. Yearly expiry is set by the issuer.
+
+## Deploy
+
+Prerequisites: `yc` profile with admin access to the `slogomir` folder, Node 22.
+
+```bash
+cd backend
+npm install
+rm -f function.zip
+zip -qr function.zip src package.json node_modules
+
+yc storage s3 cp function.zip s3://slogomir-function/function.zip
+
+yc serverless function version create \
+  --function-id d4e5hflebdig92ru2ulk \
+  --runtime nodejs22 \
+  --entrypoint src/index.handler \
+  --memory 256m \
+  --execution-timeout 30s \
+  --service-account-id aje87e0mj36uvnds57ko \
+  --package-bucket-name slogomir-function \
+  --package-object-name function.zip \
+  --environment YDB_ENDPOINT=grpcs://ydb.serverless.yandexcloud.net:2135 \
+  --environment YDB_DATABASE=/ru-central1/b1gi5is3eatusigl194c/etn95n7l1pv9f493rhed \
+  --environment PUBLIC_APP_URL=https://slogomir-kids.netlify.app \
+  --environment ALLOWED_ORIGINS=https://slogomir-kids.netlify.app,http://localhost:3100,http://127.0.0.1:3100 \
+  --environment ALLOW_ADMIN_ISSUE=1 \
+  --environment PRO_PRICE_RUB=2490 \
+  --environment FAMILY_PRICE_RUB=3990 \
+  --secret id=e6qdbns1p34c07ijn2vt,key=LICENSE_KEY_SECRET,environment-variable=LICENSE_KEY_SECRET \
+  --secret id=e6qdbns1p34c07ijn2vt,key=SESSION_SECRET,environment-variable=SESSION_SECRET \
+  --secret id=e6qdbns1p34c07ijn2vt,key=ADMIN_TOKEN,environment-variable=ADMIN_TOKEN \
+  --folder-id b1gui2u4i86j79b6supq
+```
+
+Update the API Gateway after changing the spec:
+
+```bash
+sed -e 's/${FUNCTION_ID}/d4e5hflebdig92ru2ulk/' \
+    -e 's/${GATEWAY_SERVICE_ACCOUNT_ID}/ajesfj1bfv0oe1ji78ua/' \
+    api-gateway.yaml > /tmp/slogomir-api-gateway.yaml
+
+yc serverless api-gateway update slogomir-api-gw \
+  --spec /tmp/slogomir-api-gateway.yaml \
+  --folder-id b1gui2u4i86j79b6supq
+```
+
+## Issue an early-access key
+
+```bash
+ADMIN_TOKEN=$(yc lockbox payload get --id e6qdbns1p34c07ijn2vt --key ADMIN_TOKEN)
+
+curl -sS -X POST \
+  https://d5dpl74ujr4hjmhhvo5j.uvah0e6r.apigw.yandexcloud.net/admin/licenses \
+  -H 'Content-Type: application/json' \
+  -H "x-admin-token: $ADMIN_TOKEN" \
+  -d '{"email":"parent@example.com","plan":"family","orderId":"manual-001"}'
+```
+
+The response contains the `SLOG-...` key. `family` gives five devices and five
+child profiles, `pro` gives two devices and three child profiles.
+
+## Known limitations
+
+- Password accounts are an early-access flow; email verification and password
+  reset are not implemented yet.
+- Monecle checkout and automated key delivery are not connected yet.
+- AI/TTS gating is not connected to license tokens yet.
+- Do not treat a waitlist entry or a manually issued key as a completed payment
+  unless the owner confirms the payment separately.

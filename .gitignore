@@ -11,3 +11,8 @@ coverage/
 
 # Local Netlify folder
 .netlify
+
+# Yandex Cloud function package
+backend/function.zip
+backend/.env*
+!backend/.env.example

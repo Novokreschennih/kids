@@ -1,0 +1,77 @@
+openapi: 3.0.0
+info:
+  title: Slogomir API
+  version: 1.0.0
+  description: Accounts, licenses and device activation for Slogomir.
+paths:
+  /health:
+    x-yc-apigateway-any-method:
+      x-yc-apigateway-integration:
+        type: cloud_functions
+        function_id: ${FUNCTION_ID}
+        tag: $latest
+        service_account_id: ${GATEWAY_SERVICE_ACCOUNT_ID}
+
+  /account/register:
+    x-yc-apigateway-any-method:
+      x-yc-apigateway-integration:
+        type: cloud_functions
+        function_id: ${FUNCTION_ID}
+        tag: $latest
+        service_account_id: ${GATEWAY_SERVICE_ACCOUNT_ID}
+
+  /account/login:
+    x-yc-apigateway-any-method:
+      x-yc-apigateway-integration:
+        type: cloud_functions
+        function_id: ${FUNCTION_ID}
+        tag: $latest
+        service_account_id: ${GATEWAY_SERVICE_ACCOUNT_ID}
+
+  /account/logout:
+    x-yc-apigateway-any-method:
+      x-yc-apigateway-integration:
+        type: cloud_functions
+        function_id: ${FUNCTION_ID}
+        tag: $latest
+        service_account_id: ${GATEWAY_SERVICE_ACCOUNT_ID}
+
+  /account/me:
+    x-yc-apigateway-any-method:
+      x-yc-apigateway-integration:
+        type: cloud_functions
+        function_id: ${FUNCTION_ID}
+        tag: $latest
+        service_account_id: ${GATEWAY_SERVICE_ACCOUNT_ID}
+
+  /license/activate:
+    x-yc-apigateway-any-method:
+      x-yc-apigateway-integration:
+        type: cloud_functions
+        function_id: ${FUNCTION_ID}
+        tag: $latest
+        service_account_id: ${GATEWAY_SERVICE_ACCOUNT_ID}
+
+  /license/status:
+    x-yc-apigateway-any-method:
+      x-yc-apigateway-integration:
+        type: cloud_functions
+        function_id: ${FUNCTION_ID}
+        tag: $latest
+        service_account_id: ${GATEWAY_SERVICE_ACCOUNT_ID}
+
+  /license/deactivate:
+    x-yc-apigateway-any-method:
+      x-yc-apigateway-integration:
+        type: cloud_functions
+        function_id: ${FUNCTION_ID}
+        tag: $latest
+        service_account_id: ${GATEWAY_SERVICE_ACCOUNT_ID}
+
+  /admin/licenses:
+    x-yc-apigateway-any-method:
+      x-yc-apigateway-integration:
+        type: cloud_functions
+        function_id: ${FUNCTION_ID}
+        tag: $latest
+        service_account_id: ${GATEWAY_SERVICE_ACCOUNT_ID}

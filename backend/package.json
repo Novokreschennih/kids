@@ -1,0 +1,19 @@
+{
+  "name": "slogomir-backend",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Accounts, licenses and AI access backend for Slogomir on Yandex Cloud",
+  "main": "src/index.js",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "check": "node --check src/index.js && node --check src/db.js && node --check src/security.js && node --check src/handler.js",
+    "test": "node --test test/*.test.js",
+    "zip": "rm -f function.zip && zip -qr function.zip src package.json node_modules"
+  },
+  "dependencies": {
+    "@yandex-cloud/nodejs-sdk": "^2.9.3",
+    "ydb-sdk": "^5.11.1"
+  }
+}

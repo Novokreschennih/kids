@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { ArrowRight, BookOpen, CheckCircle2, FileText, Mic, Printer, ShieldCheck, Sparkles, Star, Wand2 } from 'lucide-react';
 import { loadAiStories } from '../utils/storyLibrary';
+import { ParentAccountCard } from './ParentAccountCard';
 
 interface ParentProViewProps {
   childName: string;
@@ -74,6 +75,8 @@ export const ParentProView: React.FC<ParentProViewProps> = ({
           </div>
         </div>
       </section>
+
+      <ParentAccountCard />
 
       <section className="grid grid-cols-1 gap-4 md:grid-cols-3">
         <button
@@ -276,9 +279,10 @@ export const ParentProView: React.FC<ParentProViewProps> = ({
           <ul className="mt-3 space-y-2 text-sm leading-relaxed text-emerald-950">
             <li>• ИИ работает только по запросу родителя, а не постоянно в фоне.</li>
             <li>• Сохранённые истории и отчёты хранятся в браузере на этом устройстве.</li>
+            <li>• Аккаунт и лицензии хранятся на сервере Yandex Cloud; прогресс ребёнка остаётся локальным.</li>
             <li>• Голос не отправляется без отдельного согласия в настройках приватности.</li>
             <li>• В детском режиме нет рекламы, покупок и открытого ИИ-чата.</li>
-            <li>• Оплата и аккаунт появятся отдельным этапом — без скрытых списаний.</li>
+            <li>• Аккаунт и привязка устройств уже работают; оплата подключается отдельным этапом.</li>
           </ul>
         </div>
 

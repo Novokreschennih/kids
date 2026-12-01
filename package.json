@@ -14,6 +14,7 @@
     "speech:generate": "tsx scripts/generate-local-speech.ts",
     "speech:generate:polza": "tsx scripts/generate-local-speech.ts --provider polza",
     "speech:generate:clips": "tsx scripts/generate-static-clips.ts",
+    "speech:generate:clips:gemini": "tsx scripts/generate-static-clips.ts --provider polza --model google/gemini-3.8-flash-tts",
     "speech:normalize": "tsx scripts/generate-local-speech.ts --provider normalize"
   },
   "dependencies": {

@@ -11,6 +11,7 @@ import {
   PHONEMES,
   SENTENCES,
   STORIES,
+  SYLLABLES,
   WORDS,
 } from '../src/engine/curriculum';
 
@@ -26,9 +27,15 @@ const serverUrl =
   serverUrlArgIdx >= 0 ? args[serverUrlArgIdx + 1] : 'http://localhost:3000';
 const providerArgIdx = args.indexOf('--provider');
 const provider = providerArgIdx >= 0 ? args[providerArgIdx + 1] : 'server';
+const modelArgIdx = args.indexOf('--model');
+const requestedModel = modelArgIdx >= 0 ? args[modelArgIdx + 1] : undefined;
+const onlyArgIdx = args.indexOf('--only');
+const onlyPrefix = onlyArgIdx >= 0 ? args[onlyArgIdx + 1] : undefined;
+const staticTtsModel =
+  requestedModel || process.env.POLZA_TTS_MODEL || 'google/gemini-3.8-flash-tts';
 
 if (provider !== 'server' && provider !== 'polza') {
-  throw new Error('Usage: tsx scripts/generate-static-clips.ts [--provider server|polza] [--server http://localhost:3000] [--force]');
+  throw new Error('Usage: tsx scripts/generate-static-clips.ts [--provider server|polza] [--model google/gemini-3.8-flash-tts] [--only <clip-prefix>] [--server http://localhost:3000] [--force]');
 }
 
 type ClipKind = 'word' | 'sentence';
@@ -36,10 +43,33 @@ type ClipKind = 'word' | 'sentence';
 interface StaticClipSpec {
   id: string;
   text: string;
+  spokenText?: string;
   normalized: string;
   kind: ClipKind;
   speed: number;
+  instructions?: string;
 }
+
+// Explicit alphabet letter names prevent Gemini from reading Cyrillic letters
+// as Latin lookalikes (for example «Р» as English "R").
+const LETTER_NAMES: Record<string, string> = {
+  А: 'а',
+  Б: 'бэ',
+  В: 'вэ',
+  Д: 'дэ',
+  И: 'и',
+  К: 'ка',
+  Л: 'эл',
+  М: 'эм',
+  Н: 'эн',
+  О: 'о',
+  П: 'пэ',
+  Р: 'эр',
+  С: 'эс',
+  У: 'у',
+  Ш: 'ша',
+  Ы: 'ы',
+};
 
 const LEVEL3_LABELS = [
   'Мыло', 'Луна', 'Лимон', 'Мама', 'Рама', 'Молоко', 'Дом', 'Кот',
@@ -60,14 +90,38 @@ const UI_FEEDBACK_PHRASES = [
 const NON_SINGLE_SOUND_IDS = new Set(['ph_hard_sign', 'ph_soft_sign']);
 
 function buildClipSpecs(): StaticClipSpec[] {
-  const byNormalized = new Map<string, { text: string; kind: ClipKind; speed: number; prefix: string }>();
+  const byNormalized = new Map<
+    string,
+    {
+      text: string;
+      spokenText?: string;
+      kind: ClipKind;
+      speed: number;
+      prefix: string;
+      instructions?: string;
+    }
+  >();
 
-  const register = (rawText: string, kind: ClipKind, speed: number, prefix: string) => {
+  const register = (
+    rawText: string,
+    kind: ClipKind,
+    speed: number,
+    prefix: string,
+    instructions?: string,
+    spokenText?: string
+  ) => {
     const trimmed = rawText.trim();
     const normalized = trimmed.toLowerCase();
     if (!normalized) return;
     if (!byNormalized.has(normalized)) {
-      byNormalized.set(normalized, { text: trimmed, kind, speed, prefix });
+      byNormalized.set(normalized, {
+        text: trimmed,
+        spokenText,
+        kind,
+        speed,
+        prefix,
+        instructions,
+      });
     }
   };
 
@@ -86,6 +140,24 @@ function buildClipSpecs(): StaticClipSpec[] {
       : `Найди звук ${unit.soundCue}`;
     register(prompt, 'sentence', 0.85, 'l1_q');
     register(unit.sampleWord.toLowerCase(), 'word', 0.85, 'word');
+  }
+
+  // Level 2 merge instructions: «Соедини „Р“ и „А“».
+  // The UI keeps the letters, while TTS receives explicit alphabet letter names.
+  for (const syllable of SYLLABLES) {
+    const consonantName = LETTER_NAMES[syllable.consonant];
+    const vowelName = LETTER_NAMES[syllable.vowel];
+    if (!consonantName || !vowelName) {
+      throw new Error(`Missing Russian letter name for syllable ${syllable.id}`);
+    }
+    register(
+      `Соедини «${syllable.consonant}» и «${syllable.vowel}»`,
+      'sentence',
+      0.85,
+      'syl_q',
+      'Произнеси фразу как задание для ребёнка. Названия букв в кавычках произнеси так, как они называются в алфавите, а не как отдельные звуки. Говори ясно, дружелюбно и не спеша.',
+      `Соедини «${consonantName}» и «${vowelName}»`
+    );
   }
 
   // Level 3 words & visual labels
@@ -132,9 +204,11 @@ function buildClipSpecs(): StaticClipSpec[] {
     specs.push({
       id: `${item.prefix}_${hash}`,
       text: item.text,
+      spokenText: item.spokenText,
       normalized,
       kind: item.kind,
       speed: item.speed,
+      instructions: item.instructions,
     });
   }
   return specs.sort((a, b) => a.id.localeCompare(b.id));
@@ -145,7 +219,7 @@ async function fetchTtsWavViaServer(spec: StaticClipSpec): Promise<Buffer> {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
-      text: spec.text,
+      text: spec.spokenText ?? spec.text,
       speed: spec.speed,
       kind: spec.kind,
     }),
@@ -166,21 +240,24 @@ async function fetchTtsWavDirectPolza(spec: StaticClipSpec): Promise<Buffer> {
   if (!apiKey) {
     throw new Error('POLZA_AI_API_KEY is not set');
   }
-  const model = process.env.POLZA_TTS_MODEL || 'google/gemini-3.8-flash-tts';
+  const model = staticTtsModel;
   const isGemini = model.toLowerCase().includes('gemini');
   const voice = isGemini ? 'Aoede' : (process.env.POLZA_TTS_VOICE || 'alloy');
   const body: Record<string, unknown> = {
     model,
-    input: spec.text,
+    input: spec.spokenText ?? spec.text,
     voice,
     response_format: 'wav',
   };
-  if (isGemini) {
+  if (spec.instructions) {
+    body.instructions = spec.instructions;
+  } else if (isGemini) {
     body.instructions =
       spec.kind === 'word'
         ? 'Произнеси слово медленно, естественно и отчётливо.'
         : 'Прочитай фразу выразительно, ясно и дружелюбно.';
-  } else {
+  }
+  if (!isGemini) {
     body.speed = spec.speed;
   }
 
@@ -228,6 +305,24 @@ async function normalizeToMp3(spec: StaticClipSpec, wavBuffer: Buffer, destPath:
       '64k',
       tmpMp3Path,
     ]);
+
+    const { stdout } = await execFileAsync('ffprobe', [
+      '-v',
+      'error',
+      '-show_entries',
+      'format=duration',
+      '-of',
+      'default=noprint_wrappers=1:nokey=1',
+      tmpMp3Path,
+    ]);
+    const duration = Number(stdout.trim());
+    const maxDuration = spec.kind === 'sentence' ? 15 : 6;
+    if (!Number.isFinite(duration) || duration < 0.3 || duration > maxDuration) {
+      throw new Error(
+        `Suspicious clip duration for "${spec.text}": ${duration.toFixed(2)}s (max ${maxDuration}s)`
+      );
+    }
+
     await writeFile(destPath, await readFile(tmpMp3Path));
   } finally {
     await Promise.all([
@@ -268,7 +363,14 @@ ${entries}
   await writeFile(manifestPath, content, 'utf8');
 }
 
-const specs = buildClipSpecs();
+const allSpecs = buildClipSpecs();
+const specs = onlyPrefix ? allSpecs.filter((spec) => spec.id.startsWith(onlyPrefix)) : allSpecs;
+if (onlyPrefix && specs.length === 0) {
+  throw new Error(`No clips matched --only ${onlyPrefix}`);
+}
+console.log(
+  `Static clips: ${allSpecs.length}${onlyPrefix ? `, only ${specs.length} with prefix ${onlyPrefix}` : ''}, provider: ${provider}${provider === 'polza' ? `, model: ${staticTtsModel}` : ''}`
+);
 await mkdir(clipsDir, { recursive: true });
 await mkdir(workDir, { recursive: true });
 
@@ -289,14 +391,15 @@ try {
       }
       await generateWithRetry(spec, destPath);
       completed++;
-      console.log(`[${completed}/${specs.length}] ${spec.id}.mp3 <- "${spec.text}"`);
+      const spoken = spec.spokenText && spec.spokenText !== spec.text ? ` (spoken: "${spec.spokenText}")` : '';
+      console.log(`[${completed}/${specs.length}] ${spec.id}.mp3 <- "${spec.text}"${spoken}`);
     }
   };
 
   // Match server.ts concurrency limit of 2 TTS slots
   await Promise.all([worker(), worker()]);
-  await writeManifest(specs);
-  console.log(`Done: ${specs.length} clips in manifest (${skipped} reused, ${specs.length - skipped} generated).`);
+  await writeManifest(allSpecs);
+  console.log(`Done: ${allSpecs.length} clips in manifest (${skipped} reused, ${specs.length - skipped} generated).`);
 } finally {
   await rm(workDir, { recursive: true, force: true });
 }

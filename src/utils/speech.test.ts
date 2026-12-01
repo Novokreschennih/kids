@@ -315,6 +315,37 @@ test('speakRussian plays bundled phoneme audio without calling AI TTS', async ()
   }
 });
 
+test('speakRussian plays bundled syllable task audio without calling AI TTS', async () => {
+  __resetAudioForTests();
+  const mock = setupMockBrowserAudio('running', { withSpeechSynthesis: true, withDecode: true });
+  const requestedUrls: string[] = [];
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = (async (input: RequestInfo | URL) => {
+    requestedUrls.push(String(input));
+    const bytes = new TextEncoder().encode('RIFFlocalmp3');
+    return {
+      ok: true,
+      arrayBuffer: async () => bytes.buffer,
+    };
+  }) as unknown as typeof fetch;
+
+  const syllable = SYLLABLES[0];
+  const prompt = `Соедини «${syllable.consonant}» и «${syllable.vowel}»`;
+  const expectedPath = getLocalSpeechClipPath(prompt, 'sentence');
+  assert.ok(expectedPath, `Missing merge prompt clip: ${prompt}`);
+
+  try {
+    speakRussian(prompt, true, 0.85, 'sentence');
+    await new Promise((r) => setTimeout(r, 30));
+
+    assert.deepEqual(requestedUrls, [expectedPath]);
+    assert.equal(mock.getStartedBuffers().length, 1);
+    assert.equal(mock.getSpokenTexts().length, 0);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
 test('remote TTS receives speech kind and precise playback speed', async () => {
   __resetAudioForTests();
   setupMockBrowserAudio('running', { withSpeechSynthesis: true, withDecode: true });
@@ -352,6 +383,13 @@ test('all repeated curriculum prompts, words, sentences, stories, and UI feedbac
     assert.ok(
       getLocalSpeechClipPath(unit.sampleWord.toLowerCase(), 'word'),
       `Missing sampleWord clip: ${unit.sampleWord}`
+    );
+  }
+  for (const syllable of SYLLABLES) {
+    const prompt = `Соедини «${syllable.consonant}» и «${syllable.vowel}»`;
+    assert.ok(
+      getLocalSpeechClipPath(prompt, 'sentence'),
+      `Missing merge prompt clip: ${prompt}`
     );
   }
   for (const word of WORDS) {

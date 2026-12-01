@@ -43,6 +43,7 @@ export const Level2Syllables: React.FC<Level2SyllablesProps> = ({
   const vowelUnit = PHONEMES.find((p) => p.letter === current.vowel);
   const consonantCue = consonantUnit?.soundCue ?? current.consonant.toLowerCase();
   const vowelCue = vowelUnit?.soundCue ?? current.vowel.toLowerCase();
+  const mergePrompt = `Соедини «${current.consonant}» и «${current.vowel}»`;
 
   const clearListenTimers = () => {
     for (const timer of listenTimersRef.current) {
@@ -295,17 +296,17 @@ export const Level2Syllables: React.FC<Level2SyllablesProps> = ({
       <div className="hc-surface bg-white/95 border-2 border-indigo-200 rounded-3xl p-6 sm:p-8 max-w-4xl mx-auto space-y-6 shadow-sm">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <h2 className="font-display text-2xl sm:text-3xl font-black text-slate-900">
-            Соедини «{current.consonant}» и «{current.vowel}»
+            {mergePrompt}
           </h2>
 
           <button
             type="button"
-            onClick={speakSeparatedSounds}
-            aria-label={`Послушать звуки ${current.consonant} и ${current.vowel}`}
+            onClick={() => speakRussian(mergePrompt, soundEnabled, 0.85, 'sentence')}
+            aria-label={`Слушать задание: ${mergePrompt}`}
             className="btn-toy inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-sky-50 text-sky-900 border-2 border-b-4 border-sky-200 font-display font-extrabold hover:bg-sky-100 cursor-pointer whitespace-nowrap shrink-0"
           >
             <Volume2 className="w-5 h-5 text-sky-600" />
-            Слушать
+            Слушать задание
           </button>
         </div>
 

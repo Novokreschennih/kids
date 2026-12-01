@@ -3,6 +3,7 @@ import { Mic, Square, Play, Volume2, CheckCircle2, ArrowRight, ShieldCheck, Spar
 import { STORIES } from '../../engine/curriculum';
 import { buildAiContextFromState, evaluateAsrAttempt, LearnerState } from '../../engine/mastery';
 import { scrollPageToTop } from '../../utils/scroll';
+import { loadAiStories, saveAiStory } from '../../utils/storyLibrary';
 import {
   playSoftChime,
   speakRussian,
@@ -39,7 +40,7 @@ export const Level5Fluency: React.FC<Level5FluencyProps> = ({
   onFinishMicroLesson,
   onRecordedClipChange,
 }) => {
-  const [customStories, setCustomStories] = useState<FluencyStory[]>([]);
+  const [customStories, setCustomStories] = useState<FluencyStory[]>(() => loadAiStories());
   const [storyIdx, setStoryIdx] = useState(0);
   const [activeLine, setActiveLine] = useState(0);
   const [isListening, setIsListening] = useState(false);
@@ -78,6 +79,15 @@ export const Level5Fluency: React.FC<Level5FluencyProps> = ({
     }
     setAudioUrl(null);
     onRecordedClipChange(false);
+  };
+
+  const handleSelectStory = (index: number) => {
+    clearReadAlongTimers();
+    clearLocalClip();
+    setStoryIdx(index);
+    setActiveLine(0);
+    setAsrFeedback(null);
+    setQuestionSolved(false);
   };
 
   useEffect(() => {
@@ -249,9 +259,9 @@ export const Level5Fluency: React.FC<Level5FluencyProps> = ({
         return;
       }
       clearLocalClip();
-      const nextIndex = allStories.length;
-      setCustomStories((prev) => [...prev, data.story!]);
-      setStoryIdx(nextIndex);
+      const savedStories = saveAiStory(data.story!);
+      setCustomStories(savedStories);
+      setStoryIdx(STORIES.length + savedStories.length - 1);
       setActiveLine(0);
       setAsrFeedback(null);
       setQuestionSolved(false);
@@ -331,6 +341,33 @@ export const Level5Fluency: React.FC<Level5FluencyProps> = ({
         >
           {storyGenError}
         </div>
+      )}
+
+      {customStories.length > 0 && (
+        <details className="rounded-2xl border border-violet-200 bg-violet-50/70 px-4 py-3">
+          <summary className="cursor-pointer font-display text-sm font-extrabold text-violet-950">
+            Мои истории ({customStories.length})
+          </summary>
+          <div className="mt-3 flex flex-wrap gap-2">
+            {customStories.map((savedStory, index) => {
+              const globalIndex = STORIES.length + index;
+              return (
+                <button
+                  key={savedStory.id}
+                  type="button"
+                  onClick={() => handleSelectStory(globalIndex)}
+                  className={`rounded-xl border px-3 py-2 text-left text-xs font-bold transition-colors cursor-pointer ${
+                    story.id === savedStory.id
+                      ? 'border-violet-400 bg-violet-600 text-white'
+                      : 'border-violet-200 bg-white text-violet-900 hover:border-violet-400'
+                  }`}
+                >
+                  {savedStory.title}
+                </button>
+              );
+            })}
+          </div>
+        </details>
       )}
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">

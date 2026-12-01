@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   Printer,
   Trash2,
@@ -29,16 +29,12 @@ import {
   getParentRecommendations,
   LearnerState,
 } from '../engine/mastery';
-
-interface AiParentInsights {
-  summary: string;
-  focusItems: string[];
-  offlineGame: {
-    title: string;
-    durationMin: number;
-    steps: string[];
-  };
-}
+import {
+  loadParentReport,
+  saveParentReport,
+  type ParentInsights,
+} from '../utils/parentReport';
+import { ParentProView } from './ParentProView';
 
 interface ParentCabinetViewProps {
   state: LearnerState;
@@ -63,12 +59,19 @@ export const ParentCabinetView: React.FC<ParentCabinetViewProps> = ({
   onSeedDemoProgress,
   onReturnToChild,
 }) => {
-  const [activeTab, setActiveTab] = useState<'analytics' | 'printables' | 'privacy'>('analytics');
+  const [activeTab, setActiveTab] = useState<'analytics' | 'printables' | 'privacy' | 'pro'>('analytics');
   const [chartDays, setChartDays] = useState<7 | 14>(7);
   const [voiceClearedMsg, setVoiceClearedMsg] = useState(false);
-  const [aiInsights, setAiInsights] = useState<AiParentInsights | null>(null);
+  const [savedReport, setSavedReport] = useState(() => loadParentReport(state.childName));
   const [aiLoading, setAiLoading] = useState(false);
   const [aiError, setAiError] = useState<string | null>(null);
+  const aiInsights = savedReport?.insights ?? null;
+  const reportGeneratedAt = savedReport?.generatedAt ?? null;
+
+  useEffect(() => {
+    setSavedReport(loadParentReport(state.childName));
+    setAiError(null);
+  }, [state.childName]);
 
   const recommendations = getParentRecommendations(state);
   const errorSummaries = getErrorSummaries(state);
@@ -89,12 +92,12 @@ export const ParentCabinetView: React.FC<ParentCabinetViewProps> = ({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ context }),
       });
-      const data = (await res.json()) as { insights?: AiParentInsights; error?: string };
+      const data = (await res.json()) as { insights?: ParentInsights; error?: string };
       if (!res.ok || !data.insights) {
         setAiError(data.error || 'Не удалось получить разбор. Попробуйте позже.');
         return;
       }
-      setAiInsights(data.insights);
+      setSavedReport(saveParentReport(state.childName, data.insights));
     } catch {
       setAiError('Ошибка соединения с сервером при подготовке разбора.');
     } finally {
@@ -131,7 +134,7 @@ export const ParentCabinetView: React.FC<ParentCabinetViewProps> = ({
 
         <div className="flex w-full flex-wrap items-center gap-3 sm:w-auto">
           <div
-            className="grid w-full grid-cols-3 gap-1 rounded-lg bg-slate-100 p-1 sm:flex sm:w-auto sm:items-center"
+            className="grid w-full grid-cols-2 gap-1 rounded-lg bg-slate-100 p-1 sm:flex sm:w-auto sm:items-center"
             role="group"
             aria-label="Разделы родительского кабинета"
           >
@@ -171,6 +174,20 @@ export const ParentCabinetView: React.FC<ParentCabinetViewProps> = ({
               <span className="sm:hidden">Приватность</span>
               <span className="hidden sm:inline">Время и приватность</span>
             </button>
+            <button
+              type="button"
+              aria-pressed={activeTab === 'pro'}
+              aria-label="PRO для родителей"
+              onClick={() => setActiveTab('pro')}
+              className={`min-h-10 rounded-md px-1 py-2 text-[11px] font-semibold transition-colors cursor-pointer text-center whitespace-nowrap sm:min-h-0 sm:px-3 sm:py-1.5 sm:text-xs ${
+                activeTab === 'pro'
+                  ? 'bg-violet-600 text-white shadow-sm'
+                  : 'text-violet-800 hover:bg-violet-50'
+              }`}
+            >
+              <span className="sm:hidden">PRO</span>
+              <span className="hidden sm:inline">PRO для родителей</span>
+            </button>
           </div>
 
           <button
@@ -188,7 +205,18 @@ export const ParentCabinetView: React.FC<ParentCabinetViewProps> = ({
           {/* Transparent Recommendations + On-Demand AI Coach */}
           <section className="bg-white border border-slate-200 rounded-2xl p-6 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <h2 className="text-lg font-bold text-slate-900">Рекомендации методиста по текущему прогрессу</h2>
+              <div>
+                <h2 className="text-lg font-bold text-slate-900">Рекомендации методиста по текущему прогрессу</h2>
+                {reportGeneratedAt && (
+                  <div className="mt-1 text-xs text-slate-500">
+                    Сохранённый отчёт от{' '}
+                    {new Date(reportGeneratedAt).toLocaleDateString('ru-RU', {
+                      day: 'numeric',
+                      month: 'long',
+                    })}
+                  </div>
+                )}
+              </div>
               <button
                 type="button"
                 onClick={handleFetchAiInsights}
@@ -201,7 +229,11 @@ export const ParentCabinetView: React.FC<ParentCabinetViewProps> = ({
                 ) : (
                   <Sparkles className="w-3.5 h-3.5 text-sky-700" />
                 )}
-                {aiLoading ? 'Готовим разбор...' : 'Персональный разбор (ИИ)'}
+                {aiLoading
+                  ? 'Готовим разбор...'
+                  : aiInsights
+                    ? 'Обновить разбор'
+                    : 'Персональный разбор (ИИ)'}
               </button>
             </div>
 
@@ -557,6 +589,15 @@ export const ParentCabinetView: React.FC<ParentCabinetViewProps> = ({
             </div>
           </div>
         </div>
+      )}
+
+      {activeTab === 'pro' && (
+        <ParentProView
+          childName={state.childName}
+          reportGeneratedAt={reportGeneratedAt}
+          onOpenAnalytics={() => setActiveTab('analytics')}
+          onOpenPrintables={() => setActiveTab('printables')}
+        />
       )}
 
       {activeTab === 'privacy' && (

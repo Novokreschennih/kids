@@ -316,7 +316,7 @@ export const ParentAccountCard: React.FC = () => {
         <p className="mt-1 text-xs text-slate-600">
           Оплата откроется на защищённой странице Monecle. На странице оплаты укажите email
           аккаунта <strong className="font-semibold text-slate-800">{session.email}</strong> —
-          после оплаты лицензия появится здесь автоматически.
+          лицензия появится здесь в течение минуты после оплаты.
         </p>
         <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
           <button
@@ -326,7 +326,7 @@ export const ParentAccountCard: React.FC = () => {
             className="btn-toy inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-violet-300 bg-white px-3 py-2 text-xs font-extrabold text-violet-900 hover:bg-violet-100 disabled:opacity-60 cursor-pointer"
           >
             {busy === 'buy:pro' ? <Loader2 className="h-4 w-4 animate-spin" /> : <ShoppingBag className="h-4 w-4" />}
-            PRO · 2 490 ₽/год
+            PRO · 2 490 ₽ навсегда
           </button>
           <button
             type="button"
@@ -335,7 +335,7 @@ export const ParentAccountCard: React.FC = () => {
             className="btn-toy inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-violet-600 px-3 py-2 text-xs font-extrabold text-white border-b-4 border-violet-800 hover:bg-violet-700 disabled:opacity-60 cursor-pointer"
           >
             {busy === 'buy:family' ? <Loader2 className="h-4 w-4 animate-spin" /> : <ShoppingBag className="h-4 w-4" />}
-            Семья · 3 990 ₽/год
+            Семья · 3 990 ₽ навсегда
           </button>
         </div>
         {checkoutError && (
@@ -372,7 +372,11 @@ export const ParentAccountCard: React.FC = () => {
                 </span>
               </div>
               <div className="mt-3 grid grid-cols-2 gap-2 text-xs text-slate-600">
-                <div>Действует до: {formatDate(license.expiresAt)}</div>
+                <div>
+                  {license.expiresAt === 0
+                    ? 'Срок: бессрочно'
+                    : `Действует до: ${formatDate(license.expiresAt)}`}
+                </div>
                 <div>
                   Устройства: {license.devices.length} / {license.maxDevices}
                 </div>

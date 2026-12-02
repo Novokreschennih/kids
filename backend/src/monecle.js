@@ -7,7 +7,6 @@ const { makeLicenseKey, nowSeconds } = require('./security');
 
 const PAID_STATUSES = new Set(['success', 'paid', 'completed', 'succeeded']);
 const REFUND_STATUSES = new Set(['refunded', 'refund', 'canceled', 'cancelled', 'failed']);
-const YEAR_SECONDS = 365 * 24 * 60 * 60;
 
 function monecleSecret() {
   const value = process.env.MONECLE_SECRET;
@@ -142,7 +141,8 @@ async function issueLicenseForOrder({ orderId, email, plan }) {
     email,
     plan,
     status: 'active',
-    expiresAt: now + YEAR_SECONDS,
+    // Lifetime licenses use 0 as the "no expiry" sentinel.
+    expiresAt: 0,
     maxDevices: PLANS[plan].maxDevices,
     childLimit: PLANS[plan].childLimit,
     createdAt: now,
@@ -222,6 +222,148 @@ async function processRefund(payload) {
   return { statusCode: 200, body: { ok: true, refunded: true, orderId: data.orderId } };
 }
 
+function monecleApiUrl() {
+  return process.env.MONECLE_API_URL || 'https://monecle.com/api/';
+}
+
+async function getOrders({ dateFrom, dateTo }) {
+  const secret = monecleSecret();
+  const userId = String(process.env.MONECLE_USER_ID || '').trim();
+  if (!secret) throw new Error('monecle_secret_not_configured');
+  if (!userId) throw new Error('monecle_user_id_not_configured');
+
+  const url = new URL(monecleApiUrl());
+  url.searchParams.set('method', 'GetOrders');
+  url.searchParams.set('id', userId);
+  url.searchParams.set('key', secret);
+  url.searchParams.set('date_from', dateFrom);
+  url.searchParams.set('date_to', dateTo);
+  url.searchParams.set('count', '100');
+
+  const response = await fetch(url, {
+    headers: { 'User-Agent': 'Slogomir/1.0' },
+    signal: AbortSignal.timeout(20_000),
+  });
+  if (!response.ok) throw new Error(`monecle_orders_http_${response.status}`);
+
+  const data = await response.json();
+  if (data.status !== 'ok') {
+    throw new Error(`monecle_orders_error: ${data.message || 'unknown'}`);
+  }
+  return Array.isArray(data.items) ? data.items : [];
+}
+
+function orderSelection(order) {
+  const goods = Array.isArray(order.goods) ? order.goods : [];
+  let selected = null;
+  for (const good of goods) {
+    const productId = String(good.good_id || good.goodId || good.id || '');
+    const plan = productPlan(productId);
+    if (!plan) continue;
+    if (!selected || plan === 'family') selected = { plan, productId };
+    if (plan === 'family') break;
+  }
+  if (!selected) {
+    const productId = String(order.external_good_id || order.product_id || '');
+    const plan = productPlan(productId);
+    if (plan) selected = { plan, productId };
+  }
+  return selected;
+}
+
+function shouldRefundOrder(order, existing) {
+  if (!existing || existing.status !== 'paid') return false;
+  const deleted = Number(order.del) === 1;
+  const action = Number(order.action || 0);
+  const hasStatus = order.status !== undefined && order.status !== null && order.status !== '';
+  const statusText = String(order.status || '').toLowerCase();
+  const isPaid =
+    Number(order.status) === 1 ||
+    Number(order.result_price || 0) > 0 ||
+    PAID_STATUSES.has(statusText);
+  return deleted || action === 2 || action === 3 || (hasStatus && !isPaid);
+}
+
+function orderPaidAt(order) {
+  if (order.date_paid && order.date_paid !== '0000-00-00 00:00:00') {
+    return parsePaidAt(order.date_paid);
+  }
+  return nowSeconds();
+}
+
+async function processMonecleOrder(order, selection) {
+  return processPaid({
+    type: 'purchase',
+    status: 'success',
+    order_id: String(order.order_id || ''),
+    external_good_id: selection.productId,
+    buyer_email: String(order.email || ''),
+    buyer_name: String(order.name || ''),
+    amount: String(order.result_price || order.total_price || ''),
+    currency: 'RUB',
+    paid_at: orderPaidAt(order),
+    user_id: String(process.env.MONECLE_USER_ID || ''),
+  });
+}
+
+async function pollMonecleOrders() {
+  const today = new Date();
+  const lookbackDays = Math.max(1, Number(process.env.MONECLE_RECONCILE_DAYS || 90));
+  const from = new Date(today.getTime() - lookbackDays * 24 * 60 * 60 * 1000);
+  const dateTo = today.toISOString().slice(0, 10);
+  const dateFrom = from.toISOString().slice(0, 10);
+  const orders = await getOrders({ dateFrom, dateTo });
+
+  let processed = 0;
+  let refunded = 0;
+  let skipped = 0;
+
+  for (const order of orders) {
+    const orderId = String(order.order_id || '').trim();
+    const selection = orderSelection(order);
+    if (!orderId || !selection) {
+      skipped += 1;
+      continue;
+    }
+
+    const existing = await db.getOrder(orderId);
+    if (existing && existing.status === 'refunded') {
+      skipped += 1;
+      continue;
+    }
+
+    if (shouldRefundOrder(order, existing)) {
+      const result = await processRefund({ type: 'refund', status: 'refunded', order_id: orderId });
+      if (result.body && result.body.refunded) refunded += 1;
+      else skipped += 1;
+      continue;
+    }
+
+    const statusText = String(order.status || '').toLowerCase();
+    const isPaid =
+      Number(order.status) === 1 ||
+      Number(order.result_price || 0) > 0 ||
+      PAID_STATUSES.has(statusText);
+    if (Number(order.del) === 1 || !isPaid) {
+      skipped += 1;
+      continue;
+    }
+
+    const result = await processMonecleOrder(order, selection);
+    if (result.statusCode === 200 && !result.body.duplicate) processed += 1;
+    else skipped += 1;
+  }
+
+  return {
+    dateFrom,
+    dateTo,
+    checked: orders.length,
+    processed,
+    refunded,
+    skipped,
+  };
+}
+
 async function handleWebhook(payload) {
   if (!payload || typeof payload !== 'object') {
     return { statusCode: 400, body: { error: 'invalid_json' } };
@@ -240,6 +382,7 @@ module.exports = {
   createCheckout,
   handleWebhook,
   normalized,
+  pollMonecleOrders,
   processPaid,
   processRefund,
   productPlan,

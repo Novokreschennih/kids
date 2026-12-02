@@ -21,7 +21,6 @@ const {
 } = require('./security');
 
 const MAX_BODY_BYTES = 64 * 1024;
-const YEAR_SECONDS = 365 * 24 * 60 * 60;
 
 class HttpError extends Error {
   constructor(status, message, code) {
@@ -114,7 +113,8 @@ function route(event) {
 
 function effectiveLicenseStatus(license) {
   if (license.status !== 'active') return license.status;
-  return license.expiresAt > nowSeconds() ? 'active' : 'expired';
+  // expiresAt = 0 is the lifetime sentinel.
+  return license.expiresAt === 0 || license.expiresAt > nowSeconds() ? 'active' : 'expired';
 }
 
 function publicLicense(license, devices) {
@@ -124,6 +124,7 @@ function publicLicense(license, devices) {
     planLabel: PLANS[license.plan]?.label || license.plan,
     status: effectiveLicenseStatus(license),
     expiresAt: license.expiresAt,
+    lifetime: license.expiresAt === 0,
     maxDevices: license.maxDevices,
     childLimit: license.childLimit,
     devices: devices.map((device) => ({
@@ -341,6 +342,15 @@ async function monecleWebhook(event) {
   return response(event, result.statusCode, result.body);
 }
 
+async function monecleCron(event) {
+  const token = header(event, 'x-admin-token');
+  if (!compareSecret(token, process.env.ADMIN_TOKEN)) {
+    throw new HttpError(401, 'Неверный административный токен.', 'admin_denied');
+  }
+  const summary = await monecle.pollMonecleOrders();
+  return response(event, 200, { ok: true, ...summary });
+}
+
 async function issueLicense(event) {
   if (process.env.ALLOW_ADMIN_ISSUE !== '1') {
     throw new HttpError(404, 'Not found', 'not_found');
@@ -369,7 +379,10 @@ async function issueLicense(event) {
     email,
     plan,
     status: 'active',
-    expiresAt: Number(body.expiresAt) > now ? Number(body.expiresAt) : now + YEAR_SECONDS,
+    expiresAt:
+      body.expiresAt === undefined || body.expiresAt === null || body.expiresAt === ''
+        ? 0
+        : Math.max(0, Number(body.expiresAt)),
     maxDevices: PLANS[plan].maxDevices,
     childLimit: PLANS[plan].childLimit,
     createdAt: now,
@@ -400,6 +413,7 @@ async function handle(event) {
     if (method === 'POST' && path === '/license/deactivate') return await deactivateLicense(event);
     if (method === 'POST' && path === '/checkout/monecle') return await createCheckout(event);
     if (method === 'POST' && path === '/monecle/webhook') return await monecleWebhook(event);
+    if (method === 'POST' && path === '/cron/monecle') return await monecleCron(event);
     if (method === 'POST' && path === '/admin/licenses') return await issueLicense(event);
 
     throw new HttpError(404, 'Маршрут не найден.', 'not_found');

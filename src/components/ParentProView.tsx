@@ -10,8 +10,6 @@ interface ParentProViewProps {
   onOpenPrintables: () => void;
 }
 
-type WaitlistStatus = 'idle' | 'sending' | 'success' | 'error';
-
 export const ParentProView: React.FC<ParentProViewProps> = ({
   childName,
   reportGeneratedAt,
@@ -19,39 +17,6 @@ export const ParentProView: React.FC<ParentProViewProps> = ({
   onOpenPrintables,
 }) => {
   const [savedStoriesCount] = useState(() => loadAiStories().length);
-  const [email, setEmail] = useState('');
-  const [plan, setPlan] = useState('PRO · год');
-  const [consent, setConsent] = useState(false);
-  const [waitlistStatus, setWaitlistStatus] = useState<WaitlistStatus>('idle');
-  const [waitlistError, setWaitlistError] = useState<string | null>(null);
-
-  const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    if (!email.trim() || !consent || waitlistStatus === 'sending') return;
-
-    setWaitlistStatus('sending');
-    setWaitlistError(null);
-
-    try {
-      const response = await fetch('/.netlify/functions/pro-waitlist', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          email: email.trim(),
-          plan,
-          childName,
-          consent,
-        }),
-      });
-      if (!response.ok) {
-        throw new Error('Form submission failed');
-      }
-      setWaitlistStatus('success');
-    } catch {
-      setWaitlistStatus('error');
-      setWaitlistError('Не удалось отправить заявку. Попробуйте ещё раз.');
-    }
-  };
 
   return (
     <div className="space-y-6">
@@ -236,9 +201,9 @@ export const ParentProView: React.FC<ParentProViewProps> = ({
           </div>
           <div className="text-xs font-bold uppercase tracking-wide text-violet-800">PRO</div>
           <div className="mt-1 font-display text-3xl font-black text-slate-900">
-            349 ₽<span className="text-base font-bold text-slate-600">/мес</span>
+            2 490 ₽<span className="text-base font-bold text-slate-600"> разово</span>
           </div>
-          <div className="text-sm font-semibold text-violet-800">или 2 490 ₽/год</div>
+          <div className="text-sm font-semibold text-violet-800">Навсегда, без подписки</div>
           <ul className="mt-4 space-y-2 text-sm text-slate-700">
             {['Библиотека историй', 'Недельный отчёт', 'До 3 профилей детей', 'Печатные материалы'].map(
               (item) => (
@@ -254,9 +219,9 @@ export const ParentProView: React.FC<ParentProViewProps> = ({
         <div className="rounded-3xl border-2 border-slate-200 bg-white p-6">
           <div className="text-xs font-bold uppercase tracking-wide text-slate-500">Семья</div>
           <div className="mt-1 font-display text-3xl font-black text-slate-900">
-            599 ₽<span className="text-base font-bold text-slate-600">/мес</span>
+            3 990 ₽<span className="text-base font-bold text-slate-600"> разово</span>
           </div>
-          <div className="text-sm font-semibold text-slate-600">или 3 990 ₽/год</div>
+          <div className="text-sm font-semibold text-slate-600">Навсегда, без подписки</div>
           <ul className="mt-4 space-y-2 text-sm text-slate-700">
             {['До 5 профилей детей', 'Все возможности PRO', 'Отчёт для специалиста', 'Приоритетная поддержка'].map(
               (item) => (
@@ -282,75 +247,25 @@ export const ParentProView: React.FC<ParentProViewProps> = ({
             <li>• Аккаунт и лицензии хранятся на сервере Yandex Cloud; прогресс ребёнка остаётся локальным.</li>
             <li>• Голос не отправляется без отдельного согласия в настройках приватности.</li>
             <li>• В детском режиме нет рекламы, покупок и открытого ИИ-чата.</li>
-            <li>• Аккаунт и привязка устройств уже работают; оплата подключается отдельным этапом.</li>
+            <li>• PRO и Семья — разовая покупка навсегда, без автоматических списаний.</li>
           </ul>
         </div>
 
-        <div className="rounded-3xl border-2 border-violet-200 bg-white p-6" id="pro-waitlist">
+        <div className="rounded-3xl border-2 border-violet-200 bg-white p-6" id="pro-payment">
           <div className="flex items-center gap-2">
             <Sparkles className="h-5 w-5 text-violet-700" />
-            <h2 className="font-display text-lg font-black text-slate-900">Сообщить о запуске PRO</h2>
+            <h2 className="font-display text-lg font-black text-slate-900">Оплата и лицензии</h2>
           </div>
           <p className="mt-1 text-sm text-slate-600">
-            Оставьте email — напишем, когда оплата и аккаунт будут готовы. Это не подписка и не
-            списание денег.
+            Оплата проходит на защищённой странице Monecle. После оплаты лицензия появится в
+            аккаунте в течение минуты. Укажите на странице оплаты тот же email, что в аккаунте.
           </p>
-          {waitlistStatus === 'success' ? (
-            <div className="mt-4 flex items-start gap-2 rounded-2xl border border-emerald-300 bg-emerald-50 p-4 text-sm font-semibold text-emerald-950">
-              <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-700" />
-              Спасибо! Вы в списке предзаписи. Сообщим о запуске PRO.
-            </div>
-          ) : (
-            <form onSubmit={handleSubmit} className="mt-4 space-y-3">
-              <label className="block text-sm font-semibold text-slate-800">
-                Email родителя
-                <input
-                  type="email"
-                  required
-                  value={email}
-                  onChange={(event) => setEmail(event.target.value)}
-                  placeholder="parent@example.com"
-                  className="mt-1 w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-violet-500 focus:outline-none"
-                />
-              </label>
-              <label className="block text-sm font-semibold text-slate-800">
-                Интересующий вариант
-                <select
-                  value={plan}
-                  onChange={(event) => setPlan(event.target.value)}
-                  className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm focus:border-violet-500 focus:outline-none"
-                >
-                  <option>PRO · год</option>
-                  <option>PRO · месяц</option>
-                  <option>Семья · год</option>
-                  <option>Семья · месяц</option>
-                </select>
-              </label>
-              <label className="flex items-start gap-2 text-xs text-slate-600">
-                <input
-                  type="checkbox"
-                  required
-                  checked={consent}
-                  onChange={(event) => setConsent(event.target.checked)}
-                  className="mt-0.5 h-4 w-4 accent-violet-600"
-                />
-                Согласен получить одно письмо о запуске PRO. Email не передаём третьим лицам.
-              </label>
-              {waitlistError && (
-                <div role="alert" className="text-xs font-semibold text-rose-700">
-                  {waitlistError}
-                </div>
-              )}
-              <button
-                type="submit"
-                disabled={waitlistStatus === 'sending'}
-                className="btn-toy inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-violet-600 px-4 py-3 font-display font-extrabold text-white border-b-4 border-violet-800 hover:bg-violet-700 disabled:opacity-60 cursor-pointer"
-              >
-                {waitlistStatus === 'sending' ? 'Отправляем...' : 'Сообщить о запуске'}
-                {waitlistStatus !== 'sending' && <ArrowRight className="h-4 w-4" />}
-              </button>
-            </form>
-          )}
+          <ul className="mt-3 space-y-2 text-sm leading-relaxed text-slate-700">
+            <li>• PRO — 2 490 ₽ разово, навсегда.</li>
+            <li>• Семья — 3 990 ₽ разово, навсегда.</li>
+            <li>• Без подписки и автоматических списаний.</li>
+            <li>• Если оплата не появилась — напишите в поддержку.</li>
+          </ul>
         </div>
       </section>
     </div>

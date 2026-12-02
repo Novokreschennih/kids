@@ -61,6 +61,10 @@ test('expired licenses are reported as expired without mutating storage', () => 
     'active'
   );
   assert.equal(
+    effectiveLicenseStatus({ status: 'active', expiresAt: 0 }),
+    'active'
+  );
+  assert.equal(
     effectiveLicenseStatus({ status: 'active', expiresAt: now - 1000 }),
     'expired'
   );

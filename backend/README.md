@@ -36,8 +36,9 @@ All endpoints are JSON and require `Content-Type: application/json`.
 | `POST` | `/license/activate` | Bind a license key to this device |
 | `GET` | `/license/status` | Same account payload |
 | `POST` | `/license/deactivate` | Unbind a device |
-| `POST` | `/checkout/monecle` | Create a Monecle payment form (auth required) |
-| `POST` | `/monecle/webhook` | Monecle payment/refund webhook |
+| `POST` | `/checkout/monecle` | Open the selected Monecle product page (auth required) |
+| `POST` | `/monecle/webhook` | Optional Monecle webhook |
+| `POST` | `/cron/monecle` | Manual polling run (`X-Admin-Token`) |
 | `POST` | `/admin/licenses` | Manual early-access key issue |
 
 Protected routes use `Authorization: Bearer <token>`.
@@ -87,6 +88,8 @@ yc serverless function version create \
   --environment MONECLE_PRO_PRODUCT_ID=101729 \
   --environment MONECLE_FAMILY_PRODUCT_ID=101730 \
   --environment MONECLE_TEST_PRODUCT_ID=101731 \
+  --environment MONECLE_API_URL=https://monecle.com/api/ \
+  --environment MONECLE_RECONCILE_DAYS=90 \
   --environment PRO_PRICE_RUB=2490 \
   --environment FAMILY_PRICE_RUB=3990 \
   --secret id=e6qdbns1p34c07ijn2vt,key=LICENSE_KEY_SECRET,environment-variable=LICENSE_KEY_SECRET \
@@ -125,16 +128,17 @@ child profiles, `pro` gives two devices and three child profiles.
 
 ## Monecle
 
-Checkout is account-bound: the webhook creates a license for the account email;
-the parent sees it after refreshing the account panel. No email delivery is
-required for the first version.
+Checkout is account-bound: the parent opens the product page, enters the same
+email as the account, and polling creates a lifetime license. The parent sees
+it after refreshing the account panel. No email delivery is required for the
+first version.
 
 Current products:
 
 | Plan | Monecle product |
 | --- | --- |
-| PRO annual | `101729` |
-| Family annual | `101730` |
+| PRO lifetime | `101729` |
+| Family lifetime | `101730` |
 | Test 10 ₽ | `101731` |
 
 Required environment variables:
@@ -147,21 +151,21 @@ Required environment variables:
 - optional `MONECLE_TEST_PRODUCT_ID` — `101731`. Remove it after E2E testing,
   because the test product issues a PRO license.
 
-The webhook must be registered in **each Monecle product card** at
-`https://d5dpl74ujr4hjmhhvo5j.uvah0e6r.apigw.yandexcloud.net/monecle/webhook`.
+The primary payment channel is **polling** `GetOrders` once a minute, so no
+product callback is required. A shared account-level callback is not used.
 The checkout opens the product page at `https://monecle.com/buy/<product-id>`;
-the parent must enter the same email as the account email. After a successful
-payment Monecle calls the webhook and the license appears in the account.
-`ALLOW_UNSIGNED_WEBHOOK=1` is for local debugging only; keep it `0` in production.
+the parent must enter the same email as the account email. After payment the
+polling timer creates a lifetime license and revokes it on refund.
+`ALLOW_UNSIGNED_WEBHOOK=1` is only for local debugging; keep it `0` in production.
 
 ## Known limitations
 
 - Password accounts are an early-access flow; email verification and password
   reset are not implemented yet.
-- Monecle products and secret are not connected yet, so checkout returns a
-  clear 503 until configured.
-- Polling reconciliation is not implemented yet; the first version relies on the
-  Monecle webhook.
+- Monecle polling is implemented; the Yandex Cloud timer invokes it once a
+  minute. The webhook is optional.
+- The test product `101731` issues a lifetime PRO license and must be removed
+  after the E2E test.
 - AI/TTS gating is not connected to license tokens yet.
 - Do not treat a waitlist entry or a manually issued key as a completed payment
   unless the owner confirms the payment separately.

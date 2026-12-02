@@ -167,11 +167,16 @@ first version.
 
 Current products:
 
-| Plan | Monecle product |
-| --- | --- |
-| PRO lifetime | `101729` |
-| Family lifetime | `101730` |
-| Test 10 ₽ | `101731` |
+| Plan | Monecle product | Card title |
+| --- | --- | --- |
+| PRO lifetime | `101729` | `Слогомир PRO — навсегда` |
+| Family lifetime | `101730` | `Слогомир Семья — навсегда` |
+| Test 10 ₽ | `101731` | `Слогомир — тестовая оплата` |
+
+Product cards are filled through the documented `EditGood` API: title,
+description, post-purchase content, order button and `success_url`. The API
+does not upload product images; covers must be added in the Monecle cabinet.
+`is_letter_content=1` makes Monecle email the post-purchase instructions.
 
 Required environment variables:
 

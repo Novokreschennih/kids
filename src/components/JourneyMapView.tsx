@@ -318,8 +318,6 @@ export const JourneyMapView: React.FC<JourneyMapViewProps> = ({
                         </span>
                         <span aria-hidden="true" className="hidden text-slate-300 sm:inline">·</span>
                         <span className="font-display font-extrabold text-slate-900">{lvl.title}</span>
-                        <span aria-hidden="true" className="hidden text-slate-300 sm:inline">·</span>
-                        <span className="text-xs font-medium text-slate-500">{lvl.ageRange}</span>
                       </div>
                       <p className="text-xs sm:text-sm text-slate-600 leading-snug">{lvl.goal}</p>
 

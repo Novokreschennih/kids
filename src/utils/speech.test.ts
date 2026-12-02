@@ -11,6 +11,13 @@ import {
   SYLLABLES,
   WORDS,
 } from '../engine/curriculum';
+import {
+  CLOSED_SYLLABLES,
+  CLOZE_SENTENCES,
+  ODD_ONE_OUT_TASKS,
+  SOUND_DOMINO_ROUNDS,
+  STORY_CLAIMS,
+} from '../engine/lessons';
 import { LOCAL_PHRASE_CLIPS } from './localSpeechManifest';
 import {
   __resetAudioForTests,
@@ -413,6 +420,36 @@ test('all repeated curriculum prompts, words, sentences, stories, and UI feedbac
   }
   for (const lvl of LEVELS) {
     assert.ok(getLocalSpeechClipPath(`Уровень ${lvl.id}. ${lvl.title}. ${lvl.goal}`, 'sentence'));
+  }
+  for (const odd of ODD_ONE_OUT_TASKS) {
+    assert.ok(getLocalSpeechClipPath(odd.promptAudio, 'sentence'), `Missing odd prompt: ${odd.promptAudio}`);
+    for (const opt of odd.options) {
+      assert.ok(getLocalSpeechClipPath(opt.audioText, 'word'), `Missing odd opt: ${opt.audioText}`);
+    }
+  }
+  for (const round of SOUND_DOMINO_ROUNDS) {
+    assert.ok(getLocalSpeechClipPath(round.promptAudio, 'sentence'), `Missing domino prompt: ${round.promptAudio}`);
+    for (const opt of round.options) {
+      assert.ok(getLocalSpeechClipPath(opt.audioText, 'word'), `Missing domino opt: ${opt.audioText}`);
+    }
+  }
+  for (const item of CLOSED_SYLLABLES) {
+    assert.ok(getLocalSpeechClipPath(item.spokenText, 'word'), `Missing closed syllable clip: ${item.spokenText}`);
+    for (const part of item.parts) {
+      const partPath =
+        getLocalSpeechClipPath(part.toLowerCase(), 'syllable') ??
+        getLocalSpeechClipPath(part.toLowerCase(), 'phoneme');
+      assert.ok(partPath, `Missing closed syllable part clip: ${part}`);
+    }
+  }
+  for (const cloze of CLOZE_SENTENCES) {
+    assert.ok(getLocalSpeechClipPath(cloze.fullText, 'sentence'), `Missing cloze clip: ${cloze.fullText}`);
+    for (const opt of cloze.options) {
+      assert.ok(getLocalSpeechClipPath(opt, 'word'), `Missing cloze option clip: ${opt}`);
+    }
+  }
+  for (const claim of STORY_CLAIMS) {
+    assert.ok(getLocalSpeechClipPath(claim.statement, 'sentence'), `Missing claim clip: ${claim.statement}`);
   }
   for (const clipPath of Object.values(LOCAL_PHRASE_CLIPS)) {
     const filePath = fileURLToPath(new URL(`../../public${clipPath}`, import.meta.url));

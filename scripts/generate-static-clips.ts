@@ -14,6 +14,13 @@ import {
   SYLLABLES,
   WORDS,
 } from '../src/engine/curriculum';
+import {
+  CLOSED_SYLLABLES,
+  CLOZE_SENTENCES,
+  ODD_ONE_OUT_TASKS,
+  SOUND_DOMINO_ROUNDS,
+  STORY_CLAIMS,
+} from '../src/engine/lessons';
 
 const execFileAsync = promisify(execFile);
 const clipsDir = path.resolve(process.cwd(), 'public/audio/speech/clips');
@@ -73,7 +80,7 @@ const LETTER_NAMES: Record<string, string> = {
 
 const LEVEL3_LABELS = [
   'Мыло', 'Луна', 'Лимон', 'Мама', 'Рама', 'Молоко', 'Дом', 'Кот',
-  'Солнце', 'Рыба', 'Мяч', 'Лиса', 'Нора', 'Лес', 'Зонт',
+  'Солнце', 'Рыба', 'Мяч', 'Лиса', 'Нора', 'Лес', 'Зонт', 'Ком',
 ];
 
 const UI_FEEDBACK_PHRASES = [
@@ -186,6 +193,40 @@ function buildClipSpecs(): StaticClipSpec[] {
     for (const opt of story.options) {
       register(opt.text, 'sentence', 0.88, 'story_opt');
     }
+  }
+
+  // Level 0 Lesson 2 odd-one-out prompts & options
+  for (const odd of ODD_ONE_OUT_TASKS) {
+    register(odd.promptAudio, 'sentence', 0.85, 'odd_p');
+    for (const opt of odd.options) {
+      register(opt.audioText, 'word', 0.82, 'odd_o');
+    }
+  }
+
+  // Level 1 Lesson 2 sound domino prompts & options
+  for (const round of SOUND_DOMINO_ROUNDS) {
+    register(round.promptAudio, 'sentence', 0.85, 'dom_p');
+    for (const opt of round.options) {
+      register(opt.audioText, 'word', 0.82, 'dom_o');
+    }
+  }
+
+  // Level 2 Lesson 2 reverse & closed syllables
+  for (const item of CLOSED_SYLLABLES) {
+    register(item.spokenText, 'word', 0.78, 'csyl');
+  }
+
+  // Level 4 Lesson 2 cloze sentences & choices
+  for (const cloze of CLOZE_SENTENCES) {
+    register(cloze.fullText, 'sentence', 0.85, 'cloze');
+    for (const opt of cloze.options) {
+      register(opt, 'word', 0.82, 'word');
+    }
+  }
+
+  // Level 5 Lesson 3 truth-or-fiction claims
+  for (const claim of STORY_CLAIMS) {
+    register(claim.statement, 'sentence', 0.85, 'claim');
   }
 
   // Journey map level intros

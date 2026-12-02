@@ -56,6 +56,7 @@ export type IllustrationKey =
   | 'sun'
   | 'fish'
   | 'ball'
+  | 'snowball'
   | 'fox'
   | 'burrow'
   | 'forest'
@@ -93,7 +94,6 @@ export interface LevelMeta {
   id: number;
   slug: 'hearing' | 'letters' | 'syllables' | 'words' | 'sentences' | 'fluency';
   title: string;
-  ageRange: string;
   goal: string;
   transitionCriterion: string;
   masteryThreshold: number;
@@ -104,7 +104,6 @@ export const LEVELS: LevelMeta[] = [
     id: 0,
     slug: 'hearing',
     title: 'Слух',
-    ageRange: '3–4 года',
     goal: 'Рифмы, первый и последний звук, деление слов на слоги на слух',
     transitionCriterion: '80% точных ответов в играх на слух',
     masteryThreshold: 0.8,
@@ -113,7 +112,6 @@ export const LEVELS: LevelMeta[] = [
     id: 1,
     slug: 'letters',
     title: 'Буквы и звуки',
-    ageRange: '4–5 лет',
     goal: 'Связь «звук ↔ буква», обведение по контуру, поиск звука',
     transitionCriterion: 'Узнаёт 18 базовых звуков быстрее 1,5 сек',
     masteryThreshold: 0.8,
@@ -122,7 +120,6 @@ export const LEVELS: LevelMeta[] = [
     id: 2,
     slug: 'syllables',
     title: 'Слоги',
-    ageRange: '4–6 лет',
     goal: 'Слогослияние: тянем согласный и плавно соединяем с гласным',
     transitionCriterion: 'Читает 20 слогов-слияний без подсказки',
     masteryThreshold: 0.8,
@@ -131,7 +128,6 @@ export const LEVELS: LevelMeta[] = [
     id: 3,
     slug: 'words',
     title: 'Слова',
-    ageRange: '5–6 лет',
     goal: 'Слово из 1–3 слогов и мгновенная связь со смыслом',
     transitionCriterion: 'Понимает прочитанные слова и собирает их по слогам',
     masteryThreshold: 0.8,
@@ -140,7 +136,6 @@ export const LEVELS: LevelMeta[] = [
     id: 4,
     slug: 'sentences',
     title: 'Предложения',
-    ageRange: '5–7 лет',
     goal: 'Короткие предложения и выбор подходящей сцены',
     transitionCriterion: 'Понимание прочитанного не ниже 80%',
     masteryThreshold: 0.8,
@@ -149,7 +144,6 @@ export const LEVELS: LevelMeta[] = [
     id: 5,
     slug: 'fluency',
     title: 'Текст и беглость',
-    ageRange: '6–8 лет',
     goal: 'Микротексты, выразительное чтение вслух и пересказ смысла',
     transitionCriterion: 'Уверенное чтение вслух и точный ответ по смыслу',
     masteryThreshold: 0.85,
@@ -674,7 +668,7 @@ export const AUDITORY_TASKS: AuditoryTask[] = [
     word: 'дом',
     options: [
       { id: 'opt_cat_r', label: 'Кот', audioText: 'кот', iconKey: 'cat', isCorrect: false },
-      { id: 'opt_ball_r', label: 'Ком', audioText: 'ком', iconKey: 'ball', isCorrect: true },
+      { id: 'opt_snowball_r', label: 'Ком', audioText: 'ком', iconKey: 'snowball', isCorrect: true },
       { id: 'opt_sun_r', label: 'Солнце', audioText: 'солнце', iconKey: 'sun', isCorrect: false },
     ],
   },
@@ -793,6 +787,44 @@ export const AUDITORY_TASKS: AuditoryTask[] = [
       { id: 'syl12_1', label: '1 слог', audioText: 'один слог', iconKey: 'cat', isCorrect: true },
       { id: 'syl12_2', label: '2 слога', audioText: 'два слога', iconKey: 'cat', isCorrect: false },
       { id: 'syl12_3', label: '3 слога', audioText: 'три слога', iconKey: 'cat', isCorrect: false },
+    ],
+  },
+  {
+    id: 'aud_13',
+    kind: 'rhyme',
+    promptAudio: 'Какое слово рифмуется со словом мама?',
+    promptText: 'Подбери рифму к слову «МАМА»',
+    word: 'мама',
+    options: [
+      { id: 'opt_frame_13', label: 'Рама', audioText: 'рама', iconKey: 'frame', isCorrect: true },
+      { id: 'opt_soap_13', label: 'Мыло', audioText: 'мыло', iconKey: 'soap', isCorrect: false },
+      { id: 'opt_cat_13', label: 'Кот', audioText: 'кот', iconKey: 'cat', isCorrect: false },
+    ],
+  },
+  {
+    id: 'aud_14',
+    kind: 'syllable_count',
+    promptAudio: 'Сколько слогов в слове ли-са? Прохлопай!',
+    promptText: 'Прохлопай слово «ЛИ\u2011СА» — сколько слогов?',
+    word: 'лиса',
+    syllables: 2,
+    options: [
+      { id: 'syl14_1', label: '1 слог', audioText: 'один слог', iconKey: 'fox', isCorrect: false },
+      { id: 'syl14_2', label: '2 слога', audioText: 'два слога', iconKey: 'fox', isCorrect: true },
+      { id: 'syl14_3', label: '3 слога', audioText: 'три слога', iconKey: 'fox', isCorrect: false },
+    ],
+  },
+  {
+    id: 'aud_15',
+    kind: 'syllable_count',
+    promptAudio: 'Сколько слогов в слове зонт? Прохлопай!',
+    promptText: 'Прохлопай слово «ЗОНТ» — сколько слогов?',
+    word: 'зонт',
+    syllables: 1,
+    options: [
+      { id: 'syl15_1', label: '1 слог', audioText: 'один слог', iconKey: 'umbrella', isCorrect: true },
+      { id: 'syl15_2', label: '2 слога', audioText: 'два слога', iconKey: 'umbrella', isCorrect: false },
+      { id: 'syl15_3', label: '3 слога', audioText: 'три слога', iconKey: 'umbrella', isCorrect: false },
     ],
   },
 ];
@@ -918,6 +950,24 @@ export const WORDS: WordUnit[] = [
     distractorKeys: ['cat', 'forest'],
     requiredLetters: ['Л', 'И', 'С', 'А'],
   },
+  {
+    id: 'w_nora',
+    word: 'НОРА',
+    syllables: ['НО', 'РА'],
+    meaningHint: 'Уютный домик лисички в земле',
+    illustrationKey: 'burrow',
+    distractorKeys: ['forest', 'house'],
+    requiredLetters: ['Н', 'О', 'Р', 'А'],
+  },
+  {
+    id: 'w_kom',
+    word: 'КОМ',
+    syllables: ['КО', 'М'],
+    meaningHint: 'Круглый снежный шарик зимой',
+    illustrationKey: 'snowball',
+    distractorKeys: ['ball', 'sun'],
+    requiredLetters: ['К', 'О', 'М'],
+  },
 ];
 
 export const SENTENCES: SentenceUnit[] = [
@@ -976,6 +1026,39 @@ export const SENTENCES: SentenceUnit[] = [
       { key: 'umbrella', caption: 'Яркий зонтик от дождя' },
     ],
   },
+  {
+    id: 'sent_6',
+    text: 'Над домом яркое солнце.',
+    words: ['Над', 'домом', 'яркое', 'солнце'],
+    correctScene: 'sun',
+    sceneCaption: 'Тёплое солнце над лугом',
+    distractorScenes: [
+      { key: 'moon', caption: 'Ночная луна над холмами' },
+      { key: 'umbrella', caption: 'Яркий зонт под дождём' },
+    ],
+  },
+  {
+    id: 'sent_7',
+    text: 'У мамы тёплое молоко.',
+    words: ['У', 'мамы', 'тёплое', 'молоко'],
+    correctScene: 'milk',
+    sceneCaption: 'Кружка тёплого молока',
+    distractorScenes: [
+      { key: 'lemon', caption: 'Жёлтый лимон с листочком' },
+      { key: 'soap', caption: 'Душистое мыло' },
+    ],
+  },
+  {
+    id: 'sent_8',
+    text: 'В синей реке плывёт рыба.',
+    words: ['В', 'синей', 'реке', 'плывёт', 'рыба'],
+    correctScene: 'fish',
+    sceneCaption: 'Рыбка в чистой воде',
+    distractorScenes: [
+      { key: 'fox', caption: 'Рыжая лисичка в лесу' },
+      { key: 'cat', caption: 'Рыжий кот спит дома' },
+    ],
+  },
 ];
 
 export const STORIES: StoryUnit[] = [
@@ -1022,6 +1105,36 @@ export const STORIES: StoryUnit[] = [
       { id: 'st3_a', text: 'Яркий зонт', isCorrect: true },
       { id: 'st3_b', text: 'Кружку молока', isCorrect: false },
       { id: 'st3_c', text: 'Золотую рыбку', isCorrect: false },
+    ],
+  },
+  {
+    id: 'story_4',
+    title: 'Солнечное утро',
+    sentences: [
+      'Утром за окном засияло солнце.',
+      'Рыжий кот проснулся на мягком коврике.',
+      'Мама налила ему тёплое молоко.',
+    ],
+    comprehensionQuestion: 'Кто проснулся солнечным утром?',
+    options: [
+      { id: 'st4_a', text: 'Рыжий кот', isCorrect: true },
+      { id: 'st4_b', text: 'Хитрая лиса', isCorrect: false },
+      { id: 'st4_c', text: 'Золотая рыбка', isCorrect: false },
+    ],
+  },
+  {
+    id: 'story_5',
+    title: 'Лесная нора',
+    sentences: [
+      'Вечером в лесу стало тихо.',
+      'Над деревьями взошла круглая луна.',
+      'Рыжая лиса вернулась в уютную нору.',
+    ],
+    comprehensionQuestion: 'Куда вернулась лиса вечером?',
+    options: [
+      { id: 'st5_a', text: 'В уютную нору', isCorrect: true },
+      { id: 'st5_b', text: 'К кружке молока', isCorrect: false },
+      { id: 'st5_c', text: 'К чистой раме', isCorrect: false },
     ],
   },
 ];

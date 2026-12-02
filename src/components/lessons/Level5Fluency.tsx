@@ -1,6 +1,24 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { Mic, Square, Play, Volume2, CheckCircle2, ArrowRight, ShieldCheck, Sparkles, Loader2 } from 'lucide-react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import {
+  Mic,
+  Square,
+  Play,
+  Volume2,
+  CheckCircle2,
+  ArrowRight,
+  ShieldCheck,
+  Sparkles,
+  Loader2,
+  RotateCcw,
+} from 'lucide-react';
 import { STORIES } from '../../engine/curriculum';
+import {
+  buildStorySequencePuzzle,
+  isStorySequenceCorrect,
+  LessonNumber,
+  STORY_CLAIMS,
+  StorySequenceLine,
+} from '../../engine/lessons';
 import { buildAiContextFromState, evaluateAsrAttempt, LearnerState } from '../../engine/mastery';
 import { scrollPageToTop } from '../../utils/scroll';
 import { loadAiStories, saveAiStory } from '../../utils/storyLibrary';
@@ -10,6 +28,7 @@ import {
   startRussianRecognition,
   SpeechRecognitionHandle,
 } from '../../utils/speech';
+import { LessonStepCompleteCard, LessonSubNav } from './LessonSubNav';
 
 type FluencyStory = (typeof STORIES)[number] & { isAiGenerated?: boolean };
 
@@ -40,6 +59,11 @@ export const Level5Fluency: React.FC<Level5FluencyProps> = ({
   onFinishMicroLesson,
   onRecordedClipChange,
 }) => {
+  const [activeLesson, setActiveLesson] = useState<LessonNumber>(1);
+  const [completedLessons, setCompletedLessons] = useState<LessonNumber[]>([]);
+  const [lessonFinished, setLessonFinished] = useState(false);
+
+  // Lesson 1 state
   const [customStories, setCustomStories] = useState<FluencyStory[]>(() => loadAiStories());
   const [storyIdx, setStoryIdx] = useState(0);
   const [activeLine, setActiveLine] = useState(0);
@@ -54,6 +78,16 @@ export const Level5Fluency: React.FC<Level5FluencyProps> = ({
   const [audioUrl, setAudioUrl] = useState<string | null>(null);
   const [questionSolved, setQuestionSolved] = useState(false);
 
+  // Lesson 2 state (Story sequencing)
+  const [seqStoryIdx, setSeqStoryIdx] = useState(0);
+  const [placedLines, setPlacedLines] = useState<StorySequenceLine[]>([]);
+  const [seqResult, setSeqResult] = useState<'idle' | 'success' | 'retry'>('idle');
+
+  // Lesson 3 state (Truth or Fiction)
+  const [claimIdx, setClaimIdx] = useState(0);
+  const [claimPicked, setClaimPicked] = useState<boolean | null>(null);
+  const [claimResult, setClaimResult] = useState<'idle' | 'success' | 'retry'>('idle');
+
   const recHandleRef = useRef<SpeechRecognitionHandle | null>(null);
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const mediaStreamRef = useRef<MediaStream | null>(null);
@@ -64,6 +98,12 @@ export const Level5Fluency: React.FC<Level5FluencyProps> = ({
   const allStories: FluencyStory[] = [...STORIES, ...customStories];
   const story = allStories[storyIdx] ?? allStories[0];
   const currentSentence = story.sentences[activeLine] ?? story.sentences[0];
+
+  const seqStory = STORIES[seqStoryIdx] ?? STORIES[0];
+  const scrambledLines = useMemo(() => buildStorySequencePuzzle(seqStory), [seqStory]);
+
+  const claim = STORY_CLAIMS[claimIdx] ?? STORY_CLAIMS[0];
+  const claimStory = STORIES.find((s) => s.id === claim.storyId);
 
   const clearReadAlongTimers = () => {
     for (const timer of readAlongTimersRef.current) {
@@ -79,6 +119,27 @@ export const Level5Fluency: React.FC<Level5FluencyProps> = ({
     }
     setAudioUrl(null);
     onRecordedClipChange(false);
+  };
+
+  const switchLesson = (lesson: LessonNumber) => {
+    clearReadAlongTimers();
+    clearLocalClip();
+    setActiveLesson(lesson);
+    setLessonFinished(false);
+    setQuestionSolved(false);
+    setAsrFeedback(null);
+    setPlacedLines([]);
+    setSeqResult('idle');
+    setClaimPicked(null);
+    setClaimResult('idle');
+    scrollPageToTop();
+  };
+
+  const finishCurrentLesson = () => {
+    setCompletedLessons((prev) => (prev.includes(activeLesson) ? prev : [...prev, activeLesson]));
+    setLessonFinished(true);
+    playSoftChime('celebrate', soundEnabled);
+    scrollPageToTop();
   };
 
   const handleSelectStory = (index: number) => {
@@ -124,7 +185,6 @@ export const Level5Fluency: React.FC<Level5FluencyProps> = ({
 
     setIsListening(true);
 
-    // Local-only recording for child self-playback ("Послушай себя")
     if (typeof navigator !== 'undefined' && navigator.mediaDevices?.getUserMedia) {
       try {
         const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
@@ -153,7 +213,6 @@ export const Level5Fluency: React.FC<Level5FluencyProps> = ({
       } catch {
         mediaStreamRef.current?.getTracks().forEach((track) => track.stop());
         mediaStreamRef.current = null;
-        // Microphone permission denied or unavailable in headless browser; graceful fallback below
       }
     }
 
@@ -166,7 +225,6 @@ export const Level5Fluency: React.FC<Level5FluencyProps> = ({
         }
       },
       onError: () => {
-        // Never punish child if mic/ASR fails
         const fallback = evaluateAsrAttempt(currentSentence, '', 0.2);
         setAsrFeedback(fallback);
       },
@@ -180,7 +238,6 @@ export const Level5Fluency: React.FC<Level5FluencyProps> = ({
 
     recHandleRef.current = handle;
     if (!handle.supported) {
-      // Headless or browser without Web Speech ASR: enter gentle non-punitive parent-confirm flow
       setTimeout(() => {
         setIsListening(false);
         if (mediaRecorderRef.current && mediaRecorderRef.current.state === 'recording') {
@@ -279,250 +336,546 @@ export const Level5Fluency: React.FC<Level5FluencyProps> = ({
       setActiveLine(0);
       setAsrFeedback(null);
       setQuestionSolved(false);
+      scrollPageToTop();
     } else {
-      onFinishMicroLesson();
+      finishCurrentLesson();
     }
-    scrollPageToTop();
+  };
+
+  const handlePlaceSequenceLine = (line: StorySequenceLine) => {
+    if (seqResult === 'success') return;
+    if (placedLines.some((l) => l.id === line.id)) return;
+    speakRussian(line.text, soundEnabled, 0.85, 'sentence');
+    const next = [...placedLines, line];
+    setPlacedLines(next);
+
+    if (next.length === seqStory.sentences.length) {
+      const isCorrect = isStorySequenceCorrect(seqStory, next);
+      onAttempt({
+        itemId: seqStory.id,
+        label: seqStory.title,
+        level: 5,
+        isCorrect,
+        responseMs: 2500,
+      });
+      if (isCorrect) {
+        playSoftChime('success', soundEnabled);
+        setSeqResult('success');
+        onStoryComplete(seqStory.id);
+      } else {
+        playSoftChime('gentle', soundEnabled);
+        speakRussian('Послушай ещё раз!', soundEnabled, 0.9, 'sentence');
+        setSeqResult('retry');
+      }
+    } else {
+      setSeqResult('idle');
+    }
+  };
+
+  const handleRemoveSequenceLine = (id: string) => {
+    if (seqResult === 'success') return;
+    setPlacedLines((prev) => prev.filter((l) => l.id !== id));
+    setSeqResult('idle');
+  };
+
+  const handlePickClaim = (answerIsTrue: boolean) => {
+    setClaimPicked(answerIsTrue);
+    const isCorrect = answerIsTrue === claim.isTrue;
+    onAttempt({
+      itemId: claim.storyId,
+      label: claim.storyTitle,
+      level: 5,
+      isCorrect,
+      responseMs: 2200,
+    });
+    if (isCorrect) {
+      playSoftChime('success', soundEnabled);
+      speakRussian('Молодец! Верно!', soundEnabled, 0.9, 'sentence');
+      setClaimResult('success');
+      onStoryComplete(claim.storyId);
+    } else {
+      playSoftChime('gentle', soundEnabled);
+      speakRussian('Послушай ещё раз!', soundEnabled, 0.9, 'sentence');
+      setClaimResult('retry');
+    }
   };
 
   return (
     <div className="space-y-6" data-testid="level-5-stage">
-      <div className="flex flex-wrap items-center justify-between gap-4 border-b-2 border-sky-200/80 pb-4">
-        <div className="text-sm text-slate-600 font-mono-num font-semibold">
-          История {storyIdx + 1} из {allStories.length}
-        </div>
-        <div className="flex flex-wrap items-center gap-2.5">
-          <button
-            type="button"
-            onClick={handleGeneratePersonalStory}
-            disabled={isGeneratingStory}
-            className="btn-toy inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl border-2 border-b-4 border-violet-300 bg-violet-50 text-violet-950 font-display font-extrabold hover:bg-violet-100 disabled:opacity-60 cursor-pointer whitespace-nowrap shrink-0"
-          >
-            {isGeneratingStory ? (
-              <Loader2 className="w-4 h-4 text-violet-700 animate-spin" />
-            ) : (
-              <Sparkles className="w-4 h-4 text-violet-700" />
-            )}
-            {isGeneratingStory ? 'Сочиняем историю...' : 'Личная история'}
-          </button>
+      <LessonSubNav
+        levelId={5}
+        activeLesson={activeLesson}
+        completedLessons={completedLessons}
+        accent="violet"
+        onSelectLesson={switchLesson}
+      />
 
-          <button
-            type="button"
-            onClick={() => {
-              clearReadAlongTimers();
-              setActiveLine(0);
-              speakRussian(story.sentences.join(' '), soundEnabled, 0.88, 'sentence');
-              let elapsedMs = 0;
-              story.sentences.forEach((line, i) => {
-                if (i > 0) {
-                  const timer = window.setTimeout(() => {
-                    setActiveLine(i);
-                  }, elapsedMs);
-                  readAlongTimersRef.current.push(timer);
-                }
-                const wordCount = line.trim().split(/\s+/).filter(Boolean).length;
-                elapsedMs += Math.max(1500, wordCount * 560);
-              });
-            }}
-            aria-label="Послушать всю историю"
-            className="btn-toy inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-sky-50 text-sky-900 border-2 border-b-4 border-sky-200 font-display font-extrabold hover:bg-sky-100 cursor-pointer whitespace-nowrap shrink-0"
-          >
-            <Volume2 className="w-5 h-5 text-sky-600" />
-            Слушать
-          </button>
-        </div>
-      </div>
-
-      {storyGenError && (
-        <div
-          role="alert"
-          data-testid="ai-story-error"
-          className="animate-gentle-wobble rounded-2xl border-2 border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-950 font-medium"
-        >
-          {storyGenError}
-        </div>
-      )}
-
-      {customStories.length > 0 && (
-        <details className="rounded-2xl border border-violet-200 bg-violet-50/70 px-4 py-3">
-          <summary className="cursor-pointer font-display text-sm font-extrabold text-violet-950">
-            Мои истории ({customStories.length})
-          </summary>
-          <div className="mt-3 flex flex-wrap gap-2">
-            {customStories.map((savedStory, index) => {
-              const globalIndex = STORIES.length + index;
-              return (
-                <button
-                  key={savedStory.id}
-                  type="button"
-                  onClick={() => handleSelectStory(globalIndex)}
-                  className={`rounded-xl border px-3 py-2 text-left text-xs font-bold transition-colors cursor-pointer ${
-                    story.id === savedStory.id
-                      ? 'border-violet-400 bg-violet-600 text-white'
-                      : 'border-violet-200 bg-white text-violet-900 hover:border-violet-400'
-                  }`}
-                >
-                  {savedStory.title}
-                </button>
-              );
-            })}
-          </div>
-        </details>
-      )}
-
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-        {/* Story text with reading guide */}
-        <div className="lg:col-span-7 hc-surface bg-white/95 border-2 border-violet-200 rounded-3xl p-6 sm:p-8 space-y-6 shadow-sm">
-          <div className="space-y-1">
-            {story.isAiGenerated && (
-              <div className="text-xs font-bold text-violet-700">
-                Подобрано по знакомым словам · Для {state.childName}
-              </div>
-            )}
-            <h2 className="font-display text-2xl sm:text-3xl font-black text-slate-900">{story.title}</h2>
-          </div>
-
-          <div className="space-y-3">
-            {story.sentences.map((line, idx) => {
-              const isActive = idx === activeLine;
-              return (
-                <button
-                  key={line}
-                  type="button"
-                  onClick={() => {
-                    clearReadAlongTimers();
-                    setActiveLine(idx);
-                    speakRussian(line, soundEnabled, 0.85, 'sentence');
-                  }}
-                  data-active-line={isActive ? 'true' : undefined}
-                  className={`btn-toy w-full text-left px-5 py-4 rounded-2xl border-2 border-b-4 cursor-pointer text-xl sm:text-2xl font-display font-bold transition-colors ${
-                    isActive
-                      ? 'bg-sky-50 border-sky-400 text-slate-950 ring-2 ring-sky-300/50'
-                      : 'bg-slate-50/80 border-slate-200 text-slate-600 hover:text-slate-900 hover:border-sky-300'
-                  }`}
-                >
-                  {line}
-                </button>
-              );
-            })}
-          </div>
-
-          <div className="flex flex-wrap items-center gap-3 pt-2">
-            {!isListening ? (
+      {lessonFinished ? (
+        <LessonStepCompleteCard
+          levelId={5}
+          lessonNumber={activeLesson}
+          onNextLesson={activeLesson < 3 ? switchLesson : undefined}
+          onFinishLevel={onFinishMicroLesson}
+        />
+      ) : activeLesson === 1 ? (
+        <div className="space-y-6">
+          <div className="flex flex-wrap items-center justify-between gap-4 border-b-2 border-sky-200/80 pb-4">
+            <div className="text-sm text-slate-600 font-mono-num font-semibold">
+              История {storyIdx + 1} из {allStories.length}
+            </div>
+            <div className="flex flex-wrap items-center gap-2.5">
               <button
                 type="button"
-                onClick={handleStartReadAloud}
-                className="btn-toy inline-flex items-center gap-2 px-5 py-3 rounded-2xl bg-sky-500 text-white font-display font-extrabold border-b-4 border-sky-700 hover:bg-sky-600 cursor-pointer"
+                onClick={handleGeneratePersonalStory}
+                disabled={isGeneratingStory}
+                className="btn-toy inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl border-2 border-b-4 border-violet-300 bg-violet-50 text-violet-950 font-display font-extrabold hover:bg-violet-100 disabled:opacity-60 cursor-pointer whitespace-nowrap shrink-0"
               >
-                <Mic className="w-5 h-5" />
-                Прочитать строку вслух
+                {isGeneratingStory ? (
+                  <Loader2 className="w-4 h-4 text-violet-700 animate-spin" />
+                ) : (
+                  <Sparkles className="w-4 h-4 text-violet-700" />
+                )}
+                {isGeneratingStory ? 'Сочиняем историю...' : 'Личная история'}
               </button>
-            ) : (
+
               <button
                 type="button"
-                onClick={handleStopReadAloud}
-                className="btn-toy inline-flex items-center gap-2 px-5 py-3 rounded-2xl bg-rose-600 text-white font-display font-extrabold border-b-4 border-rose-800 hover:bg-rose-700 cursor-pointer"
+                onClick={() => {
+                  clearReadAlongTimers();
+                  setActiveLine(0);
+                  speakRussian(story.sentences.join(' '), soundEnabled, 0.88, 'sentence');
+                  let elapsedMs = 0;
+                  story.sentences.forEach((line, i) => {
+                    if (i > 0) {
+                      const timer = window.setTimeout(() => {
+                        setActiveLine(i);
+                      }, elapsedMs);
+                      readAlongTimersRef.current.push(timer);
+                    }
+                    const wordCount = line.trim().split(/\s+/).filter(Boolean).length;
+                    elapsedMs += Math.max(1500, wordCount * 560);
+                  });
+                }}
+                aria-label="Послушать всю историю"
+                className="btn-toy inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-sky-50 text-sky-900 border-2 border-b-4 border-sky-200 font-display font-extrabold hover:bg-sky-100 cursor-pointer whitespace-nowrap shrink-0"
               >
-                <Square className="w-4 h-4" />
-                Остановить запись
+                <Volume2 className="w-5 h-5 text-sky-600" />
+                Слушать
               </button>
-            )}
-
-            {audioUrl && (
-              <button
-                type="button"
-                onClick={handlePlaySelf}
-                className="btn-toy inline-flex items-center gap-2 px-4 py-3 rounded-2xl border-2 border-b-4 border-slate-300 bg-white text-slate-800 font-display font-bold hover:bg-slate-50 cursor-pointer"
-              >
-                <Play className="w-4 h-4 text-sky-600" />
-                Послушать себя
-              </button>
-            )}
-
-            <button
-              type="button"
-              onClick={handleParentConfirm}
-              className="btn-toy inline-flex items-center gap-2 px-4 py-3 rounded-2xl border-2 border-b-4 border-emerald-300 bg-emerald-50 text-emerald-900 font-display font-extrabold hover:bg-emerald-100 cursor-pointer"
-            >
-              <ShieldCheck className="w-4 h-4 text-emerald-700" />
-              Подтвердить чтение
-            </button>
+            </div>
           </div>
 
-          {asrFeedback && (
+          {storyGenError && (
             <div
-              role="status"
-              className={`rounded-2xl border-2 p-4 text-sm font-medium ${
-                asrFeedback.status === 'accepted'
-                  ? 'animate-card-pop bg-emerald-50 border-emerald-300 text-emerald-950'
-                  : 'bg-amber-50 border-amber-300 text-amber-950'
-              }`}
+              role="alert"
+              data-testid="ai-story-error"
+              className="animate-gentle-wobble rounded-2xl border-2 border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-950 font-medium"
             >
-              <div>{asrFeedback.feedback}</div>
-              {asrFeedback.transcript && (
-                <div className="text-xs text-slate-600 mt-1">Услышано: «{asrFeedback.transcript}»</div>
-              )}
+              {storyGenError}
             </div>
           )}
-        </div>
 
-        {/* Comprehension Check */}
-        <div className="lg:col-span-5 hc-surface bg-white/95 border-2 border-amber-200 rounded-3xl p-6 space-y-5 shadow-sm">
-          <div className="flex items-start justify-between gap-3">
-            <div>
-              <div className="text-xs font-bold text-amber-700">Проверка понимания</div>
-              <h3 className="font-display text-2xl font-black text-slate-900 mt-1">{story.comprehensionQuestion}</h3>
-            </div>
-            <button
-              type="button"
-              onClick={() => speakRussian(story.comprehensionQuestion, soundEnabled, 0.88, 'sentence')}
-              aria-label="Послушать вопрос"
-              className="btn-toy p-2.5 rounded-xl bg-amber-50 border border-b-2 border-amber-200 text-amber-800 hover:bg-amber-100 cursor-pointer shrink-0"
-            >
-              <Volume2 className="w-4 h-4" />
-            </button>
-          </div>
+          {customStories.length > 0 && (
+            <details className="rounded-2xl border border-violet-200 bg-violet-50/70 px-4 py-3">
+              <summary className="cursor-pointer font-display text-sm font-extrabold text-violet-950">
+                Мои истории ({customStories.length})
+              </summary>
+              <div className="mt-3 flex flex-wrap gap-2">
+                {customStories.map((savedStory, index) => {
+                  const globalIndex = STORIES.length + index;
+                  return (
+                    <button
+                      key={savedStory.id}
+                      type="button"
+                      onClick={() => handleSelectStory(globalIndex)}
+                      className={`rounded-xl border px-3 py-2 text-left text-xs font-bold transition-colors cursor-pointer ${
+                        story.id === savedStory.id
+                          ? 'border-violet-400 bg-violet-600 text-white'
+                          : 'border-violet-200 bg-white text-violet-900 hover:border-violet-400'
+                      }`}
+                    >
+                      {savedStory.title}
+                    </button>
+                  );
+                })}
+              </div>
+            </details>
+          )}
 
-          <div className="space-y-3">
-            {story.options.map((opt) => (
-              <div key={opt.id} className="flex items-stretch gap-2">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+            <div className="lg:col-span-7 hc-surface bg-white/95 border-2 border-violet-200 rounded-3xl p-6 sm:p-8 space-y-6 shadow-sm">
+              <div className="space-y-1">
+                {story.isAiGenerated && (
+                  <div className="text-xs font-bold text-violet-700">
+                    Подобрано по знакомым словам · Для {state.childName}
+                  </div>
+                )}
+                <h2 className="font-display text-2xl sm:text-3xl font-black text-slate-900">{story.title}</h2>
+              </div>
+
+              <div className="space-y-3">
+                {story.sentences.map((line, idx) => {
+                  const isActive = idx === activeLine;
+                  return (
+                    <button
+                      key={line}
+                      type="button"
+                      onClick={() => {
+                        clearReadAlongTimers();
+                        setActiveLine(idx);
+                        speakRussian(line, soundEnabled, 0.85, 'sentence');
+                      }}
+                      data-active-line={isActive ? 'true' : undefined}
+                      className={`btn-toy w-full text-left px-5 py-4 rounded-2xl border-2 border-b-4 cursor-pointer text-xl sm:text-2xl font-display font-bold transition-colors ${
+                        isActive
+                          ? 'bg-sky-50 border-sky-400 text-slate-950 ring-2 ring-sky-300/50'
+                          : 'bg-slate-50/80 border-slate-200 text-slate-600 hover:text-slate-900 hover:border-sky-300'
+                      }`}
+                    >
+                      {line}
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div className="flex flex-wrap items-center gap-3 pt-2">
+                {!isListening ? (
+                  <button
+                    type="button"
+                    onClick={handleStartReadAloud}
+                    className="btn-toy inline-flex items-center gap-2 px-5 py-3 rounded-2xl bg-sky-500 text-white font-display font-extrabold border-b-4 border-sky-700 hover:bg-sky-600 cursor-pointer"
+                  >
+                    <Mic className="w-5 h-5" />
+                    Прочитать строку вслух
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={handleStopReadAloud}
+                    className="btn-toy inline-flex items-center gap-2 px-5 py-3 rounded-2xl bg-rose-600 text-white font-display font-extrabold border-b-4 border-rose-800 hover:bg-rose-700 cursor-pointer"
+                  >
+                    <Square className="w-4 h-4" />
+                    Остановить запись
+                  </button>
+                )}
+
+                {audioUrl && (
+                  <button
+                    type="button"
+                    onClick={handlePlaySelf}
+                    className="btn-toy inline-flex items-center gap-2 px-4 py-3 rounded-2xl border-2 border-b-4 border-slate-300 bg-white text-slate-800 font-display font-bold hover:bg-slate-50 cursor-pointer"
+                  >
+                    <Play className="w-4 h-4 text-sky-600" />
+                    Послушать себя
+                  </button>
+                )}
+
                 <button
                   type="button"
-                  onClick={() => handleAnswerQuestion(opt.isCorrect)}
-                  className="btn-toy flex-1 text-left px-4 py-3.5 rounded-2xl border-2 border-b-4 border-sky-200 bg-sky-50/50 hover:border-sky-400 hover:bg-sky-100/70 font-display font-bold text-slate-900 cursor-pointer"
+                  onClick={handleParentConfirm}
+                  className="btn-toy inline-flex items-center gap-2 px-4 py-3 rounded-2xl border-2 border-b-4 border-emerald-300 bg-emerald-50 text-emerald-900 font-display font-extrabold hover:bg-emerald-100 cursor-pointer"
                 >
-                  {opt.text}
+                  <ShieldCheck className="w-4 h-4 text-emerald-700" />
+                  Подтвердить чтение
                 </button>
+              </div>
+
+              {asrFeedback && (
+                <div
+                  role="status"
+                  className={`rounded-2xl border-2 p-4 text-sm font-medium ${
+                    asrFeedback.status === 'accepted'
+                      ? 'animate-card-pop bg-emerald-50 border-emerald-300 text-emerald-950'
+                      : 'bg-amber-50 border-amber-300 text-amber-950'
+                  }`}
+                >
+                  <div>{asrFeedback.feedback}</div>
+                  {asrFeedback.transcript && (
+                    <div className="text-xs text-slate-600 mt-1">Услышано: «{asrFeedback.transcript}»</div>
+                  )}
+                </div>
+              )}
+            </div>
+
+            <div className="lg:col-span-5 hc-surface bg-white/95 border-2 border-amber-200 rounded-3xl p-6 space-y-5 shadow-sm">
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <div className="text-xs font-bold text-amber-700">Проверка понимания</div>
+                  <h3 className="font-display text-2xl font-black text-slate-900 mt-1">{story.comprehensionQuestion}</h3>
+                </div>
                 <button
                   type="button"
-                  onClick={() => speakRussian(opt.text, soundEnabled, 0.88, 'sentence')}
-                  aria-label={`Послушать вариант ответа: ${opt.text}`}
-                  className="btn-toy px-3 rounded-2xl border-2 border-b-4 border-sky-200 bg-white text-sky-700 hover:bg-sky-50 cursor-pointer shrink-0"
+                  onClick={() => speakRussian(story.comprehensionQuestion, soundEnabled, 0.88, 'sentence')}
+                  aria-label="Послушать вопрос"
+                  className="btn-toy p-2.5 rounded-xl bg-amber-50 border border-b-2 border-amber-200 text-amber-800 hover:bg-amber-100 cursor-pointer shrink-0"
                 >
                   <Volume2 className="w-4 h-4" />
                 </button>
               </div>
-            ))}
+
+              <div className="space-y-3">
+                {story.options.map((opt) => (
+                  <div key={opt.id} className="flex items-stretch gap-2">
+                    <button
+                      type="button"
+                      onClick={() => handleAnswerQuestion(opt.isCorrect)}
+                      className="btn-toy flex-1 text-left px-4 py-3.5 rounded-2xl border-2 border-b-4 border-sky-200 bg-sky-50/50 hover:border-sky-400 hover:bg-sky-100/70 font-display font-bold text-slate-900 cursor-pointer"
+                    >
+                      {opt.text}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => speakRussian(opt.text, soundEnabled, 0.88, 'sentence')}
+                      aria-label={`Послушать вариант ответа: ${opt.text}`}
+                      className="btn-toy px-3 rounded-2xl border-2 border-b-4 border-sky-200 bg-white text-sky-700 hover:bg-sky-50 cursor-pointer shrink-0"
+                    >
+                      <Volume2 className="w-4 h-4" />
+                    </button>
+                  </div>
+                ))}
+              </div>
+
+              {questionSolved && (
+                <div className="animate-card-pop rounded-2xl bg-emerald-50 border-2 border-emerald-300 p-4 space-y-3">
+                  <div className="flex items-center gap-2 text-emerald-950 font-bold">
+                    <CheckCircle2 className="w-5 h-5 text-emerald-700" />
+                    История прочитана и понята!
+                  </div>
+                  <button
+                    type="button"
+                    onClick={handleNextStory}
+                    className="btn-toy w-full inline-flex items-center justify-center gap-2 px-4 py-3 rounded-2xl bg-emerald-600 text-white font-display font-extrabold border-b-4 border-emerald-800 hover:bg-emerald-700 cursor-pointer"
+                  >
+                    {storyIdx < allStories.length - 1 ? 'Следующая история' : 'Завершить урок 1'}
+                    <ArrowRight className="w-4 h-4" />
+                  </button>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      ) : activeLesson === 2 ? (
+        /* Lesson 2: Перепутанные события */
+        <div className="hc-surface bg-white/95 border-2 border-violet-200 rounded-3xl p-6 sm:p-8 max-w-4xl mx-auto space-y-6 shadow-sm">
+          <div className="flex flex-wrap items-center justify-between gap-4 border-b border-violet-100 pb-4">
+            <span className="font-mono-num text-sm font-bold text-slate-600">
+              История {seqStoryIdx + 1} / {STORIES.length}
+            </span>
+            <button
+              type="button"
+              onClick={() => {
+                setPlacedLines([]);
+                setSeqResult('idle');
+              }}
+              className="btn-toy inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-b-2 border-slate-300 bg-white text-xs font-extrabold text-slate-700 hover:bg-slate-50 cursor-pointer"
+            >
+              <RotateCcw className="w-3.5 h-3.5" />
+              Сбросить порядок
+            </button>
           </div>
 
-          {questionSolved && (
-            <div className="animate-card-pop rounded-2xl bg-emerald-50 border-2 border-emerald-300 p-4 space-y-3">
+          <div className="text-center space-y-2">
+            <div className="text-xs font-bold text-violet-700">Восстанови историю «{seqStory.title}»</div>
+            <h2 className="font-display text-2xl sm:text-3xl font-black text-slate-900">
+              Что было сначала, что потом, а что в конце?
+            </h2>
+          </div>
+
+          <div className="space-y-2.5 max-w-2xl mx-auto">
+            {['1. Сначала', '2. Потом', '3. В конце'].map((stepLabel, slotIdx) => {
+              const placed = placedLines[slotIdx];
+              return (
+                <div
+                  key={stepLabel}
+                  data-testid={`sequence-slot-${slotIdx}`}
+                  className={`rounded-2xl border-2 px-4 py-3 flex items-center justify-between gap-3 min-h-[60px] ${
+                    seqResult === 'success'
+                      ? 'border-emerald-400 bg-emerald-50/70'
+                      : placed
+                        ? 'border-sky-300 bg-sky-50/60'
+                        : 'border-dashed border-violet-300 bg-violet-50/30'
+                  }`}
+                >
+                  <span className="text-xs font-extrabold uppercase tracking-wide text-violet-800 shrink-0 w-24">
+                    {stepLabel}
+                  </span>
+                  {placed ? (
+                    <button
+                      type="button"
+                      onClick={() => handleRemoveSequenceLine(placed.id)}
+                      className="flex-1 text-left font-display text-lg font-bold text-slate-900 hover:text-rose-700 cursor-pointer"
+                    >
+                      {placed.text}
+                    </button>
+                  ) : (
+                    <span className="flex-1 text-sm text-slate-400 font-semibold">Выбери предложение ниже…</span>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+
+          <div className="space-y-3 max-w-2xl mx-auto">
+            {scrambledLines.map((line) => {
+              const isUsed = placedLines.some((p) => p.id === line.id);
+              return (
+                <div key={line.id} className="flex items-stretch gap-2">
+                  <button
+                    type="button"
+                    disabled={isUsed}
+                    onClick={() => handlePlaceSequenceLine(line)}
+                    className={`btn-toy flex-1 text-left px-5 py-3.5 rounded-2xl border-2 border-b-4 font-display text-lg font-bold transition-all ${
+                      isUsed
+                        ? 'bg-slate-100 border-slate-200 text-slate-300 cursor-default'
+                        : 'bg-violet-50/60 border-violet-200 text-slate-900 hover:border-violet-400 hover:bg-violet-100/70 cursor-pointer'
+                    }`}
+                  >
+                    {line.text}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => speakRussian(line.text, soundEnabled, 0.85, 'sentence')}
+                    aria-label={`Послушать строку: ${line.text}`}
+                    className="btn-toy px-3.5 rounded-2xl border-2 border-b-4 border-sky-200 bg-white text-sky-700 hover:bg-sky-50 cursor-pointer shrink-0"
+                  >
+                    <Volume2 className="w-4 h-4" />
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+
+          {seqResult === 'success' && (
+            <div className="animate-card-pop rounded-2xl bg-emerald-50 border-2 border-emerald-300 p-4 flex flex-wrap items-center justify-between gap-4">
               <div className="flex items-center gap-2 text-emerald-950 font-bold">
                 <CheckCircle2 className="w-5 h-5 text-emerald-700" />
-                История прочитана и понята!
+                История собрана по порядку!
               </div>
               <button
                 type="button"
-                onClick={handleNextStory}
-                className="btn-toy w-full inline-flex items-center justify-center gap-2 px-4 py-3 rounded-2xl bg-emerald-600 text-white font-display font-extrabold border-b-4 border-emerald-800 hover:bg-emerald-700 cursor-pointer"
+                onClick={() => {
+                  if (seqStoryIdx < STORIES.length - 1) {
+                    setSeqStoryIdx((i) => i + 1);
+                    setPlacedLines([]);
+                    setSeqResult('idle');
+                  } else {
+                    finishCurrentLesson();
+                  }
+                }}
+                className="btn-toy inline-flex items-center gap-2 px-5 py-2.5 rounded-2xl bg-emerald-600 text-white font-display font-extrabold border-b-4 border-emerald-800 hover:bg-emerald-700 cursor-pointer"
               >
-                {storyIdx < allStories.length - 1 ? 'Следующая история' : 'Завершить мини-урок'}
+                {seqStoryIdx < STORIES.length - 1 ? 'Следующая история' : 'Завершить урок 2'}
                 <ArrowRight className="w-4 h-4" />
               </button>
             </div>
           )}
+
+          {seqResult === 'retry' && (
+            <div className="animate-gentle-wobble rounded-2xl bg-amber-50 border-2 border-amber-300 p-4 text-sm text-amber-950 font-medium">
+              События чуть перепутались — нажми на строчку сверху, чтобы поменять порядок!
+            </div>
+          )}
         </div>
-      </div>
+      ) : (
+        /* Lesson 3: Правда или выдумка */
+        <div className="hc-surface bg-white/95 border-2 border-violet-200 rounded-3xl p-6 sm:p-8 max-w-3xl mx-auto space-y-6 shadow-sm">
+          <div className="flex flex-wrap items-center justify-between gap-4 border-b border-violet-100 pb-4">
+            <span className="font-mono-num text-sm font-bold text-slate-600">
+              Вопрос {claimIdx + 1} / {STORY_CLAIMS.length}
+            </span>
+            <button
+              type="button"
+              onClick={() => speakRussian(claim.statement, soundEnabled, 0.85, 'sentence')}
+              className="btn-toy inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-sky-500 text-white font-display font-extrabold border-b-4 border-sky-700 hover:bg-sky-600 cursor-pointer"
+            >
+              <Volume2 className="w-5 h-5" />
+              Послушать фразу
+            </button>
+          </div>
+
+          <div className="text-center space-y-3">
+            <div className="inline-block px-3 py-1 rounded-full bg-violet-100 text-violet-900 text-xs font-extrabold">
+              По рассказу «{claim.storyTitle}»
+            </div>
+            <h2 className="font-display text-2xl sm:text-3xl font-black text-slate-900 leading-snug">
+              «{claim.statement}»
+            </h2>
+          </div>
+
+          {claimStory && (
+            <details className="rounded-2xl border border-violet-200 bg-violet-50/60 px-4 py-3 text-sm">
+              <summary className="cursor-pointer font-bold text-violet-900">
+                Подглядеть в текст рассказа «{claimStory.title}»
+              </summary>
+              <div className="mt-2 space-y-1 text-slate-700">
+                {claimStory.sentences.map((line) => (
+                  <p key={line}>{line}</p>
+                ))}
+              </div>
+            </details>
+          )}
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <button
+              type="button"
+              onClick={() => handlePickClaim(true)}
+              className={`btn-toy py-5 px-6 rounded-3xl border-2 border-b-4 font-display text-2xl font-black cursor-pointer ${
+                claimPicked === true && claim.isTrue
+                  ? 'bg-emerald-100 border-emerald-500 text-emerald-900 animate-card-pop'
+                  : claimPicked === true && !claim.isTrue
+                    ? 'bg-amber-50 border-amber-400 text-amber-900 animate-gentle-wobble'
+                    : 'bg-emerald-50 border-emerald-300 text-emerald-950 hover:bg-emerald-100'
+              }`}
+            >
+              ✓ Правда
+            </button>
+            <button
+              type="button"
+              onClick={() => handlePickClaim(false)}
+              className={`btn-toy py-5 px-6 rounded-3xl border-2 border-b-4 font-display text-2xl font-black cursor-pointer ${
+                claimPicked === false && !claim.isTrue
+                  ? 'bg-emerald-100 border-emerald-500 text-emerald-900 animate-card-pop'
+                  : claimPicked === false && claim.isTrue
+                    ? 'bg-amber-50 border-amber-400 text-amber-900 animate-gentle-wobble'
+                    : 'bg-rose-50 border-rose-300 text-rose-950 hover:bg-rose-100'
+              }`}
+            >
+              ✕ Выдумка
+            </button>
+          </div>
+
+          {claimResult === 'success' && (
+            <div className="animate-card-pop rounded-2xl bg-emerald-50 border-2 border-emerald-300 p-4 flex flex-wrap items-center justify-between gap-4">
+              <div className="flex items-center gap-2 text-emerald-950 font-bold">
+                <CheckCircle2 className="w-5 h-5 text-emerald-700 shrink-0" />
+                <span>{claim.explanation}</span>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  if (claimIdx < STORY_CLAIMS.length - 1) {
+                    setClaimIdx((i) => i + 1);
+                    setClaimPicked(null);
+                    setClaimResult('idle');
+                  } else {
+                    finishCurrentLesson();
+                  }
+                }}
+                className="btn-toy inline-flex items-center gap-2 px-5 py-2.5 rounded-2xl bg-emerald-600 text-white font-display font-extrabold border-b-4 border-emerald-800 hover:bg-emerald-700 cursor-pointer"
+              >
+                {claimIdx < STORY_CLAIMS.length - 1 ? 'Дальше' : 'Завершить урок 3'}
+                <ArrowRight className="w-4 h-4" />
+              </button>
+            </div>
+          )}
+
+          {claimResult === 'retry' && (
+            <div className="animate-gentle-wobble rounded-2xl bg-amber-50 border-2 border-amber-300 p-4 text-sm text-amber-950 font-medium">
+              Не совсем! Открой подсказку с текстом рассказа и проверь ещё разок.
+            </div>
+          )}
+        </div>
+      )}
     </div>
   );
 };

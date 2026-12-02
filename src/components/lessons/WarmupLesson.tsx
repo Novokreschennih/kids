@@ -45,6 +45,7 @@ const LABELS_RU: Record<IllustrationKey, string> = {
   sun: 'Солнце',
   fish: 'Рыба',
   ball: 'Мяч',
+  snowball: 'Ком',
   fox: 'Лиса',
   burrow: 'Нора',
   forest: 'Лес',

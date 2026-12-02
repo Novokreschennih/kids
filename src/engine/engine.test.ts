@@ -1,6 +1,23 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { AUDITORY_TASKS, PHONEMES, SYLLABLES, WORDS } from './curriculum';
+import { AUDITORY_TASKS, PHONEMES, SENTENCES, STORIES, SYLLABLES, WORDS } from './curriculum';
+import {
+  buildLetterDetectiveRound,
+  buildMissingSyllablePuzzle,
+  buildStorySequencePuzzle,
+  CLOSED_SYLLABLES,
+  CLOZE_SENTENCES,
+  getLetterDetectivePhonemes,
+  getLevel0TasksForLesson,
+  getLevel2AudioCatchChoices,
+  getScrambledSentenceWords,
+  isSentenceWordOrderCorrect,
+  isStorySequenceCorrect,
+  LEVEL_LESSONS,
+  ODD_ONE_OUT_TASKS,
+  SOUND_DOMINO_ROUNDS,
+  STORY_CLAIMS,
+} from './lessons';
 import {
   awardStepXp,
   buildAiContextFromState,
@@ -375,6 +392,113 @@ test('auditory tasks expand to 12 items, awardStepXp increments XP safely, and b
     'Warmup queue items should map to Levels 0..3'
   );
 });
+
+test('every level 0-5 defines 3 distinct progressive lessons with consistent datasets', () => {
+  assert.equal(AUDITORY_TASKS.length, 15);
+  assert.equal(WORDS.length, 12);
+  assert.ok(SENTENCES.length >= 8);
+  assert.ok(STORIES.length >= 5);
+
+  const ids = new Set<string>();
+  for (let levelId = 0; levelId <= 5; levelId++) {
+    const lessons = LEVEL_LESSONS[levelId];
+    assert.ok(lessons, `Missing lessons for level ${levelId}`);
+    assert.equal(lessons.length, 3);
+    assert.deepEqual(
+      lessons.map((l) => l.lessonNumber),
+      [1, 2, 3]
+    );
+    for (const def of lessons) {
+      assert.equal(def.levelId, levelId);
+      assert.ok(def.title.trim().length > 0);
+      assert.ok(def.subtitle.trim().length > 0);
+      assert.equal(ids.has(def.id), false, `Duplicate lesson id: ${def.id}`);
+      ids.add(def.id);
+    }
+  }
+
+  assert.equal(ODD_ONE_OUT_TASKS.length, 4);
+  for (const odd of ODD_ONE_OUT_TASKS) {
+    assert.equal(odd.options.filter((o) => o.isOdd).length, 1);
+  }
+
+  assert.equal(SOUND_DOMINO_ROUNDS.length, 8);
+  for (const round of SOUND_DOMINO_ROUNDS) {
+    assert.equal(round.options.filter((o) => o.isCorrect).length, 1);
+  }
+
+  assert.equal(CLOSED_SYLLABLES.length, 8);
+  assert.equal(CLOZE_SENTENCES.length, 6);
+  for (const cloze of CLOZE_SENTENCES) {
+    assert.ok(cloze.options.includes(cloze.missingWord));
+  }
+
+  assert.equal(STORY_CLAIMS.length, 6);
+  for (const claim of STORY_CLAIMS) {
+    assert.ok(STORIES.some((s) => s.id === claim.storyId), `Unknown storyId ${claim.storyId}`);
+  }
+});
+
+test('level 0, 1, 2, 3, 4, and 5 lesson helpers produce valid deterministic puzzles', () => {
+  const l0_1 = getLevel0TasksForLesson(1);
+  const l0_2 = getLevel0TasksForLesson(2);
+  const l0_3 = getLevel0TasksForLesson(3);
+  assert.ok(l0_1.auditoryTasks.length >= 6);
+  assert.equal(l0_1.oddOneOutTasks.length, 0);
+  assert.ok(l0_1.auditoryTasks.every((t) => t.kind === 'first_sound' || t.kind === 'last_sound'));
+  assert.equal(l0_2.auditoryTasks.length, 2);
+  assert.ok(l0_2.auditoryTasks.every((t) => t.kind === 'rhyme'));
+  assert.equal(l0_2.oddOneOutTasks.length, 4);
+  assert.equal(l0_2.auditoryTasks.length + l0_2.oddOneOutTasks.length, 6);
+  assert.ok(l0_3.auditoryTasks.length >= 3);
+  assert.ok(l0_3.auditoryTasks.every((t) => t.kind === 'syllable_count'));
+
+  const detectivePhonemes = getLetterDetectivePhonemes();
+  assert.equal(detectivePhonemes.length, 8);
+  for (const ph of detectivePhonemes) {
+    const round = buildLetterDetectiveRound(ph, 0);
+    assert.equal(round.tiles.length, 6);
+    assert.equal(round.targetCount, 2);
+    const targetTiles = round.tiles.filter((t) => t.isTarget);
+    assert.equal(targetTiles.length, 2);
+    assert.ok(targetTiles.every((t) => t.letter === ph.letter));
+    assert.ok(round.tiles.filter((t) => !t.isTarget).every((t) => t.letter !== ph.letter));
+  }
+
+  for (const target of SYLLABLES.slice(0, 6)) {
+    const choices = getLevel2AudioCatchChoices(target);
+    assert.equal(choices.length, 4);
+    assert.equal(new Set(choices.map((c) => c.id)).size, 4);
+    assert.ok(choices.some((c) => c.id === target.id));
+  }
+
+  for (let i = 0; i < WORDS.length; i++) {
+    const puzzle = buildMissingSyllablePuzzle(WORDS[i], WORDS, i);
+    assert.equal(puzzle.displayParts.filter((p) => p === null).length, 1);
+    assert.equal(puzzle.choices.length, 3);
+    assert.equal(new Set(puzzle.choices).size, 3);
+    assert.ok(puzzle.choices.includes(puzzle.missingPart));
+  }
+
+  for (const sent of SENTENCES) {
+    const scrambled = getScrambledSentenceWords(sent);
+    assert.equal(scrambled.length, sent.words.length);
+    if (sent.words.length > 1) {
+      assert.equal(isSentenceWordOrderCorrect(sent, scrambled), false);
+    }
+    const originalTokens = sent.words.map((word, idx) => ({ id: `${sent.id}_${idx}`, word }));
+    assert.equal(isSentenceWordOrderCorrect(sent, originalTokens), true);
+  }
+
+  for (const story of STORIES) {
+    const puzzle = buildStorySequencePuzzle(story);
+    assert.equal(puzzle.length, story.sentences.length);
+    assert.equal(isStorySequenceCorrect(story, puzzle), false);
+    const solved = [...puzzle].sort((a, b) => a.correctIndex - b.correctIndex);
+    assert.equal(isStorySequenceCorrect(story, solved), true);
+  }
+});
+
 
 
 

@@ -21,6 +21,7 @@ const IMAGE_MAP: Partial<Record<IllustrationKey, string>> = {
   milk: '/src/assets/images/word_card_milk_1796115875420.jpg',
   sun: '/src/assets/images/word_card_sun_1796115875455.jpg',
   ball: '/src/assets/images/word_card_ball_1796115876120.jpg',
+  snowball: '/src/assets/images/word_card_snowball_1796213796360.jpg',
 };
 
 export const StoryIllustration: React.FC<StoryIllustrationProps> = ({
@@ -36,10 +37,11 @@ export const StoryIllustration: React.FC<StoryIllustrationProps> = ({
     return (
       <div className={`overflow-hidden rounded-xl bg-[#FDFBF6] ${className}`}>
         <img
+          key={resolvedSrc}
           src={resolvedSrc}
           alt={alt}
           referrerPolicy="no-referrer"
-          loading="lazy"
+          loading="eager"
           decoding="async"
           onError={() => setImgFailed(true)}
           className={`w-full h-full object-cover ${

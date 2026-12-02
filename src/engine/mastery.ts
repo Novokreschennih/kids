@@ -50,6 +50,22 @@ const DEFAULT_SETTINGS: LearnerSettings = {
   autoPlayLessonIntro: true,
 };
 
+export interface LetterPilotProgress {
+  letterIndex: number;
+  stage: 1 | 2 | 3;
+  trials: number;
+  completedStages: number[];
+  masteredLetters: string[];
+}
+
+const DEFAULT_LETTER_PILOT: LetterPilotProgress = {
+  letterIndex: 0,
+  stage: 1,
+  trials: 0,
+  completedStages: [],
+  masteredLetters: [],
+};
+
 export interface DailyActivityEntry {
   attempts: number;
   correct: number;
@@ -83,6 +99,7 @@ export interface LearnerState {
   firstWordReadAt: number | null;
   startedAt: number;
   settings: LearnerSettings;
+  letterPilot: LetterPilotProgress;
 }
 
 const ONE_DAY_MS = 24 * 60 * 60 * 1000;
@@ -225,6 +242,11 @@ export function createInitialLearnerState(now = Date.now()): LearnerState {
     firstWordReadAt: null,
     startedAt: now - 3 * ONE_DAY_MS,
     settings: { ...DEFAULT_SETTINGS },
+    letterPilot: {
+      ...DEFAULT_LETTER_PILOT,
+      completedStages: [],
+      masteredLetters: [],
+    },
   };
 }
 
@@ -241,11 +263,20 @@ export function normalizeLearnerStateForToday(state: LearnerState, now = Date.no
       ? state.dailyActivity
       : buildFallbackDailyActivityFromItems(mergedItems);
 
+  const pilot = state.letterPilot;
   const normalizedBase = {
     ...state,
     items: mergedItems,
     dailyActivity,
     settings: { ...DEFAULT_SETTINGS, ...state.settings },
+    letterPilot: {
+      ...DEFAULT_LETTER_PILOT,
+      ...(pilot && typeof pilot === 'object' ? pilot : {}),
+      completedStages: Array.isArray(pilot?.completedStages)
+        ? pilot.completedStages.filter((stage) => [1, 2, 3].includes(stage))
+        : [],
+      masteredLetters: Array.isArray(pilot?.masteredLetters) ? pilot.masteredLetters : [],
+    },
   };
   const storedCompletedLevels = Array.isArray(state.completedLevelIds)
     ? Array.from(

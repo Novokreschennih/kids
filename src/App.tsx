@@ -453,6 +453,9 @@ export default function App() {
             }}
             onSelectWarmup={handleStartWarmup}
             onAttempt={handleAttempt}
+            onUpdateLetterPilot={(letterPilot) =>
+              setState((prev) => ({ ...prev, letterPilot }))
+            }
             onStoryComplete={handleStoryComplete}
             onCompleteSession={handleCompleteSession}
             onExitToMap={() => {

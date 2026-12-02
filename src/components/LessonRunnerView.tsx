@@ -2,13 +2,13 @@ import React, { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, CheckCircle2 } from 'lucide-react';
 import { LEVELS } from '../engine/curriculum';
 import { getPetProgress } from '../engine/gamification';
-import { ErrorPatternId, isCurriculumLevelComplete, LearnerState } from '../engine/mastery';
+import { ErrorPatternId, isCurriculumLevelComplete, LearnerState, LetterPilotProgress } from '../engine/mastery';
 import { scrollPageToTop } from '../utils/scroll';
 import { playSoftChime } from '../utils/speech';
 import { ConfettiBurst } from './ConfettiBurst';
 import { UmkaAvatar } from './UmkaAvatar';
 import { Level0Hearing } from './lessons/Level0Hearing';
-import { Level1Letters } from './lessons/Level1Letters';
+import { Level1LetterPilot } from './lessons/Level1LetterPilot';
 import { Level2Syllables } from './lessons/Level2Syllables';
 import { Level3Words } from './lessons/Level3Words';
 import { Level4Sentences } from './lessons/Level4Sentences';
@@ -41,6 +41,7 @@ interface LessonRunnerViewProps {
     errorPattern?: ErrorPatternId;
     unlockedWord?: string;
   }) => void;
+  onUpdateLetterPilot: (progress: LetterPilotProgress) => void;
   onStoryComplete: (storyId: string) => void;
   onCompleteSession: (params: {
     hadAttempts: boolean;
@@ -60,6 +61,7 @@ export const LessonRunnerView: React.FC<LessonRunnerViewProps> = ({
   onSelectLevel,
   onSelectWarmup,
   onAttempt,
+  onUpdateLetterPilot,
   onStoryComplete,
   onCompleteSession,
   onExitToMap,
@@ -297,12 +299,13 @@ export const LessonRunnerView: React.FC<LessonRunnerViewProps> = ({
           )}
 
           {activeLevel === 1 && (
-            <Level1Letters
+            <Level1LetterPilot
               state={state}
               soundEnabled={state.settings.soundEnabled}
               autoPlayIntro={state.settings.autoPlayLessonIntro}
               onAttempt={handleTrackedAttempt}
-              onFinishMicroLesson={() => handleFinishMicroLesson(true)}
+              onUpdateLetterPilot={onUpdateLetterPilot}
+              onExitToMap={onExitToMap}
             />
           )}
 

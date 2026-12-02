@@ -36,9 +36,12 @@ import {
 } from '../utils/parentReport';
 import { ParentProView } from './ParentProView';
 
+type ParentCabinetTab = 'analytics' | 'printables' | 'privacy' | 'pro';
+
 interface ParentCabinetViewProps {
   state: LearnerState;
   hasLocalAudioClips: boolean;
+  initialTab?: ParentCabinetTab;
   onUpdateChildName: (name: string) => void;
   onUpdateDailyLimit: (minutes: number) => void;
   onToggleVoiceConsent: () => void;
@@ -51,6 +54,7 @@ interface ParentCabinetViewProps {
 export const ParentCabinetView: React.FC<ParentCabinetViewProps> = ({
   state,
   hasLocalAudioClips,
+  initialTab = 'analytics',
   onUpdateChildName,
   onUpdateDailyLimit,
   onToggleVoiceConsent,
@@ -59,7 +63,7 @@ export const ParentCabinetView: React.FC<ParentCabinetViewProps> = ({
   onSeedDemoProgress,
   onReturnToChild,
 }) => {
-  const [activeTab, setActiveTab] = useState<'analytics' | 'printables' | 'privacy' | 'pro'>('analytics');
+  const [activeTab, setActiveTab] = useState<ParentCabinetTab>(initialTab);
   const [chartDays, setChartDays] = useState<7 | 14>(7);
   const [voiceClearedMsg, setVoiceClearedMsg] = useState(false);
   const [savedReport, setSavedReport] = useState(() => loadParentReport(state.childName));

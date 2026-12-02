@@ -49,7 +49,7 @@ function corsHeaders(event) {
   const allowed = allowedOrigins();
   const allowOrigin = allowed.includes(origin)
     ? origin
-    : allowed[0] || 'https://slogomir-kids.netlify.app';
+    : allowed[0] || 'https://app.slogomir.ru';
   return {
     'Access-Control-Allow-Origin': allowOrigin,
     'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',

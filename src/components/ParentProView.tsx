@@ -247,23 +247,14 @@ export const ParentProView: React.FC<ParentProViewProps> = ({
               Рекомендуйте Слогомир — получайте 40%
             </h2>
             <p className="mt-2 text-sm leading-relaxed text-slate-700">
-              Двухуровневая программа через Monecle: 40% с покупки по вашей ссылке и 10% с
-              покупок партнёров, которых пригласили вы. Регистрация, статистика и выплаты — в
-              кабинете Monecle.
+              Партнёрская программа через Monecle: 40% с покупки по вашей ссылке.
+              Регистрация, статистика и выплаты — в кабинете Monecle.
             </p>
           </div>
-          <div className="grid grid-cols-2 gap-2">
-            <div className="rounded-2xl border border-violet-200 bg-white/85 px-4 py-3 text-center">
-              <div className="font-display text-2xl font-black text-violet-800">40%</div>
-              <div className="text-[11px] font-bold uppercase tracking-wide text-violet-700">
-                1 уровень
-              </div>
-            </div>
-            <div className="rounded-2xl border border-emerald-200 bg-white/85 px-4 py-3 text-center">
-              <div className="font-display text-2xl font-black text-emerald-800">10%</div>
-              <div className="text-[11px] font-bold uppercase tracking-wide text-emerald-700">
-                2 уровень
-              </div>
+          <div className="rounded-2xl border border-violet-200 bg-white/85 px-5 py-4 text-center">
+            <div className="font-display text-3xl font-black text-violet-800">40%</div>
+            <div className="text-[11px] font-bold uppercase tracking-wide text-violet-700">
+              с покупки
             </div>
           </div>
         </div>
@@ -273,17 +264,13 @@ export const ParentProView: React.FC<ParentProViewProps> = ({
             <div className="font-display text-base font-extrabold text-slate-900">
               PRO · 1 490 ₽
             </div>
-            <div className="mt-1 text-xs text-slate-600">
-              596 ₽ — 1 уровень · 149 ₽ — 2 уровень
-            </div>
+            <div className="mt-1 text-xs text-slate-600">596 ₽ с покупки</div>
           </div>
           <div className="rounded-2xl border border-slate-200 bg-white/85 p-4">
             <div className="font-display text-base font-extrabold text-slate-900">
               Семья · 1 990 ₽
             </div>
-            <div className="mt-1 text-xs text-slate-600">
-              796 ₽ — 1 уровень · 199 ₽ — 2 уровень
-            </div>
+            <div className="mt-1 text-xs text-slate-600">796 ₽ с покупки</div>
           </div>
         </div>
 
@@ -296,7 +283,7 @@ export const ParentProView: React.FC<ParentProViewProps> = ({
             <ArrowRight className="h-4 w-4" />
           </a>
           <a
-            href="https://monecle.com/cabinet/register?type=partner"
+            href="https://monecle.com/cabinet/register/?ph=xB2eWRXaSicNQM5G"
             target="_blank"
             rel="noopener noreferrer"
             className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border-2 border-slate-300 bg-white px-4 py-3 font-display text-sm font-extrabold text-slate-800 hover:border-emerald-300 hover:text-emerald-800"

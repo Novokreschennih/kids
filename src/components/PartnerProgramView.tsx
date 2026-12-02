@@ -14,12 +14,12 @@ import {
   Wallet,
 } from 'lucide-react';
 
-const PARTNER_REGISTER_URL = 'https://monecle.com/cabinet/register?type=partner';
+const PARTNER_REGISTER_URL = 'https://monecle.com/cabinet/register/?ph=xB2eWRXaSicNQM5G';
 const PARTNER_CATALOG_URL = 'https://monecle.com/cabinet/affiliate_program/products';
 
 const earnings = [
-  { plan: 'PRO', price: '1 490 ₽', first: '596 ₽', second: '149 ₽' },
-  { plan: 'Семья', price: '1 990 ₽', first: '796 ₽', second: '199 ₽' },
+  { plan: 'PRO', price: '1 490 ₽', reward: '596 ₽' },
+  { plan: 'Семья', price: '1 990 ₽', reward: '796 ₽' },
 ];
 
 const steps = [
@@ -47,7 +47,7 @@ const steps = [
 
 const rules = [
   '40% с суммы оплаченного заказа по вашей ссылке.',
-  '10% с суммы заказов партнёров, которых пригласили вы.',
+  'Один уровень партнёрской программы.',
   'Комиссия считается от суммы заказа, а не от прибыли.',
   'Выплаты, верификация и налоги — по правилам Monecle.',
   'Возврат заказа отменяет вознаграждение по правилам Monecle.',
@@ -102,9 +102,8 @@ export const PartnerProgramView: React.FC<{ onBack: () => void }> = ({ onBack })
                 Рекомендуйте Слогомир и получайте 40%
               </h1>
               <p className="mt-3 text-base leading-relaxed text-slate-700">
-                Двухуровневая программа через Monecle: 40% с покупки по вашей ссылке и 10% с
-                покупок партнёров, которых пригласили вы. Без подписки и повторных списаний —
-                только разовые покупки.
+                Партнёрская программа через Monecle: 40% с покупки по вашей ссылке. Без
+                подписки и повторных списаний — только разовые покупки.
               </p>
               <div className="mt-6 flex flex-wrap gap-3">
                 <a
@@ -127,27 +126,21 @@ export const PartnerProgramView: React.FC<{ onBack: () => void }> = ({ onBack })
                 </a>
               </div>
             </div>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid gap-3">
               <div className="rounded-2xl border border-violet-200 bg-violet-50 p-5 text-center">
                 <div className="font-display text-4xl font-black text-violet-800">40%</div>
                 <div className="mt-1 text-xs font-bold uppercase tracking-wide text-violet-700">
-                  1 уровень
+                  с покупки по вашей ссылке
                 </div>
               </div>
-              <div className="rounded-2xl border border-emerald-200 bg-emerald-50 p-5 text-center">
-                <div className="font-display text-4xl font-black text-emerald-800">10%</div>
-                <div className="mt-1 text-xs font-bold uppercase tracking-wide text-emerald-700">
-                  2 уровень
+              <div className="rounded-2xl border border-emerald-200 bg-emerald-50 p-5">
+                <div className="font-display text-xl font-black text-emerald-800">
+                  596 ₽ с PRO
                 </div>
-              </div>
-              <div className="col-span-2 rounded-2xl border border-slate-200 bg-slate-50 p-5">
-                <div className="text-xs font-bold uppercase tracking-wide text-slate-500">
-                  С одной покупки
+                <div className="mt-1 font-display text-xl font-black text-emerald-800">
+                  796 ₽ с Семьи
                 </div>
-                <div className="mt-1 font-display text-2xl font-black text-slate-900">
-                  до 50% суммы заказа
-                </div>
-                <div className="mt-1 text-xs text-slate-500">
+                <div className="mt-1 text-xs text-emerald-700">
                   Суммы до комиссии Monecle. Итоговая выплата — по правилам сервиса.
                 </div>
               </div>
@@ -166,8 +159,7 @@ export const PartnerProgramView: React.FC<{ onBack: () => void }> = ({ onBack })
                 <tr>
                   <th className="px-4 py-3 font-bold">Тариф</th>
                   <th className="px-4 py-3 font-bold">Цена</th>
-                  <th className="px-4 py-3 font-bold">1 уровень · 40%</th>
-                  <th className="px-4 py-3 font-bold">2 уровень · 10%</th>
+                  <th className="px-4 py-3 font-bold">Ваше вознаграждение · 40%</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-200 bg-white">
@@ -175,8 +167,7 @@ export const PartnerProgramView: React.FC<{ onBack: () => void }> = ({ onBack })
                   <tr key={row.plan}>
                     <td className="px-4 py-4 font-extrabold text-slate-900">{row.plan}</td>
                     <td className="px-4 py-4 font-semibold text-slate-700">{row.price}</td>
-                    <td className="px-4 py-4 font-extrabold text-violet-800">{row.first}</td>
-                    <td className="px-4 py-4 font-extrabold text-emerald-800">{row.second}</td>
+                    <td className="px-4 py-4 font-extrabold text-violet-800">{row.reward}</td>
                   </tr>
                 ))}
               </tbody>
@@ -245,7 +236,7 @@ export const PartnerProgramView: React.FC<{ onBack: () => void }> = ({ onBack })
                 },
                 {
                   q: 'Можно ли продвигать оба тарифа?',
-                  a: 'Да. У PRO и Семьи отдельные продукты и ссылки. Комиссия одинаковая — 40% и 10%.',
+                  a: 'Да. У PRO и Семьи отдельные продукты и ссылки. Комиссия одинаковая — 40% с покупки.',
                 },
                 {
                   q: 'Что будет при возврате заказа?',

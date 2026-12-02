@@ -17,6 +17,8 @@ All resources live in the separate folder `slogomir`:
 | Runtime service account | `aje87e0mj36uvnds57ko` |
 | Gateway service account | `ajesfj1bfv0oe1ji78ua` |
 | Function bundle bucket | `slogomir-function` |
+| App URL | `https://app.slogomir.ru` |
+| Landing | `https://slogomir.ru` |
 | Lockbox secret | `e6qdbns1p34c07ijn2vt` (`slogomir-secrets`) |
 
 Do not use the Tachiscope YDB, functions or secrets. This backend is a separate
@@ -79,9 +81,9 @@ yc serverless function version create \
   --package-object-name function.zip \
   --environment YDB_ENDPOINT=grpcs://ydb.serverless.yandexcloud.net:2135 \
   --environment YDB_DATABASE=/ru-central1/b1gi5is3eatusigl194c/etn95n7l1pv9f493rhed \
-  --environment PUBLIC_APP_URL=https://slogomir-kids.netlify.app \
+  --environment PUBLIC_APP_URL=https://app.slogomir.ru \
   --environment PUBLIC_API_URL=https://d5dpl74ujr4hjmhhvo5j.uvah0e6r.apigw.yandexcloud.net \
-  --environment ALLOWED_ORIGINS=https://slogomir-kids.netlify.app,http://localhost:3100,http://127.0.0.1:3100 \
+  --environment ALLOWED_ORIGINS=https://app.slogomir.ru,https://slogomir.ru,https://www.slogomir.ru,https://slogomir-kids.netlify.app,http://localhost:3100,http://127.0.0.1:3100 \
   --environment ALLOW_ADMIN_ISSUE=1 \
   --environment ALLOW_UNSIGNED_WEBHOOK=0 \
   --environment MONECLE_USER_ID=24533 \
@@ -199,13 +201,16 @@ polling timer creates a lifetime license and revokes it on refund.
 
 Both paid products are configured for the Monecle partner program:
 
-- first level — **40%** of the order amount;
-- second level — **10%** of the order amount;
+- one level — **40%** of the order amount;
+- second level — **0%** (disabled);
 - minimum partner sales — `0`.
 
-The values are set through `EditGood` in `comission_1_value_1/2` and
-`comission_2_value_1/2` with type `0` (percent). Product `landing_url` points to
-`https://slogomir-kids.netlify.app/partners`.
+The values are set through `EditGood` in `comission_1_value_1/2` (40%) and
+`comission_2_value_1/2` (0) with type `0` (percent). Product `landing_url`
+points to `https://slogomir.ru/`.
+
+Partner registration link used by the app:
+`https://monecle.com/cabinet/register/?ph=xB2eWRXaSicNQM5G`.
 
 Partner registration, verification, links, statistics and payouts are handled by
 Monecle. The app only shows the program page at `/partners`; it does not store

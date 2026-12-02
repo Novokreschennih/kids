@@ -65,6 +65,14 @@ export default function App() {
   const [isWarmupMode, setIsWarmupMode] = useState(false);
   const [parentUnlocked, setParentUnlocked] = useState(false);
   const [showParentGate, setShowParentGate] = useState(false);
+  const [parentInitialTab, setParentInitialTab] = useState<'analytics' | 'printables' | 'privacy' | 'pro'>(
+    'analytics'
+  );
+  const [purchaseIntent, setPurchaseIntent] = useState<'pro' | 'family' | null>(() => {
+    if (typeof window === 'undefined') return null;
+    const intent = new URLSearchParams(window.location.search).get('intent');
+    return intent === 'pro' || intent === 'family' ? intent : null;
+  });
   const [hasLocalAudioClips, setHasLocalAudioClips] = useState(false);
   const [voiceResetToken, setVoiceResetToken] = useState(0);
   const [albumConfetti, setAlbumConfetti] = useState(false);
@@ -136,8 +144,15 @@ export default function App() {
     prevWordsCountRef.current = nextCount;
   }, [state.unlockedWords.length, state.settings.soundEnabled]);
 
+  useEffect(() => {
+    if (!purchaseIntent) return;
+    setParentInitialTab('pro');
+    setShowParentGate(true);
+  }, [purchaseIntent]);
+
   const handleOpenParent = () => {
     if (parentUnlocked) {
+      setParentInitialTab(purchaseIntent ? 'pro' : 'analytics');
       scrollPageToTop();
       setActiveTab('parent');
     } else {
@@ -458,6 +473,7 @@ export default function App() {
             <ParentCabinetView
               state={state}
               hasLocalAudioClips={hasLocalAudioClips}
+              initialTab={parentInitialTab}
               onUpdateChildName={(name) =>
                 setState((prev) => ({
                   ...prev,
@@ -518,11 +534,22 @@ export default function App() {
       {showParentGate && (
         <ParentGateModal
           onUnlock={() => {
+            setParentInitialTab(purchaseIntent ? 'pro' : 'analytics');
+            setPurchaseIntent(null);
+            if (typeof window !== 'undefined') {
+              window.history.replaceState({}, '', window.location.pathname);
+            }
             setParentUnlocked(true);
             setShowParentGate(false);
             setActiveTab('parent');
           }}
-          onCancel={() => setShowParentGate(false)}
+          onCancel={() => {
+            setShowParentGate(false);
+            setPurchaseIntent(null);
+            if (typeof window !== 'undefined') {
+              window.history.replaceState({}, '', window.location.pathname);
+            }
+          }}
         />
       )}
     </div>

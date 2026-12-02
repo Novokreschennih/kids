@@ -1,0 +1,610 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Слогомир — ребёнок учится читать с нуля по 5–8 минут в день</title>
+    <meta
+      name="description"
+      content="Слогомир — приложение для обучения чтению с нуля. Звуковой метод, слоги, короткие слова и кабинет родителя. Курс 0–5 уровней бесплатно, PRO — 1 490 ₽ навсегда."
+    />
+    <link rel="canonical" href="https://slogomir.ru/" />
+    <meta name="theme-color" content="#7c3aed" />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://slogomir.ru/" />
+    <meta property="og:title" content="Слогомир — учимся читать с нуля" />
+    <meta
+      property="og:description"
+      content="Звуковой метод, слоги и первые слова. 5–8 минут в день. Курс 0–5 уровней бесплатно."
+    />
+    <meta property="og:image" content="https://slogomir.ru/assets/og-cover.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://slogomir.ru/assets/og-cover.jpg" />
+    <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png" />
+    <link rel="apple-touch-icon" href="assets/apple-touch-icon.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Nunito:wght@700;800;900&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="styles.css" />
+    <script>document.documentElement.classList.add("js");</script>
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "SoftwareApplication",
+        "name": "Слогомир",
+        "applicationCategory": "EducationalApplication",
+        "operatingSystem": "Web",
+        "url": "https://app.slogomir.ru/",
+        "description": "Приложение для обучения чтению с нуля: звуки, слоги, короткие слова и кабинет родителя.",
+        "inLanguage": "ru",
+        "offers": [
+          { "@type": "Offer", "name": "Бесплатный курс", "price": "0", "priceCurrency": "RUB" },
+          { "@type": "Offer", "name": "PRO навсегда", "price": "1490", "priceCurrency": "RUB" },
+          { "@type": "Offer", "name": "Семья навсегда", "price": "1990", "priceCurrency": "RUB" }
+        ],
+        "publisher": { "@type": "Organization", "name": "Слогомир", "url": "https://slogomir.ru/" }
+      }
+    </script>
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "FAQPage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "С какого возраста подходит Слогомир?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Программа рассчитана на детей примерно от 4 до 8 лет. Начать можно с уровня 0, если ребёнок ещё не знает буквы, или с того уровня, который подходит по навыкам."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Что бесплатно, а что в PRO?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Весь курс 0–5 уровней, локальные звуки и базовый прогресс бесплатны. PRO добавляет библиотеку историй, отчёт по прогрессу, дополнительные профили детей и печатные материалы."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Сколько устройств можно использовать?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "PRO работает на 2 устройствах и даёт до 3 профилей детей. Семья — на 5 устройствах и до 5 профилей. Устройства можно отвязывать в кабинете родителя."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Приложение работает офлайн?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Приложение можно установить на домашний экран. Оболочка и уже прослушанные локальные звуки работают офлайн, а AI-истории, озвучка и аккаунт требуют интернет."
+            }
+          }
+        ]
+      }
+    </script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">К содержанию</a>
+
+    <header class="site-header" id="top">
+      <div class="container header-inner">
+        <a class="brand" href="#top" aria-label="Слогомир — на главную">
+          <img class="brand-owl" src="assets/umka.jpg" alt="" width="44" height="44" />
+          <span class="brand-text">
+            <span class="brand-name">Слогомир</span>
+            <span class="brand-tagline">читаем с 0</span>
+          </span>
+        </a>
+
+        <nav class="main-nav" id="main-nav" aria-label="Основная навигация">
+          <a href="#how">Как проходит</a>
+          <a href="#method">Методика</a>
+          <a href="#parents">Родителям</a>
+          <a href="#pricing">Цены</a>
+          <a href="#partners">Партнёрам</a>
+          <a href="#faq">Вопросы</a>
+        </nav>
+
+        <div class="header-actions">
+          <a class="btn btn-primary btn-small" href="https://app.slogomir.ru/" data-goal="start_free">
+            Начать бесплатно
+          </a>
+          <button
+            class="menu-button"
+            type="button"
+            aria-label="Открыть меню"
+            aria-expanded="false"
+            aria-controls="main-nav"
+          >
+            <span></span><span></span><span></span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main id="main">
+      <section class="hero">
+        <div class="container hero-grid">
+          <div class="hero-copy">
+            <div class="eyebrow-pill">Для детей 4–8 лет</div>
+            <h1>Ребёнок учится читать с нуля</h1>
+            <p class="hero-kicker">По 5–8 минут в день — без зубрёжки и давления</p>
+            <p class="lead">
+              Звуковой метод, слоги и короткие слова. Без таймеров и рекламы в детском режиме.
+              Начните бесплатно — курс 0–5 уровней уже открыт.
+            </p>
+            <div class="hero-actions">
+              <a class="btn btn-primary" href="https://app.slogomir.ru/" data-goal="start_free">
+                Начать бесплатно
+                <span aria-hidden="true">→</span>
+              </a>
+              <a class="btn btn-secondary" href="#how">Как это работает</a>
+            </div>
+            <ul class="trust-list" aria-label="Преимущества">
+              <li>Курс 0–5 уровней бесплатно</li>
+              <li>Прогресс хранится на устройстве</li>
+              <li>Без подписки и автоплатежей</li>
+            </ul>
+          </div>
+
+          <div class="hero-visual" aria-label="Экран приложения Слогомир">
+            <span class="letter-tile tile-1" aria-hidden="true">МА</span>
+            <span class="letter-tile tile-2" aria-hidden="true">СО</span>
+            <span class="letter-tile tile-3" aria-hidden="true">ЧИ</span>
+            <div class="phone">
+              <div class="phone-notch" aria-hidden="true"></div>
+              <img
+                src="assets/screens/map-mobile.webp"
+                alt="Карта уровней и мини-урок в приложении Слогомир"
+                width="780"
+                height="1688"
+                fetchpriority="high"
+              />
+            </div>
+            <div class="floating-card floating-time">
+              <strong>5–8 минут</strong>
+              <span>длина урока</span>
+            </div>
+            <div class="floating-card floating-xp">
+              <strong>100 XP</strong>
+              <span>и новая награда</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" id="how">
+        <div class="container">
+          <div class="section-head reveal">
+            <span class="eyebrow">Как проходит занятие</span>
+            <h2>Короткий урок, который хочется продолжить</h2>
+            <p>
+              Мы не просим сидеть над учебником. Один урок — это несколько игровых заданий,
+              которые подстраиваются под ребёнка.
+            </p>
+          </div>
+
+          <div class="how-grid">
+            <div class="steps reveal">
+              <article class="step">
+                <span class="step-number">01</span>
+                <h3>Откройте карту</h3>
+                <p>
+                  Уровни 0–5 ведут от звуков к первым текстам. Начните с того места, где ребёнок
+                  сейчас, — без экзаменов и давления.
+                </p>
+              </article>
+              <article class="step">
+                <span class="step-number">02</span>
+                <h3>Занимайтесь 5–8 минут</h3>
+                <p>
+                  Умка подсказывает, хвалит за попытки и не торопит. Если что-то не получается,
+                  задание повторяется в другом виде.
+                </p>
+              </article>
+              <article class="step">
+                <span class="step-number">03</span>
+                <h3>Смотрите прогресс</h3>
+                <p>
+                  В кабинете родителя видно, какие звуки и слоги уже освоены, а где нужна
+                  поддержка. Без оценок и сравнений с другими.
+                </p>
+              </article>
+            </div>
+
+            <div class="how-visual reveal">
+              <div class="phone phone-small">
+                <div class="phone-notch" aria-hidden="true"></div>
+                <img
+                  src="assets/screens/lesson-mobile.webp"
+                  alt="Задание на слогослияние в приложении Слогомир"
+                  width="780"
+                  height="1688"
+                  loading="lazy"
+                />
+              </div>
+              <div class="note-card">
+                <strong>Умка рядом</strong>
+                <span>подскажет и поддержит</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="section section-alt" id="method">
+        <div class="container">
+          <div class="method-grid">
+            <div class="section-head reveal">
+              <span class="eyebrow">Методика</span>
+              <h2>Сначала слышим, потом читаем</h2>
+              <p>
+                Не учим названиям букв и не просим зубрить алфавит. Идём от звука к букве, от
+                слога к слову — так, как ребёнок осваивает речь.
+              </p>
+              <blockquote class="method-quote">
+                «Ребёнок не “проходит алфавит”, а сразу учится читать».
+              </blockquote>
+            </div>
+
+            <div class="method-cards">
+              <article class="method-card reveal">
+                <span class="method-mark mark-sky">СЛУХ</span>
+                <h3>Слышим звук</h3>
+                <p>Учимся находить звук в слове, делить на слоги и слышать рифмы.</p>
+              </article>
+              <article class="method-card reveal">
+                <span class="method-mark mark-amber">БУКВА</span>
+                <h3>Связываем с буквой</h3>
+                <p>Показываем, как звук выглядит на письме, обводим и ищем среди других.</p>
+              </article>
+              <article class="method-card reveal">
+                <span class="method-mark mark-violet">СЛОГ</span>
+                <h3>Соединяем в слог</h3>
+                <p>Тянем согласный и плавно соединяем с гласным: МА, МО, МУ.</p>
+              </article>
+              <article class="method-card reveal">
+                <span class="method-mark mark-emerald">СЛОВО</span>
+                <h3>Читаем слово</h3>
+                <p>Переходим к коротким словам, фразам и первым микротекстам.</p>
+              </article>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" id="parents">
+        <div class="container parents-grid">
+          <div class="parents-copy reveal">
+            <span class="eyebrow">Родителям</span>
+            <h2>Понятная картина, а не просто «прошёл уровень»</h2>
+            <p>
+              В кабинете родителя — освоенные звуки, типичные ошибки, темп и рекомендации. Можно
+              увидеть, что уже получается, и спокойно выбрать следующий шаг.
+            </p>
+            <ul class="check-list">
+              <li>Какие звуки и слоги уже освоены, а какие даются тяжело.</li>
+              <li>Рекомендации методиста и персональный ИИ-разбор по запросу.</li>
+              <li>Прогресс и истории хранятся локально на устройстве.</li>
+              <li>В детском режиме нет рекламы, покупок и открытого ИИ-чата.</li>
+            </ul>
+            <a class="btn btn-secondary" href="https://app.slogomir.ru/" data-goal="open_parent">
+              Открыть приложение
+            </a>
+          </div>
+
+          <div class="browser-frame reveal">
+            <div class="browser-bar" aria-hidden="true">
+              <span></span><span></span><span></span>
+              <em>Кабинет родителя</em>
+            </div>
+            <img
+              src="assets/screens/parent-desktop.webp"
+              alt="Кабинет родителя: график прогресса и рекомендации"
+              width="1280"
+              height="900"
+              loading="lazy"
+            />
+          </div>
+        </div>
+      </section>
+
+      <section class="section section-alt" id="levels">
+        <div class="container">
+          <div class="section-head reveal">
+            <span class="eyebrow">Программа</span>
+            <h2>Шесть уровней — от первого звука до самостоятельного чтения</h2>
+            <p>
+              Последовательность не случайная: каждый уровень опирается на предыдущий. Можно
+              начать с любого подходящего места.
+            </p>
+          </div>
+
+          <div class="levels-grid">
+            <article class="level-card reveal">
+              <span class="level-number">0</span>
+              <h3>Слух</h3>
+              <p class="level-age">3–4 года</p>
+              <p>Рифмы, первый и последний звук, деление слов на слоги на слух.</p>
+            </article>
+            <article class="level-card reveal">
+              <span class="level-number">1</span>
+              <h3>Буквы и звуки</h3>
+              <p class="level-age">4–5 лет</p>
+              <p>Связь «звук ↔ буква», обведение по контуру, поиск звука в слове.</p>
+            </article>
+            <article class="level-card reveal">
+              <span class="level-number">2</span>
+              <h3>Слоги</h3>
+              <p class="level-age">4–6 лет</p>
+              <p>Слогослияние: тянем согласный и плавно соединяем с гласным.</p>
+            </article>
+            <article class="level-card reveal">
+              <span class="level-number">3</span>
+              <h3>Слова</h3>
+              <p class="level-age">5–6 лет</p>
+              <p>Слово из 1–3 слогов и мгновенная связь со смыслом.</p>
+            </article>
+            <article class="level-card reveal">
+              <span class="level-number">4</span>
+              <h3>Предложения</h3>
+              <p class="level-age">5–7 лет</p>
+              <p>Короткие предложения и выбор подходящей сцены.</p>
+            </article>
+            <article class="level-card reveal">
+              <span class="level-number">5</span>
+              <h3>Текст и беглость</h3>
+              <p class="level-age">6–8 лет</p>
+              <p>Микротексты, выразительное чтение вслух и пересказ смысла.</p>
+            </article>
+          </div>
+          <p class="levels-note">Весь курс 0–5 уровней бесплатен. PRO не закрывает обучение.</p>
+        </div>
+      </section>
+
+      <section class="section" id="pricing">
+        <div class="container">
+          <div class="section-head centered reveal">
+            <span class="eyebrow">Цены</span>
+            <h2>Начните бесплатно. PRO — один раз и навсегда.</h2>
+            <p>Без подписки и автоматических списаний. Цена не меняется при продлении — его нет.</p>
+          </div>
+
+          <div class="pricing-grid">
+            <article class="price-card reveal">
+              <h3>Бесплатно</h3>
+              <p class="price">0 ₽</p>
+              <p class="price-note">навсегда</p>
+              <ul class="price-features">
+                <li>Весь курс 0–5 уровней</li>
+                <li>Локальная библиотека звуков</li>
+                <li>Базовый прогресс и советы</li>
+                <li>Один профиль ребёнка</li>
+              </ul>
+              <a class="btn btn-secondary btn-block" href="https://app.slogomir.ru/" data-goal="start_free">
+                Начать бесплатно
+              </a>
+            </article>
+
+            <article class="price-card price-card-featured reveal">
+              <span class="price-badge">Рекомендуем</span>
+              <h3>PRO</h3>
+              <p class="price">1 490 ₽</p>
+              <p class="price-note">разово, навсегда</p>
+              <ul class="price-features">
+                <li>Библиотека персональных историй</li>
+                <li>Отчёт по прогрессу</li>
+                <li>До 3 профилей детей</li>
+                <li>Печатные материалы</li>
+                <li>2 устройства</li>
+              </ul>
+              <a
+                class="btn btn-primary btn-block"
+                href="https://app.slogomir.ru/?intent=pro"
+                data-goal="pro_click"
+              >
+                Купить PRO
+              </a>
+            </article>
+
+            <article class="price-card reveal">
+              <h3>Семья</h3>
+              <p class="price">1 990 ₽</p>
+              <p class="price-note">разово, навсегда</p>
+              <ul class="price-features">
+                <li>Всё, что есть в PRO</li>
+                <li>До 5 профилей детей</li>
+                <li>До 5 устройств</li>
+                <li>Новые функции по мере выхода</li>
+              </ul>
+              <a
+                class="btn btn-secondary btn-block"
+                href="https://app.slogomir.ru/?intent=family"
+                data-goal="family_click"
+              >
+                Купить Семью
+              </a>
+            </article>
+          </div>
+
+          <p class="pricing-note">
+            Оплата проходит на защищённой странице Monecle. Лицензия привязывается к аккаунту
+            родителя. Часть функций появляется по мере запуска.
+          </p>
+        </div>
+      </section>
+
+      <section class="partners-section" id="partners">
+        <div class="container">
+          <div class="partner-card reveal">
+            <div class="partner-copy">
+              <span class="partner-badge">Партнёрам</span>
+              <h2>Рекомендуйте Слогомир — получайте 40%</h2>
+              <p>
+                40% с покупки по вашей ссылке. Один уровень, прозрачные выплаты через Monecle.
+                Подойдёт родителям, педагогам и авторам, которые работают с детьми.
+              </p>
+              <div class="partner-actions">
+                <a class="btn btn-light" href="https://app.slogomir.ru/partners" data-goal="partner_click">
+                  Подробнее о программе
+                </a>
+                <a
+                  class="btn btn-ghost-light"
+                  href="https://monecle.com/cabinet/register/?ph=xB2eWRXaSicNQM5G"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  data-goal="partner_register"
+                >
+                  Стать партнёром
+                </a>
+              </div>
+            </div>
+            <div class="partner-numbers">
+              <strong>40%</strong>
+              <span>с покупки</span>
+              <div class="partner-examples">
+                <span>596 ₽ с PRO</span>
+                <span>796 ₽ с Семьи</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" id="faq">
+        <div class="container faq-grid">
+          <div class="section-head reveal">
+            <span class="eyebrow">Вопросы</span>
+            <h2>Коротко о важном</h2>
+            <p>Если остались вопросы — напишите в поддержку Monecle или в кабинет родителя.</p>
+          </div>
+
+          <div class="faq-list reveal">
+            <details>
+              <summary>С какого возраста подходит Слогомир?</summary>
+              <p>
+                Примерно с 4 лет. Если ребёнок ещё не знает буквы, начните с уровня 0. Если
+                читает слоги — можно сразу с уровня 2 или 3.
+              </p>
+            </details>
+            <details>
+              <summary>Что бесплатно, а что в PRO?</summary>
+              <p>
+                Весь курс 0–5 уровней, локальные звуки и базовый прогресс бесплатны. PRO добавляет
+                библиотеку историй, отчёт по прогрессу, дополнительные профили и печатные
+                материалы.
+              </p>
+            </details>
+            <details>
+              <summary>Сколько устройств можно использовать?</summary>
+              <p>
+                PRO работает на 2 устройствах и даёт до 3 профилей детей. Семья — на 5 устройствах
+                и до 5 профилей. Устройства можно отвязывать в кабинете родителя.
+              </p>
+            </details>
+            <details>
+              <summary>Приложение работает офлайн?</summary>
+              <p>
+                Оболочка и уже прослушанные локальные звуки работают офлайн. Для AI-историй,
+                озвучки и входа в аккаунт нужен интернет.
+              </p>
+            </details>
+            <details>
+              <summary>Можно ли вернуть деньги?</summary>
+              <p>
+                Условия возврата — по правилам Monecle и оферте. Напишите в поддержку сервиса,
+                указав номер заказа и email оплаты.
+              </p>
+            </details>
+            <details>
+              <summary>Где хранятся данные ребёнка?</summary>
+              <p>
+                Прогресс, истории и отчёты хранятся локально на устройстве. На сервере — только
+                аккаунт родителя и лицензия. Мы не отправляем имя и голос ребёнка в рекламные
+                сервисы.
+              </p>
+            </details>
+          </div>
+        </div>
+      </section>
+
+      <section class="final-cta">
+        <div class="container final-cta-inner reveal">
+          <div>
+            <span class="eyebrow eyebrow-light">Первый шаг</span>
+            <h2>Попробуйте первое занятие сегодня</h2>
+            <p>
+              Бесплатный курс открыт сразу, без регистрации. Регистрация нужна только для PRO и
+              синхронизации лицензии.
+            </p>
+          </div>
+          <a class="btn btn-light btn-large" href="https://app.slogomir.ru/" data-goal="start_free">
+            Начать бесплатно
+            <span aria-hidden="true">→</span>
+          </a>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container footer-grid">
+        <div>
+          <a class="brand brand-footer" href="#top">
+            <img class="brand-owl" src="assets/umka.jpg" alt="" width="40" height="40" />
+            <span class="brand-text">
+              <span class="brand-name">Слогомир</span>
+              <span class="brand-tagline">читаем с 0</span>
+            </span>
+          </a>
+          <p class="footer-note">
+            Приложение для обучения чтению с нуля. Курс 0–5 уровней, локальный прогресс и
+            кабинет родителя.
+          </p>
+        </div>
+        <div>
+          <h3>Приложение</h3>
+          <a href="https://app.slogomir.ru/">Открыть Слогомир</a>
+          <a href="https://app.slogomir.ru/partners">Партнёрам</a>
+          <a href="#pricing">Цены</a>
+          <a href="#faq">Вопросы</a>
+        </div>
+        <div>
+          <h3>Документы</h3>
+          <a href="legal.html#offer">Оферта</a>
+          <a href="legal.html#privacy">Политика конфиденциальности</a>
+          <a href="legal.html#refund">Возврат</a>
+          <a href="legal.html#support">Поддержка</a>
+        </div>
+      </div>
+      <div class="container footer-bottom">
+        <span>© <span id="year">2026</span> Слогомир</span>
+        <span>Оплата проходит через Monecle. Слогомир не является платёжным агентом.</span>
+      </div>
+    </footer>
+
+    <div class="cookie-banner" id="cookie-banner" hidden>
+      <p>
+        Мы используем cookie и Яндекс Метрику, чтобы понимать, какие страницы полезны. Можно
+        выбрать только необходимые.
+      </p>
+      <div class="cookie-actions">
+        <button class="btn btn-secondary btn-small" type="button" id="cookie-decline">
+          Только необходимые
+        </button>
+        <button class="btn btn-primary btn-small" type="button" id="cookie-accept">
+          Принять
+        </button>
+      </div>
+    </div>
+
+    <script src="script.js"></script>
+  </body>
+</html>

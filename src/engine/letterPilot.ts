@@ -92,6 +92,24 @@ export function pilotContent(letterId: string): PilotLetterContent | null {
   return CONTENT[letterId] ?? null;
 }
 
+export function pilotGreetingText(childName: string): string {
+  return childName.trim() === 'Миша'
+    ? 'Привет, Миша! Давай поиграем со звуками!'
+    : 'Привет, Малыш! Давай поиграем со звуками!';
+}
+
+export function pilotTransitionText(letter: PhonemeUnit, letterIndex: number): string {
+  return letterIndex === 0
+    ? `Начинаем с буквы ${letter.letter}.`
+    : `Молодец! Теперь буква ${letter.letter}.`;
+}
+
+export function pilotTaskText(letter: PhonemeUnit, stage: 1 | 2 | 3): string {
+  if (stage === 1) return `Обведи букву ${letter.letter} и найди такую же.`;
+  if (stage === 2) return `Найди слово, где живёт звук ${letter.soundCue}.`;
+  return `Найди все буквы ${letter.letter}. Их две.`;
+}
+
 function rotate<T>(items: T[], shift: number): T[] {
   if (items.length === 0) return [];
   const safeShift = ((shift % items.length) + items.length) % items.length;

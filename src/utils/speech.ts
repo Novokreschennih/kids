@@ -8,6 +8,9 @@ let audioInitialized = false;
 let activeUtterance: SpeechSynthesisUtterance | null = null;
 let activeSourceNode: AudioBufferSourceNode | null = null;
 let activeHtmlAudio: HTMLAudioElement | null = null;
+let activeSequenceAudio: HTMLAudioElement | null = null;
+let activeSequenceResolve: (() => void) | null = null;
+let sequenceToken = 0;
 let speakTimer: ReturnType<typeof setTimeout> | null = null;
 let currentPlaybackSeq = 0;
 let cachedVoices: SpeechSynthesisVoice[] = [];
@@ -238,7 +241,26 @@ export function playSoftChime(kind: 'success' | 'tap' | 'gentle' | 'celebrate', 
   });
 }
 
-function stopActiveSpeech(): void {
+function cancelActiveSequence(): void {
+  sequenceToken++;
+  const audio = activeSequenceAudio;
+  const resolve = activeSequenceResolve;
+  activeSequenceAudio = null;
+  activeSequenceResolve = null;
+  if (audio) {
+    try {
+      audio.pause();
+      audio.currentTime = 0;
+      audio.src = '';
+    } catch {
+      // ignore
+    }
+  }
+  resolve?.();
+}
+
+export function stopActiveSpeech(): void {
+  cancelActiveSequence();
   if (speakTimer) {
     clearTimeout(speakTimer);
     speakTimer = null;
@@ -520,6 +542,32 @@ export function prefetchRussianSpeech(
       }
     }
   })();
+}
+
+/** Plays a sequence of bundled local clips, waiting for each one to finish. */
+export async function playLocalSpeechSequence(
+  paths: string[],
+  enabled = true
+): Promise<void> {
+  if (!enabled || typeof Audio === 'undefined') return;
+  stopActiveSpeech();
+  const token = ++sequenceToken;
+  for (const path of paths) {
+    if (token !== sequenceToken) return;
+    await new Promise<void>((resolve) => {
+      const audio = new Audio(path);
+      activeSequenceAudio = audio;
+      activeSequenceResolve = resolve;
+      const done = () => {
+        if (activeSequenceAudio === audio) activeSequenceAudio = null;
+        if (activeSequenceResolve === resolve) activeSequenceResolve = null;
+        resolve();
+      };
+      audio.onended = done;
+      audio.onerror = done;
+      audio.play().catch(done);
+    });
+  }
 }
 
 export function speakRussian(

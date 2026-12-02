@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowRight, Check, CheckCircle2, Sparkles, Volume2 } from 'lucide-react';
 import { LearnerState, LetterPilotProgress } from '../../engine/mastery';
 import {
@@ -8,10 +8,19 @@ import {
   buildDominoChoices,
   buildLetterQuizChoices,
   pilotContent,
+  pilotGreetingText,
   pilotLetter,
+  pilotTaskText,
+  pilotTransitionText,
 } from '../../engine/letterPilot';
 import { scrollPageToTop } from '../../utils/scroll';
-import { playSoftChime, speakRussian } from '../../utils/speech';
+import {
+  getLocalSpeechClipPath,
+  playLocalSpeechSequence,
+  playSoftChime,
+  speakRussian,
+  stopActiveSpeech,
+} from '../../utils/speech';
 import { StoryIllustration } from '../StoryIllustration';
 import { LetterTraceCanvas } from './LetterTraceCanvas';
 
@@ -65,6 +74,9 @@ export const Level1LetterPilot: React.FC<Level1LetterPilotProps> = ({
     button: string;
     pilotDone?: boolean;
   } | null>(null);
+  const introTimerRef = useRef<number | null>(null);
+  const taskText = letter ? pilotTaskText(letter, stage) : '';
+  const taskPath = taskText ? getLocalSpeechClipPath(taskText, 'sentence') : null;
 
   const quizChoices = useMemo(
     () => (letter ? buildLetterQuizChoices(letter.id, trial) : []),
@@ -89,17 +101,45 @@ export const Level1LetterPilot: React.FC<Level1LetterPilotProps> = ({
     scrollPageToTop();
   }, [letter?.id, stage, trial]);
 
+  const cancelIntroAudio = () => {
+    if (introTimerRef.current !== null) {
+      window.clearTimeout(introTimerRef.current);
+      introTimerRef.current = null;
+    }
+    stopActiveSpeech();
+  };
+
   useEffect(() => {
-    if (!autoPlayIntro || !soundEnabled || !letter) return;
-    const greeting =
-      state.childName.trim() === 'Миша'
-        ? 'Привет, Миша! Давай поиграем со звуками!'
-        : 'Привет, Малыш! Давай поиграем со звуками!';
-    const timer = window.setTimeout(() => {
-      speakRussian(greeting, soundEnabled, 0.9, 'sentence');
+    return () => {
+      if (introTimerRef.current !== null) {
+        window.clearTimeout(introTimerRef.current);
+        introTimerRef.current = null;
+      }
+      stopActiveSpeech();
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!autoPlayIntro || !soundEnabled || !letter || !taskPath || overlay) return;
+    const greetingPath = getLocalSpeechClipPath(pilotGreetingText(state.childName), 'sentence');
+    const transitionPath = getLocalSpeechClipPath(pilotTransitionText(letter, safeLetterIndex), 'sentence');
+    const introPath = safeLetterIndex === 0 ? greetingPath : transitionPath;
+    const paths = stage === 1
+      ? [introPath, taskPath].filter((path): path is string => Boolean(path))
+      : [taskPath];
+    if (paths.length === 0) return;
+    if (introTimerRef.current !== null) window.clearTimeout(introTimerRef.current);
+    introTimerRef.current = window.setTimeout(() => {
+      introTimerRef.current = null;
+      void playLocalSpeechSequence(paths, soundEnabled);
     }, 350);
-    return () => window.clearTimeout(timer);
-  }, [letter?.id, autoPlayIntro, soundEnabled, state.childName]);
+    return () => {
+      if (introTimerRef.current !== null) {
+        window.clearTimeout(introTimerRef.current);
+        introTimerRef.current = null;
+      }
+    };
+  }, [letter?.id, stage, overlay, autoPlayIntro, soundEnabled, state.childName, safeLetterIndex, taskPath]);
 
   if (!letter || !content) {
     return (
@@ -121,7 +161,17 @@ export const Level1LetterPilot: React.FC<Level1LetterPilotProps> = ({
   };
 
   const speakSound = () => {
+    cancelIntroAudio();
     speakRussian(letter.soundCue, soundEnabled, 0.72, 'phoneme');
+  };
+
+  const playTaskAudio = () => {
+    cancelIntroAudio();
+    if (taskPath) {
+      void playLocalSpeechSequence([taskPath], soundEnabled);
+    } else {
+      speakRussian(taskText, soundEnabled, 0.9, 'sentence');
+    }
   };
 
   const advanceTrial = () => {
@@ -184,6 +234,7 @@ export const Level1LetterPilot: React.FC<Level1LetterPilotProps> = ({
 
   const handleQuizSelect = (choice: string) => {
     if (quizStatus === 'correct') return;
+    cancelIntroAudio();
     if (choice === letter.letter) {
       setQuizStatus('correct');
       reportAttempt(true);
@@ -198,6 +249,7 @@ export const Level1LetterPilot: React.FC<Level1LetterPilotProps> = ({
 
   const handleDominoSelect = (label: string, isCorrect: boolean) => {
     if (dominoStatus === 'correct') return;
+    cancelIntroAudio();
     setDominoSelected(label);
     if (isCorrect) {
       setDominoStatus('correct');
@@ -212,6 +264,7 @@ export const Level1LetterPilot: React.FC<Level1LetterPilotProps> = ({
   };
 
   const handleDetectiveTile = (tileId: string, isTarget: boolean) => {
+    cancelIntroAudio();
     if (!isTarget) {
       setWrongTile(tileId);
       window.setTimeout(() => setWrongTile(null), 450);
@@ -343,14 +396,24 @@ export const Level1LetterPilot: React.FC<Level1LetterPilotProps> = ({
             </h2>
             <p className="mt-1 text-sm text-slate-600">{STAGE_HINTS[stage - 1]}</p>
           </div>
-          <button
-            type="button"
-            onClick={speakSound}
-            className="btn-toy inline-flex items-center gap-2 rounded-2xl border-2 border-b-4 border-sky-200 bg-sky-50 px-4 py-2.5 font-display text-sm font-extrabold text-sky-900 hover:bg-sky-100 cursor-pointer"
-          >
-            <Volume2 className="h-5 w-5 text-sky-600" />
-            Слушать звук
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={playTaskAudio}
+              className="btn-toy inline-flex items-center gap-2 rounded-2xl border-2 border-b-4 border-violet-200 bg-violet-50 px-4 py-2.5 font-display text-sm font-extrabold text-violet-900 hover:bg-violet-100 cursor-pointer"
+            >
+              <Volume2 className="h-5 w-5 text-violet-600" />
+              Задание
+            </button>
+            <button
+              type="button"
+              onClick={speakSound}
+              className="btn-toy inline-flex items-center gap-2 rounded-2xl border-2 border-b-4 border-sky-200 bg-sky-50 px-4 py-2.5 font-display text-sm font-extrabold text-sky-900 hover:bg-sky-100 cursor-pointer"
+            >
+              <Volume2 className="h-5 w-5 text-sky-600" />
+              Слушать звук
+            </button>
+          </div>
         </div>
 
         {stage === 1 && (

@@ -111,6 +111,38 @@ yc serverless api-gateway update slogomir-api-gw \
   --folder-id b1gui2u4i86j79b6supq
 ```
 
+## Monecle polling timer
+
+Create a separate scheduler service account and a one-minute timer after the
+function is deployed:
+
+```bash
+yc iam service-account create \
+  --name slogomir-scheduler \
+  --folder-id b1gui2u4i86j79b6supq
+
+yc serverless function add-access-binding \
+  --id d4e5hflebdig92ru2ulk \
+  --role serverless.functions.invoker \
+  --service-account-id <SLOGOMIR_SCHEDULER_SA_ID> \
+  --folder-id b1gui2u4i86j79b6supq
+
+yc serverless trigger create timer slogomir-monecle-poll \
+  --cron-expression '* * * * ? *' \
+  --invoke-function-id d4e5hflebdig92ru2ulk \
+  --invoke-function-tag '$latest' \
+  --invoke-function-service-account-id <SLOGOMIR_SCHEDULER_SA_ID> \
+  --folder-id b1gui2u4i86j79b6supq
+```
+
+The timer handler calls `pollMonecleOrders()` once a minute. A manual run:
+
+```bash
+curl -X POST \
+  https://d5dpl74ujr4hjmhhvo5j.uvah0e6r.apigw.yandexcloud.net/cron/monecle \
+  -H "x-admin-token: $ADMIN_TOKEN"
+```
+
 ## Issue an early-access key
 
 ```bash

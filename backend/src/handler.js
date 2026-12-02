@@ -382,7 +382,7 @@ async function issueLicense(event) {
     expiresAt:
       body.expiresAt === undefined || body.expiresAt === null || body.expiresAt === ''
         ? 0
-        : Math.max(0, Number(body.expiresAt)),
+        : Math.max(0, Number(body.expiresAt) || 0),
     maxDevices: PLANS[plan].maxDevices,
     childLimit: PLANS[plan].childLimit,
     createdAt: now,

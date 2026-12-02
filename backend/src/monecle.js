@@ -126,6 +126,9 @@ function normalized(payload) {
 
 function parsePaidAt(value) {
   if (!value) return nowSeconds();
+  if (typeof value === 'number' && Number.isFinite(value)) {
+    return Math.floor(value > 1e12 ? value / 1000 : value);
+  }
   const timestamp = Date.parse(String(value));
   return Number.isFinite(timestamp) ? Math.floor(timestamp / 1000) : nowSeconds();
 }

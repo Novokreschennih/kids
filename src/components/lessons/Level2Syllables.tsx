@@ -11,6 +11,7 @@ import { LessonStepCompleteCard, LessonSubNav } from './LessonSubNav';
 interface Level2SyllablesProps {
   state: LearnerState;
   soundEnabled: boolean;
+  autoPlayIntro: boolean;
   onAttempt: (params: {
     itemId: string;
     label: string;
@@ -25,6 +26,7 @@ interface Level2SyllablesProps {
 export const Level2Syllables: React.FC<Level2SyllablesProps> = ({
   state,
   soundEnabled,
+  autoPlayIntro,
   onAttempt,
   onFinishMicroLesson,
 }) => {
@@ -122,23 +124,9 @@ export const Level2Syllables: React.FC<Level2SyllablesProps> = ({
   }, []);
 
   useEffect(() => {
-    if (lessonFinished) return;
     clearListenTimers();
     setActiveSoundTile(null);
-    const timer = window.setTimeout(() => {
-      if (activeLesson === 1) {
-        speakTaskPrompt();
-      } else if (activeLesson === 2) {
-        speakRussian(closedUnit.spokenText, soundEnabled, 0.78, 'word');
-      } else {
-        speakRussian(catchTarget.syllable.toLowerCase(), soundEnabled, 0.78, 'syllable');
-      }
-    }, 300);
-    return () => {
-      window.clearTimeout(timer);
-      clearListenTimers();
-    };
-  }, [activeLesson, lessonFinished, current.id, mergePrompt, closedUnit.id, closedUnit.spokenText, catchTarget.id, catchTarget.syllable, soundEnabled]);
+  }, [current.id]);
 
   const switchLesson = (lesson: LessonNumber) => {
     clearListenTimers();
@@ -398,6 +386,8 @@ export const Level2Syllables: React.FC<Level2SyllablesProps> = ({
         activeLesson={activeLesson}
         completedLessons={completedLessons}
         accent="indigo"
+        soundEnabled={soundEnabled}
+        autoPlayIntro={autoPlayIntro}
         onSelectLesson={switchLesson}
       />
 

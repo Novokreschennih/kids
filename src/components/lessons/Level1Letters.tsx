@@ -37,6 +37,7 @@ const SAMPLE_WORD_ILLUSTRATIONS: Record<string, IllustrationKey> = {
 interface Level1LettersProps {
   state: LearnerState;
   soundEnabled: boolean;
+  autoPlayIntro: boolean;
   onAttempt: (params: {
     itemId: string;
     label: string;
@@ -51,6 +52,7 @@ interface Level1LettersProps {
 export const Level1Letters: React.FC<Level1LettersProps> = ({
   state,
   soundEnabled,
+  autoPlayIntro,
   onAttempt,
   onFinishMicroLesson,
 }) => {
@@ -211,24 +213,6 @@ export const Level1Letters: React.FC<Level1LettersProps> = ({
       });
     }
   }, [phonemeIdx, unit, showAllLetters, activeLesson, lessonFinished]);
-
-  useEffect(() => {
-    if (lessonFinished) return;
-    const timer = window.setTimeout(() => {
-      if (activeLesson === 1) {
-        speakRussian(unit.soundCue, soundEnabled, 0.72, 'phoneme');
-      } else if (activeLesson === 2) {
-        speakRussian(dominoRound.promptAudio, soundEnabled, 0.85, 'sentence');
-      } else {
-        const prompt =
-          detectiveTarget.category === 'special'
-            ? `Найди букву ${detectiveTarget.letter}`
-            : `Найди звук ${detectiveTarget.soundCue}`;
-        speakRussian(prompt, soundEnabled, 0.85, 'sentence');
-      }
-    }, 300);
-    return () => window.clearTimeout(timer);
-  }, [activeLesson, lessonFinished, unit.id, unit.soundCue, dominoRound.id, dominoRound.promptAudio, detectiveTarget.id, detectiveTarget.soundCue, detectiveTarget.letter, detectiveTarget.category, soundEnabled]);
 
   const switchLesson = (lesson: LessonNumber) => {
     setActiveLesson(lesson);
@@ -419,6 +403,8 @@ export const Level1Letters: React.FC<Level1LettersProps> = ({
         activeLesson={activeLesson}
         completedLessons={completedLessons}
         accent="rose"
+        soundEnabled={soundEnabled}
+        autoPlayIntro={autoPlayIntro}
         onSelectLesson={switchLesson}
       />
 

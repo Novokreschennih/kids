@@ -21,6 +21,7 @@ import { scrollPageToTop } from '../../utils/scroll';
 interface WarmupLessonProps {
   state: LearnerState;
   soundEnabled: boolean;
+  autoPlayIntro: boolean;
   onAttempt: (params: {
     itemId: string;
     label: string;
@@ -57,6 +58,7 @@ const NON_SINGLE_SOUND_IDS = new Set(['ph_hard_sign', 'ph_soft_sign']);
 export const WarmupLesson: React.FC<WarmupLessonProps> = ({
   state,
   soundEnabled,
+  autoPlayIntro,
   onAttempt,
   onFinishWarmup,
 }) => {
@@ -141,16 +143,20 @@ export const WarmupLesson: React.FC<WarmupLessonProps> = ({
     setSelectedOptionId(null);
     setStatus('idle');
     setStartTime(Date.now());
-    const timer = window.setTimeout(() => {
-      playCurrentPrompt();
-    }, 260);
     return () => {
-      window.clearTimeout(timer);
       if (retryTimerRef.current !== null) {
         window.clearTimeout(retryTimerRef.current);
       }
     };
   }, [stepIdx, currentExercise?.id]);
+
+  useEffect(() => {
+    if (!autoPlayIntro || !soundEnabled) return;
+    const timer = window.setTimeout(() => {
+      speakRussian('Разминка дня. Слушай задание.', soundEnabled, 0.9, 'sentence');
+    }, 350);
+    return () => window.clearTimeout(timer);
+  }, [autoPlayIntro, soundEnabled]);
 
   const handleChoose = (params: {
     optionId: string;

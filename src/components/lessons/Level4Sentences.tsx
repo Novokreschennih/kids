@@ -15,6 +15,7 @@ import { LessonStepCompleteCard, LessonSubNav } from './LessonSubNav';
 
 interface Level4SentencesProps {
   soundEnabled: boolean;
+  autoPlayIntro: boolean;
   onAttempt: (params: {
     itemId: string;
     label: string;
@@ -28,6 +29,7 @@ interface Level4SentencesProps {
 
 export const Level4Sentences: React.FC<Level4SentencesProps> = ({
   soundEnabled,
+  autoPlayIntro,
   onAttempt,
   onFinishMicroLesson,
 }) => {
@@ -247,6 +249,8 @@ export const Level4Sentences: React.FC<Level4SentencesProps> = ({
         activeLesson={activeLesson}
         completedLessons={completedLessons}
         accent="amber"
+        soundEnabled={soundEnabled}
+        autoPlayIntro={autoPlayIntro}
         onSelectLesson={switchLesson}
       />
 

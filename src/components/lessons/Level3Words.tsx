@@ -11,6 +11,7 @@ import { LessonStepCompleteCard, LessonSubNav } from './LessonSubNav';
 interface Level3WordsProps {
   state: LearnerState;
   soundEnabled: boolean;
+  autoPlayIntro: boolean;
   onAttempt: (params: {
     itemId: string;
     label: string;
@@ -45,6 +46,7 @@ const LABELS_RU: Record<IllustrationKey, string> = {
 export const Level3Words: React.FC<Level3WordsProps> = ({
   state,
   soundEnabled,
+  autoPlayIntro,
   onAttempt,
   onFinishMicroLesson,
 }) => {
@@ -68,13 +70,8 @@ export const Level3Words: React.FC<Level3WordsProps> = ({
   );
 
   useEffect(() => {
-    if (lessonFinished) return;
     setActiveSyllableIdx(null);
-    const timer = window.setTimeout(() => {
-      speakRussian(current.word.toLowerCase(), soundEnabled, 0.85, 'word');
-    }, 300);
-    return () => window.clearTimeout(timer);
-  }, [current.id, current.word, soundEnabled, activeLesson, lessonFinished]);
+  }, [current.id, activeLesson]);
 
   useEffect(() => {
     if (activeSyllableIdx === null) return;
@@ -224,6 +221,8 @@ export const Level3Words: React.FC<Level3WordsProps> = ({
         activeLesson={activeLesson}
         completedLessons={completedLessons}
         accent="emerald"
+        soundEnabled={soundEnabled}
+        autoPlayIntro={autoPlayIntro}
         onSelectLesson={switchLesson}
       />
 

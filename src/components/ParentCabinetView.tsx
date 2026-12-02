@@ -47,6 +47,7 @@ interface ParentCabinetViewProps {
   onToggleVoiceConsent: () => void;
   onToggleQuietAnimations: () => void;
   onToggleHints: () => void;
+  onToggleAutoPlayLessonIntro: () => void;
   onDeleteVoiceRecordings: () => void;
   onResetProgress: () => void;
   onSeedDemoProgress: () => void;
@@ -62,6 +63,7 @@ export const ParentCabinetView: React.FC<ParentCabinetViewProps> = ({
   onToggleVoiceConsent,
   onToggleQuietAnimations,
   onToggleHints,
+  onToggleAutoPlayLessonIntro,
   onDeleteVoiceRecordings,
   onResetProgress,
   onSeedDemoProgress,
@@ -756,6 +758,21 @@ export const ParentCabinetView: React.FC<ParentCabinetViewProps> = ({
               <strong className="font-bold">Подсказки с Умкой</strong>
               <span className="block text-xs text-slate-500">
                 Крыло Умки показывает движение в новых заданиях. Можно отключить.
+              </span>
+            </span>
+          </label>
+          <label className="flex items-start gap-3 text-sm text-slate-800 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={state.settings.autoPlayLessonIntro}
+              onChange={onToggleAutoPlayLessonIntro}
+              className="mt-1 w-4 h-4 accent-violet-600"
+            />
+            <span>
+              <strong className="font-bold">Озвучивать задание при открытии</strong>
+              <span className="block text-xs text-slate-500">
+                Короткое вступление при входе в урок. Целевые звуки и слова не озвучиваются
+                автоматически.
               </span>
             </span>
           </label>

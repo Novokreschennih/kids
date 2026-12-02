@@ -518,6 +518,15 @@ export default function App() {
                   },
                 }))
               }
+              onToggleAutoPlayLessonIntro={() =>
+                setState((prev) => ({
+                  ...prev,
+                  settings: {
+                    ...prev.settings,
+                    autoPlayLessonIntro: !prev.settings.autoPlayLessonIntro,
+                  },
+                }))
+              }
               onDeleteVoiceRecordings={() => {
                 setHasLocalAudioClips(false);
                 setVoiceResetToken((t) => t + 1);

@@ -35,6 +35,7 @@ type FluencyStory = (typeof STORIES)[number] & { isAiGenerated?: boolean };
 interface Level5FluencyProps {
   state: LearnerState;
   soundEnabled: boolean;
+  autoPlayIntro: boolean;
   localVoiceConsent: boolean;
   voiceResetToken: number;
   onAttempt: (params: {
@@ -52,6 +53,7 @@ interface Level5FluencyProps {
 export const Level5Fluency: React.FC<Level5FluencyProps> = ({
   state,
   soundEnabled,
+  autoPlayIntro,
   localVoiceConsent,
   voiceResetToken,
   onAttempt,
@@ -407,6 +409,8 @@ export const Level5Fluency: React.FC<Level5FluencyProps> = ({
         activeLesson={activeLesson}
         completedLessons={completedLessons}
         accent="violet"
+        soundEnabled={soundEnabled}
+        autoPlayIntro={autoPlayIntro}
         onSelectLesson={switchLesson}
       />
 

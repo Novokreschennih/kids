@@ -280,6 +280,7 @@ export const LessonRunnerView: React.FC<LessonRunnerViewProps> = ({
         <WarmupLesson
           state={state}
           soundEnabled={state.settings.soundEnabled}
+          autoPlayIntro={state.settings.autoPlayLessonIntro}
           onAttempt={handleTrackedAttempt}
           onFinishWarmup={() => handleFinishMicroLesson(true)}
         />
@@ -289,6 +290,7 @@ export const LessonRunnerView: React.FC<LessonRunnerViewProps> = ({
             <Level0Hearing
               state={state}
               soundEnabled={state.settings.soundEnabled}
+              autoPlayIntro={state.settings.autoPlayLessonIntro}
               onAttempt={handleTrackedAttempt}
               onFinishMicroLesson={() => handleFinishMicroLesson(true)}
             />
@@ -298,6 +300,7 @@ export const LessonRunnerView: React.FC<LessonRunnerViewProps> = ({
             <Level1Letters
               state={state}
               soundEnabled={state.settings.soundEnabled}
+              autoPlayIntro={state.settings.autoPlayLessonIntro}
               onAttempt={handleTrackedAttempt}
               onFinishMicroLesson={() => handleFinishMicroLesson(true)}
             />
@@ -307,6 +310,7 @@ export const LessonRunnerView: React.FC<LessonRunnerViewProps> = ({
             <Level2Syllables
               state={state}
               soundEnabled={state.settings.soundEnabled}
+              autoPlayIntro={state.settings.autoPlayLessonIntro}
               onAttempt={handleTrackedAttempt}
               onFinishMicroLesson={() => handleFinishMicroLesson(true)}
             />
@@ -316,6 +320,7 @@ export const LessonRunnerView: React.FC<LessonRunnerViewProps> = ({
             <Level3Words
               state={state}
               soundEnabled={state.settings.soundEnabled}
+              autoPlayIntro={state.settings.autoPlayLessonIntro}
               onAttempt={handleTrackedAttempt}
               onFinishMicroLesson={() => handleFinishMicroLesson(true)}
             />
@@ -324,6 +329,7 @@ export const LessonRunnerView: React.FC<LessonRunnerViewProps> = ({
           {activeLevel === 4 && (
             <Level4Sentences
               soundEnabled={state.settings.soundEnabled}
+              autoPlayIntro={state.settings.autoPlayLessonIntro}
               onAttempt={handleTrackedAttempt}
               onFinishMicroLesson={() => handleFinishMicroLesson(true)}
             />
@@ -333,6 +339,7 @@ export const LessonRunnerView: React.FC<LessonRunnerViewProps> = ({
             <Level5Fluency
               state={state}
               soundEnabled={state.settings.soundEnabled}
+              autoPlayIntro={state.settings.autoPlayLessonIntro}
               localVoiceConsent={state.settings.localVoiceConsent}
               voiceResetToken={voiceResetToken}
               onAttempt={handleTrackedAttempt}

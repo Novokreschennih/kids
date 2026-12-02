@@ -11,6 +11,7 @@ import { LessonStepCompleteCard, LessonSubNav } from './LessonSubNav';
 interface Level0HearingProps {
   state: LearnerState;
   soundEnabled: boolean;
+  autoPlayIntro: boolean;
   onAttempt: (params: { itemId: string; label: string; level: number; isCorrect: boolean; responseMs: number }) => void;
   onFinishMicroLesson: () => void;
 }
@@ -35,6 +36,7 @@ interface UnifiedLevel0Task {
 export const Level0Hearing: React.FC<Level0HearingProps> = ({
   state,
   soundEnabled,
+  autoPlayIntro,
   onAttempt,
   onFinishMicroLesson,
 }) => {
@@ -84,14 +86,6 @@ export const Level0Hearing: React.FC<Level0HearingProps> = ({
   const task = tasks[taskIdx] ?? tasks[0];
   const isLast = taskIdx >= tasks.length - 1;
   const isSyllableTask = Boolean(task?.isSyllableTask);
-
-  useEffect(() => {
-    if (!task || lessonFinished) return;
-    const timer = window.setTimeout(() => {
-      speakRussian(task.promptAudio, soundEnabled, 0.85, 'sentence');
-    }, 300);
-    return () => window.clearTimeout(timer);
-  }, [task?.id, task?.promptAudio, soundEnabled, lessonFinished]);
 
   const switchLesson = (lesson: LessonNumber) => {
     setActiveLesson(lesson);
@@ -179,6 +173,8 @@ export const Level0Hearing: React.FC<Level0HearingProps> = ({
         activeLesson={activeLesson}
         completedLessons={completedLessons}
         accent="sky"
+        soundEnabled={soundEnabled}
+        autoPlayIntro={autoPlayIntro}
         onSelectLesson={switchLesson}
       />
 

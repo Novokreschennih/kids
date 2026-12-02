@@ -36,6 +36,7 @@ export interface LearnerSettings {
   localVoiceConsent: boolean;
   quietAnimations: boolean;
   showHints: boolean;
+  autoPlayLessonIntro: boolean;
 }
 
 const DEFAULT_SETTINGS: LearnerSettings = {
@@ -46,6 +47,7 @@ const DEFAULT_SETTINGS: LearnerSettings = {
   localVoiceConsent: false,
   quietAnimations: false,
   showHints: true,
+  autoPlayLessonIntro: true,
 };
 
 export interface DailyActivityEntry {

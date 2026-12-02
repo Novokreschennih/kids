@@ -1,12 +1,15 @@
 import React from 'react';
-import { ArrowRight, CheckCircle2, Sparkles } from 'lucide-react';
+import { ArrowRight, CheckCircle2, Sparkles, Volume2 } from 'lucide-react';
 import { LEVEL_LESSONS, LessonNumber } from '../../engine/lessons';
+import { useLessonIntro } from './useLessonIntro';
 
 interface LessonSubNavProps {
   levelId: number;
   activeLesson: LessonNumber;
   completedLessons?: LessonNumber[];
   accent?: 'sky' | 'rose' | 'indigo' | 'emerald' | 'amber' | 'violet';
+  soundEnabled?: boolean;
+  autoPlayIntro?: boolean;
   onSelectLesson: (lesson: LessonNumber) => void;
 }
 
@@ -33,9 +36,19 @@ export const LessonSubNav: React.FC<LessonSubNavProps> = ({
   activeLesson,
   completedLessons = [],
   accent = 'sky',
+  soundEnabled = false,
+  autoPlayIntro = true,
   onSelectLesson,
 }) => {
   const lessons = LEVEL_LESSONS[levelId] ?? [];
+  const isActiveLessonCompleted = completedLessons.includes(activeLesson);
+  const { introText, replayIntro } = useLessonIntro({
+    levelId,
+    activeLesson,
+    soundEnabled,
+    autoPlay: autoPlayIntro,
+    completed: isActiveLessonCompleted,
+  });
 
   return (
     <nav aria-label="Уроки уровня" data-testid={`level-${levelId}-lesson-nav`}>
@@ -82,6 +95,19 @@ export const LessonSubNav: React.FC<LessonSubNavProps> = ({
             </button>
           );
         })}
+      </div>
+      <div className="mt-2.5 flex flex-wrap items-center gap-2">
+        {soundEnabled && (
+          <button
+            type="button"
+            onClick={replayIntro}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white/90 px-3 py-1.5 text-xs font-extrabold text-slate-700 hover:border-sky-300 hover:text-sky-800 cursor-pointer"
+          >
+            <Volume2 className="w-3.5 h-3.5" />
+            Слушать задание
+          </button>
+        )}
+        <span className="text-xs leading-snug text-slate-500">{introText}</span>
       </div>
     </nav>
   );

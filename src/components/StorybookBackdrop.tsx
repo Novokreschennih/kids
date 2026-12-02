@@ -71,7 +71,7 @@ const ForestScene: React.FC = () => (
         </g>
       ))}
     </g>
-    <g opacity="0.95">
+    <g opacity="0.5" transform="translate(0 170)">
       <rect x="420" y="430" width="300" height="22" rx="11" fill="#B08968" />
       <rect x="720" y="430" width="300" height="22" rx="11" fill="#B08968" />
       {[

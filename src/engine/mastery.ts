@@ -34,7 +34,19 @@ export interface LearnerSettings {
   soundEnabled: boolean;
   dailyLimitMinutes: number;
   localVoiceConsent: boolean;
+  quietAnimations: boolean;
+  showHints: boolean;
 }
+
+const DEFAULT_SETTINGS: LearnerSettings = {
+  dyslexiaMode: false,
+  highContrast: false,
+  soundEnabled: true,
+  dailyLimitMinutes: 15,
+  localVoiceConsent: false,
+  quietAnimations: false,
+  showHints: true,
+};
 
 export interface DailyActivityEntry {
   attempts: number;
@@ -210,13 +222,7 @@ export function createInitialLearnerState(now = Date.now()): LearnerState {
     totalSessionsCompleted: 0,
     firstWordReadAt: null,
     startedAt: now - 3 * ONE_DAY_MS,
-    settings: {
-      dyslexiaMode: false,
-      highContrast: false,
-      soundEnabled: true,
-      dailyLimitMinutes: 15,
-      localVoiceConsent: false,
-    },
+    settings: { ...DEFAULT_SETTINGS },
   };
 }
 
@@ -237,6 +243,7 @@ export function normalizeLearnerStateForToday(state: LearnerState, now = Date.no
     ...state,
     items: mergedItems,
     dailyActivity,
+    settings: { ...DEFAULT_SETTINGS, ...state.settings },
   };
   const storedCompletedLevels = Array.isArray(state.completedLevelIds)
     ? Array.from(

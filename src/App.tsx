@@ -5,6 +5,7 @@ import { ConfettiBurst, triggerCelebration } from './components/ConfettiBurst';
 import { JourneyMapView } from './components/JourneyMapView';
 import { LessonRunnerView } from './components/LessonRunnerView';
 import { ParentGateModal } from './components/ParentGateModal';
+import { StorybookBackdrop, type StoryScene } from './components/StorybookBackdrop';
 import { WordAlbumView } from './components/WordAlbumView';
 import { WORDS } from './engine/curriculum';
 import {
@@ -248,10 +249,22 @@ export default function App() {
     }));
   };
 
+  const storyScene: StoryScene =
+    activeTab === 'parent'
+      ? 'parent'
+      : activeLevel >= 5
+        ? 'castle'
+        : activeLevel >= 3
+          ? 'town'
+          : activeLevel >= 1
+            ? 'forest'
+            : 'meadow';
+
   const rootClasses = [
     'min-h-screen flex flex-col text-slate-900 relative overflow-x-clip',
     state.settings.dyslexiaMode ? 'dyslexia-mode' : '',
     state.settings.highContrast ? 'high-contrast-mode' : '',
+    state.settings.quietAnimations ? 'quiet-animations' : '',
   ]
     .filter(Boolean)
     .join(' ');
@@ -272,15 +285,7 @@ export default function App() {
 
   return (
     <div className={rootClasses} data-tab={activeTab} data-audio-state={audioInitState}>
-      {/* Soft Sunny Sky & Meadow Decorative Backdrop */}
-      <div
-        aria-hidden="true"
-        className="playful-backdrop fixed inset-0 -z-10 pointer-events-none overflow-hidden"
-      >
-        <div className="absolute -top-24 -left-20 w-80 h-80 rounded-full bg-amber-200/35 blur-3xl" />
-        <div className="absolute top-12 right-6 w-72 h-72 rounded-full bg-sky-200/40 blur-3xl" />
-        <div className="absolute -bottom-24 left-1/3 w-96 h-72 rounded-full bg-emerald-200/35 blur-3xl" />
-      </div>
+      <StorybookBackdrop scene={storyScene} quiet={state.settings.quietAnimations} />
 
       <ConfettiBurst listenGlobal active={albumConfetti} onComplete={() => setAlbumConfetti(false)} />
       {/* Strict 3-Zone Top Bar Contract */}
@@ -492,6 +497,24 @@ export default function App() {
                   settings: {
                     ...prev.settings,
                     localVoiceConsent: !prev.settings.localVoiceConsent,
+                  },
+                }))
+              }
+              onToggleQuietAnimations={() =>
+                setState((prev) => ({
+                  ...prev,
+                  settings: {
+                    ...prev.settings,
+                    quietAnimations: !prev.settings.quietAnimations,
+                  },
+                }))
+              }
+              onToggleHints={() =>
+                setState((prev) => ({
+                  ...prev,
+                  settings: {
+                    ...prev.settings,
+                    showHints: !prev.settings.showHints,
                   },
                 }))
               }

@@ -46,6 +46,10 @@ AI-разбор для родителя, TTS и PRO-лицензии.
   `dns4.p08.nsone.net`. Делегирование у регистратора должен включить владелец.
 - Лендинг: `landing/` — статический сайт, без сборки. Деплой:
   `cd landing && npx netlify deploy --dir . --site 2267e2f0-c1fc-42af-8579-9b3817f77282 --prod --no-build`.
+- Визуальный слой приложения: `StorybookBackdrop` (сцены meadow / forest / town /
+  castle / parent), `TutorHint` с крылом Умки. Настройки `quietAnimations` и
+  `showHints` хранятся в `LearnerSettings`, переключаются в кабинете родителя
+  («Время и приватность»). Подсказка сейчас встроена в `Level2Syllables`.
 - PWA: `public/manifest.webmanifest`, `public/sw.js`, иконки в `public/icons/`.
   Установка на домашний экран, офлайн-оболочка и локальные звуки; AI/TTS и
   аккаунт требуют интернет. Service worker регистрируется только в production.

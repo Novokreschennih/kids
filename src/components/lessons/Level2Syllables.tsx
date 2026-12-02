@@ -1,9 +1,10 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Volume2, Merge, CheckCircle2, ArrowRight, ArrowLeft, RotateCcw, ChevronDown } from 'lucide-react';
+import { Volume2, Merge, CheckCircle2, ArrowRight, ArrowLeft, RotateCcw, ChevronDown, Sparkles } from 'lucide-react';
 import { PHONEMES, SYLLABLES, SyllableUnit } from '../../engine/curriculum';
 import { LearnerState, orderItemsBySrs } from '../../engine/mastery';
 import { scrollPageToTop } from '../../utils/scroll';
 import { playSoftChime, speakRussian } from '../../utils/speech';
+import { TutorHint } from '../TutorHint';
 
 interface Level2SyllablesProps {
   state: LearnerState;
@@ -34,10 +35,19 @@ export const Level2Syllables: React.FC<Level2SyllablesProps> = ({
   const [quizState, setQuizState] = useState<'idle' | 'correct' | 'retry'>('idle');
   const [showAllSyllables, setShowAllSyllables] = useState(false);
   const [startTime, setStartTime] = useState(() => Date.now());
+  const [showHint, setShowHint] = useState(false);
+  const [hintCycle, setHintCycle] = useState(0);
+  const [hintPoints, setHintPoints] = useState<{
+    start: { x: number; y: number };
+    end: { x: number; y: number };
+  } | null>(null);
   const dragStartXRef = useRef(0);
   const dragMovedRef = useRef(false);
   const dragSpokenRef = useRef(false);
   const listenTimersRef = useRef<number[]>([]);
+  const stageRef = useRef<HTMLDivElement | null>(null);
+  const consonantRef = useRef<HTMLDivElement | null>(null);
+  const vowelRef = useRef<HTMLButtonElement | null>(null);
 
   const current: SyllableUnit = orderedSyllables[sylIdx] ?? SYLLABLES[0];
   const consonantUnit = PHONEMES.find((p) => p.letter === current.consonant);
@@ -102,10 +112,58 @@ export const Level2Syllables: React.FC<Level2SyllablesProps> = ({
     };
   }, [current.id, consonantCue, vowelCue, soundEnabled]);
 
+  const measureHint = () => {
+    const stage = stageRef.current;
+    const consonant = consonantRef.current;
+    const vowel = vowelRef.current;
+    if (!stage || !consonant || !vowel) return null;
+    const stageRect = stage.getBoundingClientRect();
+    const consonantRect = consonant.getBoundingClientRect();
+    const vowelRect = vowel.getBoundingClientRect();
+    return {
+      start: {
+        x: consonantRect.left + consonantRect.width / 2 - stageRect.left,
+        y: consonantRect.top + consonantRect.height / 2 - stageRect.top,
+      },
+      end: {
+        x: vowelRect.left + vowelRect.width / 2 - stageRect.left,
+        y: vowelRect.top + vowelRect.height / 2 - stageRect.top,
+      },
+    };
+  };
+
+  const hideHint = () => {
+    setShowHint(false);
+    setHintCycle((cycle) => cycle + 1);
+  };
+
+  const showHintNow = () => {
+    if (!state.settings.showHints || merged) return;
+    const points = measureHint();
+    if (!points) return;
+    setHintPoints(points);
+    setShowHint(true);
+  };
+
+  useEffect(() => {
+    if (!state.settings.showHints || merged) {
+      setShowHint(false);
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      const points = measureHint();
+      if (!points) return;
+      setHintPoints(points);
+      setShowHint(true);
+    }, 5200);
+    return () => window.clearTimeout(timer);
+  }, [current.id, merged, state.settings.showHints, hintCycle]);
+
   const distractors = orderedSyllables.filter((s) => s.id !== current.id).slice(0, 2);
   const quizChoices = [current, ...distractors].sort((a, b) => a.syllable.localeCompare(b.syllable, 'ru'));
 
   const handleMerge = () => {
+    hideHint();
     clearListenTimers();
     setActiveSoundTile(null);
     setMerged(true);
@@ -116,6 +174,7 @@ export const Level2Syllables: React.FC<Level2SyllablesProps> = ({
   };
 
   const handleResetMerge = () => {
+    hideHint();
     clearListenTimers();
     setActiveSoundTile(null);
     setMerged(false);
@@ -124,6 +183,7 @@ export const Level2Syllables: React.FC<Level2SyllablesProps> = ({
   };
 
   const handleConsonantPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    hideHint();
     if (merged) {
       speakConsonantSound();
       return;
@@ -301,36 +361,63 @@ export const Level2Syllables: React.FC<Level2SyllablesProps> = ({
             {mergePrompt}
           </h2>
 
-          <button
-            type="button"
-            onClick={() => speakRussian(mergePrompt, soundEnabled, 0.85, 'sentence')}
-            aria-label={`Слушать задание: ${mergePrompt}`}
-            className="btn-toy inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-sky-50 text-sky-900 border-2 border-b-4 border-sky-200 font-display font-extrabold hover:bg-sky-100 cursor-pointer whitespace-nowrap shrink-0"
-          >
-            <Volume2 className="w-5 h-5 text-sky-600" />
-            Слушать задание
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => speakRussian(mergePrompt, soundEnabled, 0.85, 'sentence')}
+              aria-label={`Слушать задание: ${mergePrompt}`}
+              className="btn-toy inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-sky-50 text-sky-900 border-2 border-b-4 border-sky-200 font-display font-extrabold hover:bg-sky-100 cursor-pointer whitespace-nowrap shrink-0"
+            >
+              <Volume2 className="w-5 h-5 text-sky-600" />
+              Слушать задание
+            </button>
+            {state.settings.showHints && !merged && (
+              <button
+                type="button"
+                onClick={showHintNow}
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-violet-200 bg-violet-50 text-violet-800 text-xs font-extrabold hover:bg-violet-100 cursor-pointer"
+              >
+                <Sparkles className="w-3.5 h-3.5" />
+                Подсказка
+              </button>
+            )}
+          </div>
         </div>
 
         {/* Animated & Draggable Track */}
         <div
+          ref={stageRef}
           data-testid="syllable-merge-track"
           data-merged={merged ? 'true' : 'false'}
+          onPointerDown={hideHint}
           className="relative bg-gradient-to-b from-sky-50/80 to-emerald-50/70 border-2 border-sky-200 rounded-3xl py-10 px-6 flex flex-col items-center justify-center gap-3 overflow-hidden select-none"
         >
-          {/* Decorative track line + live drag progress glow */}
-          <div
-            aria-hidden="true"
-            className="absolute inset-x-10 bottom-6 h-2 rounded-full bg-amber-200/80 overflow-hidden"
-          >
-            <div
-              className="h-full bg-gradient-to-r from-sky-400 via-amber-400 to-rose-400 transition-all duration-150"
-              style={{ width: `${Math.round((merged ? 1 : dragProgress) * 100)}%` }}
+          {hintPoints && (
+            <TutorHint
+              show={showHint && !merged}
+              mode="drag"
+              label={`Потяни «${current.consonant}» к «${current.vowel}»`}
+              start={hintPoints.start}
+              end={hintPoints.end}
+              quiet={state.settings.quietAnimations}
             />
-          </div>
+          )}
+          {/* Decorative track line + live drag progress glow */}
+          {!showHint && (
+            <div
+              aria-hidden="true"
+              className="absolute inset-x-10 bottom-6 h-2 rounded-full bg-amber-200/80 overflow-hidden"
+            >
+              <div
+                className="h-full bg-gradient-to-r from-sky-400 via-amber-400 to-rose-400 transition-all duration-150"
+                style={{ width: `${Math.round((merged ? 1 : dragProgress) * 100)}%` }}
+              />
+            </div>
+          )}
 
           <div className="relative flex items-center justify-center gap-8">
             <div
+              ref={consonantRef}
               role="slider"
               aria-label={`Послушать или потянуть звук ${current.consonant}`}
               aria-valuemin={0}
@@ -377,6 +464,7 @@ export const Level2Syllables: React.FC<Level2SyllablesProps> = ({
             )}
 
             <button
+              ref={vowelRef}
               type="button"
               onClick={speakVowelSound}
               aria-label={`Послушать звук ${current.vowel}`}
@@ -390,7 +478,7 @@ export const Level2Syllables: React.FC<Level2SyllablesProps> = ({
             </button>
           </div>
 
-          {!merged && (
+          {!merged && !showHint && (
             <p className="text-xs font-bold text-sky-800/80">
               Нажми на букву, чтобы услышать звук, или потяни «{current.consonant}» к «{current.vowel}»
             </p>

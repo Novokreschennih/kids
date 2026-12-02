@@ -45,6 +45,8 @@ interface ParentCabinetViewProps {
   onUpdateChildName: (name: string) => void;
   onUpdateDailyLimit: (minutes: number) => void;
   onToggleVoiceConsent: () => void;
+  onToggleQuietAnimations: () => void;
+  onToggleHints: () => void;
   onDeleteVoiceRecordings: () => void;
   onResetProgress: () => void;
   onSeedDemoProgress: () => void;
@@ -58,6 +60,8 @@ export const ParentCabinetView: React.FC<ParentCabinetViewProps> = ({
   onUpdateChildName,
   onUpdateDailyLimit,
   onToggleVoiceConsent,
+  onToggleQuietAnimations,
+  onToggleHints,
   onDeleteVoiceRecordings,
   onResetProgress,
   onSeedDemoProgress,
@@ -605,6 +609,7 @@ export const ParentCabinetView: React.FC<ParentCabinetViewProps> = ({
       )}
 
       {activeTab === 'privacy' && (
+        <>
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           {/* Screen time limit */}
           <section className="bg-white border border-slate-200 rounded-2xl p-6 space-y-5">
@@ -716,6 +721,46 @@ export const ParentCabinetView: React.FC<ParentCabinetViewProps> = ({
             </div>
           </section>
         </div>
+
+        <section className="mt-6 bg-white border border-slate-200 rounded-2xl p-6 space-y-4">
+          <div className="flex items-center gap-2.5">
+            <Sparkles className="w-5 h-5 text-violet-600" />
+            <h2 className="text-lg font-bold text-slate-900">Анимация и подсказки</h2>
+          </div>
+          <p className="text-sm text-slate-600">
+            Фон и Умка могут двигаться спокойнее, а подсказки — показывать, куда нажать или что
+            перетащить. Это не влияет на прогресс и звук.
+          </p>
+          <label className="flex items-start gap-3 text-sm text-slate-800 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={state.settings.quietAnimations}
+              onChange={onToggleQuietAnimations}
+              className="mt-1 w-4 h-4 accent-violet-600"
+            />
+            <span>
+              <strong className="font-bold">Тихая анимация</strong>
+              <span className="block text-xs text-slate-500">
+                Меньше движения фона и Умки. Полезно, если ребёнок легко отвлекается.
+              </span>
+            </span>
+          </label>
+          <label className="flex items-start gap-3 text-sm text-slate-800 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={state.settings.showHints}
+              onChange={onToggleHints}
+              className="mt-1 w-4 h-4 accent-violet-600"
+            />
+            <span>
+              <strong className="font-bold">Подсказки с Умкой</strong>
+              <span className="block text-xs text-slate-500">
+                Крыло Умки показывает движение в новых заданиях. Можно отключить.
+              </span>
+            </span>
+          </label>
+        </section>
+        </>
       )}
     </div>
   );

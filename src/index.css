@@ -263,6 +263,13 @@
   animation: petStageMessage 300ms ease-out both;
 }
 
+/* Parent-selected quiet mode: less ambient motion, keep short feedback. */
+.quiet-animations .animate-owl-float,
+.quiet-animations .animate-star-twinkle,
+.quiet-animations .umka-celebration-star {
+  animation: none !important;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-owl-float,
   .animate-owl-celebrate,
@@ -323,5 +330,306 @@
     padding: 0 !important;
     border: none !important;
     box-shadow: none !important;
+  }
+}
+
+/* Storybook world backdrop
+ * A calm illustrated layer behind the app. Content stays on solid cards.
+ */
+.storybook-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: -10;
+  overflow: hidden;
+  pointer-events: none;
+  background: linear-gradient(180deg, #f2fbff 0%, #fff9ef 55%, #f5fcf6 100%);
+}
+
+.storybook-scene-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0.72;
+  filter: saturate(0.88) contrast(0.96);
+  animation: storySceneFade 900ms ease both;
+  transform-origin: center;
+}
+
+.storybook-scene-veil {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    rgba(255, 249, 240, 0.38) 0%,
+    rgba(255, 249, 240, 0.55) 48%,
+    rgba(255, 253, 247, 0.78) 100%
+  );
+}
+
+.storybook-backdrop[data-scene='parent'] .storybook-scene-veil {
+  background: linear-gradient(
+    180deg,
+    rgba(255, 250, 243, 0.55) 0%,
+    rgba(255, 250, 243, 0.7) 55%,
+    rgba(255, 253, 248, 0.85) 100%
+  );
+}
+
+.storybook-particles {
+  position: absolute;
+  inset: 0;
+}
+
+.story-particle {
+  position: absolute;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #fff3b0;
+  box-shadow: 0 0 0 3px rgba(255, 243, 176, 0.18), 0 0 16px rgba(255, 243, 176, 0.7);
+  opacity: 0.65;
+  animation: storyParticleFloat 7s ease-in-out infinite;
+}
+
+.story-particle.p1 { left: 12%; top: 28%; animation-delay: 0s; }
+.story-particle.p2 { left: 24%; top: 62%; width: 4px; height: 4px; animation-delay: 1.2s; }
+.story-particle.p3 { left: 68%; top: 22%; animation-delay: 2.1s; }
+.story-particle.p4 { left: 82%; top: 58%; width: 5px; height: 5px; animation-delay: 0.7s; }
+.story-particle.p5 { left: 44%; top: 18%; width: 4px; height: 4px; animation-delay: 2.8s; }
+.story-particle.p6 { left: 56%; top: 72%; width: 3px; height: 3px; animation-delay: 1.8s; }
+
+.storybook-backdrop[data-scene='meadow'] .story-particle,
+.storybook-backdrop[data-scene='forest'] .story-particle {
+  background: #fff3b0;
+}
+
+.storybook-backdrop[data-scene='town'] .story-particle {
+  background: #ffe0a3;
+}
+
+.storybook-backdrop[data-scene='castle'] .story-particle {
+  width: 4px;
+  height: 4px;
+  background: #fff8d0;
+}
+
+.storybook-backdrop[data-scene='parent'] .story-particle {
+  opacity: 0.3;
+  animation-duration: 10s;
+}
+
+.storybook-backdrop .cloud {
+  animation: storyCloudDrift 42s ease-in-out infinite alternate;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.storybook-backdrop .cloud-b {
+  animation-duration: 55s;
+  animation-delay: -8s;
+}
+
+.storybook-backdrop .lantern {
+  animation: storyLanternGlow 4.2s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.storybook-backdrop .lantern-b {
+  animation-delay: -1.7s;
+}
+
+.storybook-backdrop .story-spark {
+  animation: storySparkle 3.4s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.storybook-backdrop .story-spark.s2 { animation-delay: -0.8s; }
+.storybook-backdrop .story-spark.s3 { animation-delay: -1.6s; }
+.storybook-backdrop .story-spark.s4 { animation-delay: -2.2s; }
+.storybook-backdrop .story-spark.s5 { animation-delay: -1.1s; }
+
+.storybook-quiet .storybook-scene-svg,
+.storybook-quiet .story-particle,
+.storybook-quiet .cloud,
+.storybook-quiet .lantern,
+.storybook-quiet .story-spark {
+  animation: none !important;
+}
+
+@keyframes storySceneFade {
+  from { opacity: 0; transform: scale(1.015); }
+  to { opacity: 0.72; transform: scale(1); }
+}
+
+@keyframes storyCloudDrift {
+  from { transform: translateX(-18px); }
+  to { transform: translateX(34px); }
+}
+
+@keyframes storyLanternGlow {
+  0%, 100% { opacity: 0.78; transform: translateY(0); }
+  50% { opacity: 1; transform: translateY(-2px); }
+}
+
+@keyframes storySparkle {
+  0%, 100% { opacity: 0.35; transform: scale(0.8); }
+  50% { opacity: 1; transform: scale(1.15); }
+}
+
+@keyframes storyParticleFloat {
+  0%, 100% { transform: translate3d(0, 0, 0); opacity: 0.35; }
+  50% { transform: translate3d(0, -14px, 0); opacity: 0.85; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .storybook-scene-svg,
+  .story-particle,
+  .cloud,
+  .lantern,
+  .story-spark {
+    animation: none !important;
+  }
+}
+
+@media (max-width: 640px) {
+  .storybook-scene-svg {
+    opacity: 0.42;
+  }
+  .storybook-scene-veil {
+    background: linear-gradient(
+      180deg,
+      rgba(255, 249, 240, 0.72) 0%,
+      rgba(255, 249, 240, 0.8) 50%,
+      rgba(255, 253, 247, 0.92) 100%
+    );
+  }
+}
+
+/* Tutor hint: Umka's wing shows the next action. */
+.tutor-hint {
+  position: absolute;
+  inset: 0;
+  z-index: 15;
+  pointer-events: none;
+}
+
+.tutor-hint-label {
+  position: absolute;
+  z-index: 3;
+  left: 50%;
+  bottom: 14px;
+  max-width: 260px;
+  transform: translateX(-50%);
+  padding: 7px 11px;
+  border: 1px solid #ddd6fe;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.96);
+  box-shadow: 0 6px 18px rgba(76, 29, 149, 0.14);
+  color: #4c1d95;
+  font-family: var(--font-display);
+  font-size: 0.76rem;
+  font-weight: 800;
+  line-height: 1.25;
+  text-align: center;
+  white-space: normal;
+}
+
+.tutor-hint-wing {
+  position: absolute;
+  z-index: 2;
+  width: 80px;
+  height: 80px;
+  transform: translate(calc(var(--hint-x1) - 48px), calc(var(--hint-y1) - 92px));
+  animation: tutorHintDrag 3.2s ease-in-out infinite;
+  filter: drop-shadow(0 8px 10px rgba(76, 29, 149, 0.16));
+}
+
+.tutor-hint-wing-svg {
+  width: 100%;
+  height: 100%;
+  transform: rotate(-12deg);
+}
+
+.tutor-hint-start-ring,
+.tutor-hint-end-ring,
+.tutor-hint-tap-ring {
+  position: absolute;
+  width: 74px;
+  height: 74px;
+  border: 3px solid rgba(124, 58, 237, 0.55);
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  box-shadow: 0 0 0 7px rgba(124, 58, 237, 0.08);
+}
+
+.tutor-hint-start-ring {
+  left: var(--hint-x1);
+  top: var(--hint-y1);
+  opacity: 0.45;
+}
+
+.tutor-hint-end-ring,
+.tutor-hint-tap-ring {
+  left: var(--hint-x2);
+  top: var(--hint-y2);
+  animation: tutorHintPulse 1.8s ease-in-out infinite;
+}
+
+.tutor-hint-wing-tap {
+  transform: translate(calc(var(--hint-x2) - 48px), calc(var(--hint-y2) - 92px));
+  animation: tutorHintTap 1.8s ease-in-out infinite;
+}
+
+.tutor-hint-quiet .tutor-hint-wing,
+.tutor-hint-quiet .tutor-hint-wing-tap {
+  animation: none !important;
+  transform: translate(calc(var(--hint-x2) - 48px), calc(var(--hint-y2) - 92px));
+}
+
+.tutor-hint-quiet .tutor-hint-end-ring,
+.tutor-hint-quiet .tutor-hint-tap-ring {
+  animation: none !important;
+  opacity: 0.85;
+}
+
+@keyframes tutorHintDrag {
+  0%, 10% {
+    transform: translate(calc(var(--hint-x1) - 48px), calc(var(--hint-y1) - 92px)) scale(0.96);
+    opacity: 1;
+  }
+  32%, 82% {
+    transform: translate(calc(var(--hint-x2) - 48px), calc(var(--hint-y2) - 92px)) scale(1);
+    opacity: 1;
+  }
+  100% {
+    transform: translate(calc(var(--hint-x1) - 48px), calc(var(--hint-y1) - 92px)) scale(0.96);
+    opacity: 1;
+  }
+}
+
+@keyframes tutorHintPulse {
+  0%, 100% { opacity: 0.55; transform: translate(-50%, -50%) scale(0.88); }
+  50% { opacity: 1; transform: translate(-50%, -50%) scale(1.08); }
+}
+
+@keyframes tutorHintTap {
+  0%, 100% { transform: translate(calc(var(--hint-x2) - 48px), calc(var(--hint-y2) - 92px)) translateY(0) scale(1); }
+  45% { transform: translate(calc(var(--hint-x2) - 48px), calc(var(--hint-y2) - 92px)) translateY(6px) scale(0.96); }
+  60% { transform: translate(calc(var(--hint-x2) - 48px), calc(var(--hint-y2) - 92px)) translateY(0) scale(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tutor-hint-wing,
+  .tutor-hint-wing-tap,
+  .tutor-hint-end-ring,
+  .tutor-hint-tap-ring {
+    animation: none !important;
+  }
+  .tutor-hint-wing,
+  .tutor-hint-wing-tap {
+    transform: translate(calc(var(--hint-x2) - 48px), calc(var(--hint-y2) - 92px));
   }
 }

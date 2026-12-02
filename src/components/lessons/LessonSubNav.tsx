@@ -44,7 +44,6 @@ export const LessonSubNav: React.FC<LessonSubNavProps> = ({
   const isActiveLessonCompleted = completedLessons.includes(activeLesson);
   const { introText, replayIntro } = useLessonIntro({
     levelId,
-    activeLesson,
     soundEnabled,
     autoPlay: autoPlayIntro,
     completed: isActiveLessonCompleted,

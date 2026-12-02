@@ -19,7 +19,7 @@ process.env.PUBLIC_API_URL = 'https://api.example.test';
 process.env.PUBLIC_APP_URL = 'https://app.example.test';
 
 test('monecle signs flat checkout fields', () => {
-  const fields = { good_price: '2490', buyer_email: 'parent@example.com' };
+  const fields = { good_price: '1490', buyer_email: 'parent@example.com' };
   const signature = signatureOf(fields, 'secret');
   assert.match(signature, /^[a-f0-9]{64}$/);
   assert.equal(signature, signatureOf({ ...fields }, 'secret'));
@@ -53,7 +53,7 @@ test('checkout opens the selected Monecle product page', () => {
   assert.equal(checkout.url, 'https://monecle.com/buy/family-product');
   assert.equal(checkout.email, 'parent@example.com');
   assert.equal(checkout.plan, 'family');
-  assert.equal(checkout.priceRub, 3990);
+  assert.equal(checkout.priceRub, 1990);
 });
 
 test('monecle payload normalization keeps the expected fields', () => {
@@ -61,7 +61,7 @@ test('monecle payload normalization keeps the expected fields', () => {
     order_id: ' 42 ',
     external_good_id: 'pro-product',
     buyer_email: ' Parent@Example.com ',
-    amount: '2490',
+    amount: '1490',
   });
   assert.equal(result.orderId, '42');
   assert.equal(result.email, 'parent@example.com');

@@ -35,10 +35,23 @@ const ParentCabinetView = lazy(() =>
   }))
 );
 
+const PartnerProgramView = lazy(() =>
+  import('./components/PartnerProgramView').then((module) => ({
+    default: module.PartnerProgramView,
+  }))
+);
+
 type ActiveTab = 'map' | 'lesson' | 'album' | 'parent';
 
 export default function App() {
   const [state, setState] = useState<LearnerState>(() => loadLearnerState());
+  const [showPartnerProgram] = useState(() => {
+    if (typeof window === 'undefined') return false;
+    return (
+      window.location.pathname.replace(/\/+$/, '') === '/partners' ||
+      new URLSearchParams(window.location.search).get('view') === 'partners'
+    );
+  });
   const [activeTab, setActiveTab] = useState<ActiveTab>(() => {
     if (typeof window !== 'undefined') {
       const params = new URLSearchParams(window.location.search);
@@ -227,6 +240,20 @@ export default function App() {
   ]
     .filter(Boolean)
     .join(' ');
+
+  if (showPartnerProgram) {
+    return (
+      <Suspense
+        fallback={
+          <div className="flex min-h-screen items-center justify-center bg-violet-50 px-4 text-sm font-semibold text-slate-600">
+            Загружаем страницу для партнёров…
+          </div>
+        }
+      >
+        <PartnerProgramView onBack={() => window.location.assign('/')} />
+      </Suspense>
+    );
+  }
 
   return (
     <div className={rootClasses} data-tab={activeTab} data-audio-state={audioInitState}>
@@ -479,7 +506,12 @@ export default function App() {
       <footer className="no-print border-t border-slate-200 bg-white py-5">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 flex flex-wrap items-center justify-between gap-4 text-xs text-slate-500">
           <span>Слогомир · Звуковой метод и слогослияние</span>
-          <span>Локальное хранение без рекламы и внешних ссылок</span>
+          <span className="flex items-center gap-3">
+            <span>Локальное хранение без рекламы и внешних ссылок</span>
+            <a href="/partners" className="font-bold text-violet-700 hover:text-violet-900">
+              Партнёрам
+            </a>
+          </span>
         </div>
       </footer>
 

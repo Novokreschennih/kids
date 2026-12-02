@@ -27,6 +27,30 @@ export default defineConfig(() => {
           }
         },
       },
+      {
+        name: 'inject-pwa-precache',
+        apply: 'build',
+        closeBundle(error?: Error): void {
+          if (error) {
+            return;
+          }
+          const distDir = path.resolve(__dirname, 'dist');
+          const assetsDir = path.resolve(distDir, 'assets');
+          const swPath = path.resolve(distDir, 'sw.js');
+          if (!fs.existsSync(assetsDir) || !fs.existsSync(swPath)) {
+            return;
+          }
+          const assets = fs
+            .readdirSync(assetsDir)
+            .filter((file) => /[.](?:js|css)$/.test(file))
+            .sort()
+            .map((file) => `/assets/${file}`);
+          let sw = fs.readFileSync(swPath, 'utf8');
+          sw = sw.replace('/* __PRECACHE_ASSETS__ */ []', JSON.stringify(assets));
+          sw = sw.replace('__CACHE_VERSION__', `slogomir-${Date.now()}`);
+          fs.writeFileSync(swPath, sw);
+        },
+      },
     ],
     resolve: {
       alias: {

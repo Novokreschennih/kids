@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
-import { ArrowRight, BookOpen, CheckCircle2, FileText, Mic, Printer, ShieldCheck, Sparkles, Star, Wand2 } from 'lucide-react';
+import { ArrowRight, BookOpen, CheckCircle2, FileText, Handshake, Mic, Printer, ShieldCheck, Sparkles, Star, Wand2 } from 'lucide-react';
 import { loadAiStories } from '../utils/storyLibrary';
 import { ParentAccountCard } from './ParentAccountCard';
+import { PwaInstallCard } from './PwaInstallCard';
 
 interface ParentProViewProps {
   childName: string;
@@ -201,7 +202,7 @@ export const ParentProView: React.FC<ParentProViewProps> = ({
           </div>
           <div className="text-xs font-bold uppercase tracking-wide text-violet-800">PRO</div>
           <div className="mt-1 font-display text-3xl font-black text-slate-900">
-            2 490 ₽<span className="text-base font-bold text-slate-600"> разово</span>
+            1 490 ₽<span className="text-base font-bold text-slate-600"> разово</span>
           </div>
           <div className="text-sm font-semibold text-violet-800">Навсегда, без подписки</div>
           <ul className="mt-4 space-y-2 text-sm text-slate-700">
@@ -219,7 +220,7 @@ export const ParentProView: React.FC<ParentProViewProps> = ({
         <div className="rounded-3xl border-2 border-slate-200 bg-white p-6">
           <div className="text-xs font-bold uppercase tracking-wide text-slate-500">Семья</div>
           <div className="mt-1 font-display text-3xl font-black text-slate-900">
-            3 990 ₽<span className="text-base font-bold text-slate-600"> разово</span>
+            1 990 ₽<span className="text-base font-bold text-slate-600"> разово</span>
           </div>
           <div className="text-sm font-semibold text-slate-600">Навсегда, без подписки</div>
           <ul className="mt-4 space-y-2 text-sm text-slate-700">
@@ -233,6 +234,80 @@ export const ParentProView: React.FC<ParentProViewProps> = ({
             )}
           </ul>
         </div>
+      </section>
+
+      <section className="rounded-3xl border-2 border-emerald-200 bg-gradient-to-br from-emerald-50 via-white to-violet-50 p-6 sm:p-8">
+        <div className="flex flex-wrap items-start justify-between gap-5">
+          <div className="max-w-2xl">
+            <div className="inline-flex items-center gap-2 rounded-full border border-emerald-300 bg-white/80 px-3 py-1 text-xs font-extrabold text-emerald-800">
+              <Handshake className="h-3.5 w-3.5" />
+              Партнёрам
+            </div>
+            <h2 className="mt-3 font-display text-2xl font-black text-slate-900">
+              Рекомендуйте Слогомир — получайте 40%
+            </h2>
+            <p className="mt-2 text-sm leading-relaxed text-slate-700">
+              Двухуровневая программа через Monecle: 40% с покупки по вашей ссылке и 10% с
+              покупок партнёров, которых пригласили вы. Регистрация, статистика и выплаты — в
+              кабинете Monecle.
+            </p>
+          </div>
+          <div className="grid grid-cols-2 gap-2">
+            <div className="rounded-2xl border border-violet-200 bg-white/85 px-4 py-3 text-center">
+              <div className="font-display text-2xl font-black text-violet-800">40%</div>
+              <div className="text-[11px] font-bold uppercase tracking-wide text-violet-700">
+                1 уровень
+              </div>
+            </div>
+            <div className="rounded-2xl border border-emerald-200 bg-white/85 px-4 py-3 text-center">
+              <div className="font-display text-2xl font-black text-emerald-800">10%</div>
+              <div className="text-[11px] font-bold uppercase tracking-wide text-emerald-700">
+                2 уровень
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div className="mt-5 grid gap-2 sm:grid-cols-2">
+          <div className="rounded-2xl border border-slate-200 bg-white/85 p-4">
+            <div className="font-display text-base font-extrabold text-slate-900">
+              PRO · 1 490 ₽
+            </div>
+            <div className="mt-1 text-xs text-slate-600">
+              596 ₽ — 1 уровень · 149 ₽ — 2 уровень
+            </div>
+          </div>
+          <div className="rounded-2xl border border-slate-200 bg-white/85 p-4">
+            <div className="font-display text-base font-extrabold text-slate-900">
+              Семья · 1 990 ₽
+            </div>
+            <div className="mt-1 text-xs text-slate-600">
+              796 ₽ — 1 уровень · 199 ₽ — 2 уровень
+            </div>
+          </div>
+        </div>
+
+        <div className="mt-5 flex flex-wrap gap-3">
+          <a
+            href="/partners"
+            className="btn-toy inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-violet-600 px-4 py-3 font-display text-sm font-extrabold text-white border-b-4 border-violet-800 hover:bg-violet-700"
+          >
+            Подробнее о программе
+            <ArrowRight className="h-4 w-4" />
+          </a>
+          <a
+            href="https://monecle.com/cabinet/register?type=partner"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border-2 border-slate-300 bg-white px-4 py-3 font-display text-sm font-extrabold text-slate-800 hover:border-emerald-300 hover:text-emerald-800"
+          >
+            Стать партнёром
+            <ArrowRight className="h-4 w-4" />
+          </a>
+        </div>
+        <p className="mt-3 text-xs text-slate-500">
+          Суммы указаны до комиссии Monecle. Программа не гарантирует доход.
+        </p>
       </section>
 
       <section className="grid grid-cols-1 gap-4 lg:grid-cols-2">
@@ -261,13 +336,15 @@ export const ParentProView: React.FC<ParentProViewProps> = ({
             аккаунте в течение минуты. Укажите на странице оплаты тот же email, что в аккаунте.
           </p>
           <ul className="mt-3 space-y-2 text-sm leading-relaxed text-slate-700">
-            <li>• PRO — 2 490 ₽ разово, навсегда.</li>
-            <li>• Семья — 3 990 ₽ разово, навсегда.</li>
+            <li>• PRO — 1 490 ₽ разово, навсегда.</li>
+            <li>• Семья — 1 990 ₽ разово, навсегда.</li>
             <li>• Без подписки и автоматических списаний.</li>
             <li>• Если оплата не появилась — напишите в поддержку.</li>
           </ul>
         </div>
       </section>
+
+      <PwaInstallCard />
     </div>
   );
 };

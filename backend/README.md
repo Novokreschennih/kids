@@ -90,8 +90,8 @@ yc serverless function version create \
   --environment MONECLE_TEST_PRODUCT_ID=101731 \
   --environment MONECLE_API_URL=https://monecle.com/api/ \
   --environment MONECLE_RECONCILE_DAYS=90 \
-  --environment PRO_PRICE_RUB=2490 \
-  --environment FAMILY_PRICE_RUB=3990 \
+  --environment PRO_PRICE_RUB=1490 \
+  --environment FAMILY_PRICE_RUB=1990 \
   --secret id=e6qdbns1p34c07ijn2vt,key=LICENSE_KEY_SECRET,environment-variable=LICENSE_KEY_SECRET \
   --secret id=e6qdbns1p34c07ijn2vt,key=SESSION_SECRET,environment-variable=SESSION_SECRET \
   --secret id=e6qdbns1p34c07ijn2vt,key=ADMIN_TOKEN,environment-variable=ADMIN_TOKEN \
@@ -194,6 +194,23 @@ The checkout opens the product page at `https://monecle.com/buy/<product-id>`;
 the parent must enter the same email as the account email. After payment the
 polling timer creates a lifetime license and revokes it on refund.
 `ALLOW_UNSIGNED_WEBHOOK=1` is only for local debugging; keep it `0` in production.
+
+### Partner program
+
+Both paid products are configured for the Monecle partner program:
+
+- first level — **40%** of the order amount;
+- second level — **10%** of the order amount;
+- minimum partner sales — `0`.
+
+The values are set through `EditGood` in `comission_1_value_1/2` and
+`comission_2_value_1/2` with type `0` (percent). Product `landing_url` points to
+`https://slogomir-kids.netlify.app/partners`.
+
+Partner registration, verification, links, statistics and payouts are handled by
+Monecle. The app only shows the program page at `/partners`; it does not store
+partner data or pay commissions. To attribute referrals that start on the app
+itself, add the Monecle “Код на сайт” snippet and a cookie notice first.
 
 ## Known limitations
 

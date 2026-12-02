@@ -326,7 +326,7 @@ export const ParentAccountCard: React.FC = () => {
             className="btn-toy inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-violet-300 bg-white px-3 py-2 text-xs font-extrabold text-violet-900 hover:bg-violet-100 disabled:opacity-60 cursor-pointer"
           >
             {busy === 'buy:pro' ? <Loader2 className="h-4 w-4 animate-spin" /> : <ShoppingBag className="h-4 w-4" />}
-            PRO · 2 490 ₽ навсегда
+            PRO · 1 490 ₽ навсегда
           </button>
           <button
             type="button"
@@ -335,7 +335,7 @@ export const ParentAccountCard: React.FC = () => {
             className="btn-toy inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-violet-600 px-3 py-2 text-xs font-extrabold text-white border-b-4 border-violet-800 hover:bg-violet-700 disabled:opacity-60 cursor-pointer"
           >
             {busy === 'buy:family' ? <Loader2 className="h-4 w-4 animate-spin" /> : <ShoppingBag className="h-4 w-4" />}
-            Семья · 3 990 ₽ навсегда
+            Семья · 1 990 ₽ навсегда
           </button>
         </div>
         {checkoutError && (

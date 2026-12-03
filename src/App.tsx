@@ -557,8 +557,32 @@ export default function App() {
       <footer className="no-print border-t border-slate-200 bg-white py-5">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 flex flex-wrap items-center justify-between gap-4 text-xs text-slate-500">
           <span>Слогомир · Звуковой метод и слогослияние</span>
-          <span className="flex items-center gap-3">
-            <span>Локальное хранение без рекламы и внешних ссылок</span>
+          <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <span>Локальное хранение · Без рекламы в детском режиме</span>
+            <a
+              href="https://slogomir.ru/legal.html#offer"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-bold text-violet-700 hover:text-violet-900"
+            >
+              Оферта
+            </a>
+            <a
+              href="https://slogomir.ru/legal.html#refund"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-bold text-violet-700 hover:text-violet-900"
+            >
+              Возврат
+            </a>
+            <a
+              href="https://slogomir.ru/legal.html#support"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-bold text-violet-700 hover:text-violet-900"
+            >
+              Поддержка
+            </a>
             <a href="/partners" className="font-bold text-violet-700 hover:text-violet-900">
               Партнёрам
             </a>

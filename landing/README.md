@@ -40,6 +40,8 @@ dns4.p08.nsone.net
 ```
 
 После смены NS у регистратора Netlify выпускает SSL автоматически.
+Домены уже делегированы: `https://slogomir.ru/` и `https://app.slogomir.ru/`
+работают, остальные адреса редиректят на лендинг.
 
 ## Что менять
 
@@ -66,5 +68,6 @@ python3 -m http.server 4174 --bind 127.0.0.1
 - `https://slogomir.ru/legal.html` — 200;
 - `https://app.slogomir.ru/` — приложение;
 - `https://app.slogomir.ru/partners` — партнёрская страница;
+- `https://slogomir.ru/partners` — 302 на `https://app.slogomir.ru/partners`;
 - `https://slogomir.online/` — 301 на `https://slogomir.ru/`;
 - `https://www.slogomir.ru/` — 301 на `https://slogomir.ru/`.

@@ -41,9 +41,9 @@ AI-разбор для родителя, TTS и PRO-лицензии.
   - приложение `https://app.slogomir.ru` — Netlify `slogomir-kids`;
   - старый `https://slogomir-kids.netlify.app` остаётся алиасом приложения.
   - git `Novokreschennih/kids`, ветка `main`.
-- DNS: Netlify DNS. Для `slogomir.ru` NS `dns1.p03.nsone.net` …
-  `dns4.p03.nsone.net`; для `slogomir.online` NS `dns1.p08.nsone.net` …
-  `dns4.p08.nsone.net`. Делегирование у регистратора должен включить владелец.
+- DNS: делегировано на Netlify DNS. `slogomir.ru` и `app.slogomir.ru`
+  работают по HTTPS; `www.slogomir.ru`, `slogomir.online` и
+  `www.slogomir.online` редиректят на `https://slogomir.ru/`.
 - Лендинг: `landing/` — статический сайт, без сборки. Деплой:
   `cd landing && npx netlify deploy --dir . --site 2267e2f0-c1fc-42af-8579-9b3817f77282 --prod --no-build`.
 - Визуальный слой приложения: `StorybookBackdrop` (сцены meadow / forest / town /
@@ -423,8 +423,7 @@ MVP: **пожизненная разовая покупка**, не подпис
 
 Ещё открыто:
 
-1. DNS-делегирование `slogomir.ru` и `slogomir.online` на Netlify DNS;
-   Postbox-адрес для писем.
+1. Postbox-адрес для писем.
 2. Юридические реквизиты, оферта, политика возврата — `landing/legal.html`
    пока черновик.
 3. Кто отвечает на поддержку и с какого адреса.

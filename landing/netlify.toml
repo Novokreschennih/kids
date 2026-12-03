@@ -2,6 +2,12 @@
   publish = "."
 
 [[redirects]]
+  from = "/partners"
+  to = "https://app.slogomir.ru/partners"
+  status = 302
+  force = true
+
+[[redirects]]
   from = "https://slogomir.online/*"
   to = "https://slogomir.ru/:splat"
   status = 301

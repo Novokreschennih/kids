@@ -328,6 +328,36 @@ export const ParentProView: React.FC<ParentProViewProps> = ({
             <li>• Без подписки и автоматических списаний.</li>
             <li>• Если оплата не появилась — напишите в поддержку.</li>
           </ul>
+          <p className="mt-4 text-xs leading-relaxed text-slate-500">
+            Перед покупкой можно прочитать{' '}
+            <a
+              href="https://slogomir.ru/legal.html#offer"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-bold text-violet-700 underline decoration-violet-300 underline-offset-2 hover:text-violet-900"
+            >
+              оферту
+            </a>
+            ,{' '}
+            <a
+              href="https://slogomir.ru/legal.html#refund"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-bold text-violet-700 underline decoration-violet-300 underline-offset-2 hover:text-violet-900"
+            >
+              условия возврата
+            </a>{' '}
+            и{' '}
+            <a
+              href="https://slogomir.ru/legal.html#support"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-bold text-violet-700 underline decoration-violet-300 underline-offset-2 hover:text-violet-900"
+            >
+              контакты поддержки
+            </a>
+            .
+          </p>
         </div>
       </section>
 

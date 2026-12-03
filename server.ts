@@ -6,6 +6,7 @@ import { createServer as createViteServer } from 'vite';
 const PORT = Number(process.env.PORT || 3000);
 const POLZA_BASE_URL = 'https://polza.ai/api/v1';
 const ttsCache = new Map<string, { data: string; mimeType: string }>();
+const ttsTimeoutMs = Math.max(3000, Number(process.env.POLZA_TTS_TIMEOUT_MS || 9000));
 
 const GEMINI_TTS_VOICES = new Set([
   'Zephyr', 'Puck', 'Charon', 'Kore', 'Fenrir', 'Leda', 'Orus', 'Aoede',
@@ -133,6 +134,23 @@ async function startServer() {
     }
   }
 
+  async function readJsonWithTimeout<T>(response: Response, timeoutMs: number): Promise<T> {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    try {
+      return await Promise.race([
+        response.json() as Promise<T>,
+        new Promise<T>((_, reject) => {
+          timer = setTimeout(
+            () => reject(new PolzaApiError(504, 'Polza.ai TTS response timed out.')),
+            timeoutMs
+          );
+        }),
+      ]);
+    } finally {
+      if (timer) clearTimeout(timer);
+    }
+  }
+
   app.post('/api/tts', async (req, res) => {
     const rawText = typeof req.body?.text === 'string' ? req.body.text.trim() : '';
     const slow = Boolean(req.body?.slow);
@@ -169,11 +187,7 @@ async function startServer() {
     const quantizedSpeed = Math.round(speed * 100) / 100;
     const primaryModel = process.env.POLZA_TTS_MODEL || 'openai/gpt-4o-mini-tts';
     const candidateModels = Array.from(
-      new Set([
-        primaryModel,
-        'google/gemini-3.8-flash-tts',
-        'openai/gpt-4o-mini-tts',
-      ])
+      new Set([primaryModel, 'openai/gpt-4o-mini-tts', 'openai/tts-1'])
     );
     const primaryVoice = resolveTtsVoice(primaryModel, process.env.POLZA_TTS_VOICE);
     const cacheKey = JSON.stringify({
@@ -224,6 +238,7 @@ async function startServer() {
           const response = await polzaFetch('/audio/speech', {
             method: 'POST',
             body: JSON.stringify(requestBody),
+            signal: AbortSignal.timeout(ttsTimeoutMs),
           });
           if (!response.ok) {
             const err = await polzaResponseError(response, 'TTS');
@@ -234,7 +249,10 @@ async function startServer() {
             throw err;
           }
 
-          const payload = (await response.json()) as { audio?: unknown; contentType?: unknown };
+          const payload = await readJsonWithTimeout<{ audio?: unknown; contentType?: unknown }>(
+            response,
+            ttsTimeoutMs
+          );
           if (typeof payload.audio !== 'string' || !payload.audio) {
             lastError = new PolzaApiError(502, 'Polza.ai TTS returned an empty audio payload.');
             continue;

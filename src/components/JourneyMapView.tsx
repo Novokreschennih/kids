@@ -18,6 +18,7 @@ import {
 import { LEVELS, PHONEMES, SYLLABLES } from '../engine/curriculum';
 import { getCurrentCompanionStatus, getPetProgress } from '../engine/gamification';
 import { getDueSrsItems, getLevelReadiness, LearnerState } from '../engine/mastery';
+import { PILOT_LETTER_IDS, PILOT_STAGE_TITLES, pilotLetter } from '../engine/letterPilot';
 import { playSoftChime, speakRussian } from '../utils/speech';
 import { UmkaAvatar } from './UmkaAvatar';
 
@@ -80,6 +81,16 @@ export const JourneyMapView: React.FC<JourneyMapViewProps> = ({
   const dueSrs = getDueSrsItems(state);
   const masteredLettersCount = Object.values(state.items).filter((i) => i.level === 1 && i.score >= 0.75).length;
   const masteredSyllablesCount = Object.values(state.items).filter((i) => i.level === 2 && i.score >= 0.75).length;
+  const pilotCurrentLetter = pilotLetter(PILOT_LETTER_IDS[state.letterPilot.letterIndex] ?? PILOT_LETTER_IDS[0]);
+  const pilotDone = PILOT_LETTER_IDS.every((id) => state.letterPilot.masteredLetters.includes(id));
+  const pilotProgressPct = Math.min(
+    100,
+    Math.round(
+      ((state.letterPilot.masteredLetters.length + state.letterPilot.completedStages.length / 3) /
+        PILOT_LETTER_IDS.length) *
+        100
+    )
+  );
 
   const handleUmkaTap = () => {
     playSoftChime('celebrate', state.settings.soundEnabled);
@@ -291,8 +302,10 @@ export const JourneyMapView: React.FC<JourneyMapViewProps> = ({
               const prevReady = lvl.id === 0 || getLevelReadiness(state, lvl.id - 1).isReadyForNext;
               const station = LEVEL_STATIONS[idx % LEVEL_STATIONS.length];
               const StationIcon = station.Icon;
+              const displayPct = lvl.id === 1 ? pilotProgressPct : readiness.progressPct;
+              const displayReady = lvl.id === 1 ? pilotDone : readiness.isReadyForNext;
               const starsEarned =
-                readiness.progressPct >= 80 ? 3 : readiness.progressPct >= 40 ? 2 : readiness.progressPct > 0 ? 1 : 0;
+                displayPct >= 80 ? 3 : displayPct >= 40 ? 2 : displayPct > 0 ? 1 : 0;
 
               return (
                 <div
@@ -320,19 +333,27 @@ export const JourneyMapView: React.FC<JourneyMapViewProps> = ({
                         <span className="font-display font-extrabold text-slate-900">{lvl.title}</span>
                       </div>
                       <p className="text-xs sm:text-sm text-slate-600 leading-snug">{lvl.goal}</p>
+                      {lvl.id === 1 && (
+                        <div className="inline-flex w-fit items-center gap-1.5 rounded-full bg-rose-50 px-2.5 py-1 text-[11px] font-extrabold text-rose-700">
+                          <Sparkles className="h-3 w-3" />
+                          {pilotDone
+                            ? 'Гласные освоены · пилот'
+                            : `Буква ${pilotCurrentLetter?.letter ?? 'А'} · ${PILOT_STAGE_TITLES[state.letterPilot.stage - 1]} · ${state.letterPilot.trials + 1}/3`}
+                        </div>
+                      )}
 
                       <div className="flex flex-col gap-1.5 pt-1 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3">
                         <div className="h-2.5 w-full overflow-hidden rounded-full border border-slate-200/70 bg-slate-100 sm:w-28">
                           <div
                             className={`h-full rounded-full transition-all duration-300 ${
-                              readiness.isReadyForNext ? 'bg-emerald-500' : station.barColor
+                              displayReady ? 'bg-emerald-500' : station.barColor
                             }`}
-                            style={{ width: `${readiness.progressPct}%` }}
+                            style={{ width: `${displayPct}%` }}
                           />
                         </div>
                         <div className="flex flex-wrap items-center gap-3">
                           <span className="font-mono-num text-xs font-bold text-slate-600">
-                            {readiness.progressPct}%
+                            {displayPct}%
                           </span>
                           <span className="inline-flex items-center gap-0.5" aria-label={`Звёзд: ${starsEarned} из 3`}>
                             {[1, 2, 3].map((starNum) => (
@@ -346,7 +367,7 @@ export const JourneyMapView: React.FC<JourneyMapViewProps> = ({
                               />
                             ))}
                           </span>
-                          {readiness.isReadyForNext && (
+                          {displayReady && (
                             <span className="inline-flex items-center gap-1 text-xs font-bold text-emerald-700">
                               <CheckCircle2 className="w-3.5 h-3.5" />
                               Освоено

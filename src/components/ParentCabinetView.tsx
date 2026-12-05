@@ -9,6 +9,9 @@ import {
   ShieldCheck,
   Sparkles,
   Loader2,
+  Type,
+  Eye,
+  Volume2,
 } from 'lucide-react';
 import {
   Bar,
@@ -48,6 +51,7 @@ interface ParentCabinetViewProps {
   onToggleQuietAnimations: () => void;
   onToggleHints: () => void;
   onToggleAutoPlayLessonIntro: () => void;
+  onToggleSetting: (key: 'dyslexiaMode' | 'highContrast' | 'soundEnabled') => void;
   onDeleteVoiceRecordings: () => void;
   onResetProgress: () => void;
   onSeedDemoProgress: () => void;
@@ -64,6 +68,7 @@ export const ParentCabinetView: React.FC<ParentCabinetViewProps> = ({
   onToggleQuietAnimations,
   onToggleHints,
   onToggleAutoPlayLessonIntro,
+  onToggleSetting,
   onDeleteVoiceRecordings,
   onResetProgress,
   onSeedDemoProgress,
@@ -773,6 +778,70 @@ export const ParentCabinetView: React.FC<ParentCabinetViewProps> = ({
               <span className="block text-xs text-slate-500">
                 Короткое вступление при входе в урок. Целевые звуки и слова не озвучиваются
                 автоматически.
+              </span>
+            </span>
+          </label>
+        </section>
+
+        <section
+          className="mt-6 bg-white border border-slate-200 rounded-2xl p-6 space-y-4"
+          data-testid="parent-reading-sound-settings"
+        >
+          <div className="flex items-center gap-2.5">
+            <Type className="w-5 h-5 text-sky-600" />
+            <h2 className="text-lg font-bold text-slate-900">Чтение и звук для ребёнка</h2>
+          </div>
+          <p className="text-sm text-slate-600">
+            Эти настройки скрыты от ребёнка, чтобы не отвлекать его во время занятий на карте и в уроках.
+          </p>
+          <label className="flex items-start gap-3 text-sm text-slate-800 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={state.settings.dyslexiaMode}
+              onChange={() => onToggleSetting('dyslexiaMode')}
+              className="mt-1 w-4 h-4 accent-sky-600"
+            />
+            <span>
+              <strong className="inline-flex items-center gap-1.5 font-bold">
+                <Type className="w-4 h-4 text-sky-600" />
+                Лёгкое чтение
+              </strong>
+              <span className="block text-xs text-slate-500">
+                Крупнее шрифт и увеличенный межбуквенный интервал во всех детских заданиях.
+              </span>
+            </span>
+          </label>
+          <label className="flex items-start gap-3 text-sm text-slate-800 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={state.settings.highContrast}
+              onChange={() => onToggleSetting('highContrast')}
+              className="mt-1 w-4 h-4 accent-sky-600"
+            />
+            <span>
+              <strong className="inline-flex items-center gap-1.5 font-bold">
+                <Eye className="w-4 h-4 text-sky-600" />
+                Высокий контраст
+              </strong>
+              <span className="block text-xs text-slate-500">
+                Более чёткие границы карточек и контрастный текст.
+              </span>
+            </span>
+          </label>
+          <label className="flex items-start gap-3 text-sm text-slate-800 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={state.settings.soundEnabled}
+              onChange={() => onToggleSetting('soundEnabled')}
+              className="mt-1 w-4 h-4 accent-sky-600"
+            />
+            <span>
+              <strong className="inline-flex items-center gap-1.5 font-bold">
+                <Volume2 className="w-4 h-4 text-sky-600" />
+                Озвучка в уроках
+              </strong>
+              <span className="block text-xs text-slate-500">
+                Включает звуковые подсказки, похвалу Умки и озвучку букв, слогов и слов.
               </span>
             </span>
           </label>

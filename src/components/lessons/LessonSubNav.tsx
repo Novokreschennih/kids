@@ -1,5 +1,6 @@
 import React from 'react';
 import { ArrowRight, CheckCircle2, Sparkles, Volume2 } from 'lucide-react';
+import umkaPortraitImg from '../../assets/images/companion_owl_umka_1796011483290.jpg';
 import { LEVEL_LESSONS, LessonNumber } from '../../engine/lessons';
 import { useLessonIntro } from './useLessonIntro';
 
@@ -23,12 +24,12 @@ const ACCENT_ACTIVE: Record<NonNullable<LessonSubNavProps['accent']>, string> = 
 };
 
 const ACCENT_IDLE: Record<NonNullable<LessonSubNavProps['accent']>, string> = {
-  sky: 'bg-white/95 text-slate-800 border-sky-200 hover:border-sky-400 hover:bg-sky-50/70',
-  rose: 'bg-white/95 text-slate-800 border-rose-200 hover:border-rose-400 hover:bg-rose-50/70',
-  indigo: 'bg-white/95 text-slate-800 border-indigo-200 hover:border-indigo-400 hover:bg-indigo-50/70',
-  emerald: 'bg-white/95 text-slate-800 border-emerald-200 hover:border-emerald-400 hover:bg-emerald-50/70',
-  amber: 'bg-white/95 text-slate-800 border-amber-200 hover:border-amber-400 hover:bg-amber-50/70',
-  violet: 'bg-white/95 text-slate-800 border-violet-200 hover:border-violet-400 hover:bg-violet-50/70',
+  sky: 'bg-[#FDFBF6]/95 text-slate-800 border-sky-200 hover:border-sky-400 hover:bg-sky-50/70',
+  rose: 'bg-[#FDFBF6]/95 text-slate-800 border-rose-200 hover:border-rose-400 hover:bg-rose-50/70',
+  indigo: 'bg-[#FDFBF6]/95 text-slate-800 border-indigo-200 hover:border-indigo-400 hover:bg-indigo-50/70',
+  emerald: 'bg-[#FDFBF6]/95 text-slate-800 border-emerald-200 hover:border-emerald-400 hover:bg-emerald-50/70',
+  amber: 'bg-[#FDFBF6]/95 text-slate-800 border-amber-200 hover:border-amber-400 hover:bg-amber-50/70',
+  violet: 'bg-[#FDFBF6]/95 text-slate-800 border-violet-200 hover:border-violet-400 hover:bg-violet-50/70',
 };
 
 export const LessonSubNav: React.FC<LessonSubNavProps> = ({
@@ -100,7 +101,7 @@ export const LessonSubNav: React.FC<LessonSubNavProps> = ({
           <button
             type="button"
             onClick={replayIntro}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white/90 px-3 py-1.5 text-xs font-extrabold text-slate-700 hover:border-sky-300 hover:text-sky-800 cursor-pointer"
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-slate-200 bg-[#FDFBF6]/95 px-3 py-1.5 text-xs font-extrabold text-slate-700 hover:border-sky-300 hover:text-sky-800 cursor-pointer"
           >
             <Volume2 className="w-3.5 h-3.5" />
             Слушать задание
@@ -116,6 +117,7 @@ interface LessonStepCompleteCardProps {
   levelId: number;
   lessonNumber: LessonNumber;
   onNextLesson?: (next: LessonNumber) => void;
+  onBackToLessons?: () => void;
   onFinishLevel: () => void;
 }
 
@@ -123,6 +125,7 @@ export const LessonStepCompleteCard: React.FC<LessonStepCompleteCardProps> = ({
   levelId,
   lessonNumber,
   onNextLesson,
+  onBackToLessons,
   onFinishLevel,
 }) => {
   const lessons = LEVEL_LESSONS[levelId] ?? [];
@@ -133,35 +136,55 @@ export const LessonStepCompleteCard: React.FC<LessonStepCompleteCardProps> = ({
   return (
     <div
       data-testid={`lesson-${lessonNumber}-complete-banner`}
-      className="animate-card-pop max-w-2xl mx-auto hc-surface rounded-3xl border-2 border-emerald-300 bg-gradient-to-b from-emerald-50 to-white p-6 text-center space-y-4 shadow-sm"
+      className="animate-card-pop max-w-2xl w-full mx-auto hc-surface rounded-3xl border-2 border-[#D4B47A] bg-gradient-to-b from-[#FFF8EB] via-[#FDFBF6] to-[#ECFDF5] p-5 sm:p-8 text-center space-y-4 shadow-[0_18px_48px_rgba(88,63,28,0.16)]"
     >
-      <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-100 text-emerald-900 text-xs font-extrabold">
-        <Sparkles className="w-3.5 h-3.5 text-emerald-700" />
-        Урок {lessonNumber} завершён!
+      <div className="flex items-center justify-center gap-3">
+        <span className="h-14 w-14 overflow-hidden rounded-full border-2 border-amber-300 bg-[#FDFBF6] shadow-sm">
+          <img src={umkaPortraitImg} alt="" aria-hidden="true" className="h-full w-full object-cover scale-110" />
+        </span>
+        <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-100 border-2 border-emerald-300 text-emerald-700">
+          <Sparkles className="w-6 h-6" />
+        </span>
       </div>
-      <h3 className="font-display text-2xl font-black text-slate-900">
-        {currentMeta?.title ?? `Урок ${lessonNumber}`} — молодец!
-      </h3>
-      <p className="text-sm text-slate-600">
-        {nextMeta
-          ? `Дальше — Урок ${nextMeta.lessonNumber}: «${nextMeta.title}».`
-          : 'Все три урока этого уровня пройдены!'}
-      </p>
+
+      <div className="space-y-1">
+        <div className="text-xs font-extrabold uppercase tracking-wide text-emerald-700">
+          Урок {lessonNumber} пройден
+        </div>
+        <h3 className="font-display text-2xl sm:text-3xl font-black text-slate-900">
+          {currentMeta?.title ?? `Урок ${lessonNumber}`} — молодец!
+        </h3>
+        <p className="text-sm text-slate-600">
+          {nextMeta
+            ? `Дальше — Урок ${nextMeta.lessonNumber}: «${nextMeta.title}».`
+            : 'Все три урока этого уровня пройдены!'}
+        </p>
+      </div>
+
       <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
         {nextNumber && onNextLesson && (
           <button
             type="button"
             onClick={() => onNextLesson(nextNumber)}
-            className="btn-toy inline-flex items-center gap-2 px-5 py-3 rounded-2xl bg-sky-500 text-white font-display font-extrabold border-b-4 border-sky-700 hover:bg-sky-600 cursor-pointer"
+            className="btn-toy inline-flex min-h-11 items-center gap-2 px-5 py-2.5 rounded-2xl bg-sky-500 text-white font-display font-extrabold border-b-4 border-sky-700 hover:bg-sky-600 cursor-pointer"
           >
             Перейти к уроку {nextNumber}
             <ArrowRight className="w-4 h-4" />
           </button>
         )}
+        {onBackToLessons && (
+          <button
+            type="button"
+            onClick={onBackToLessons}
+            className="btn-toy inline-flex min-h-11 items-center gap-2 px-5 py-2.5 rounded-2xl border-2 border-b-4 border-[#DEC79F] bg-[#FDFBF6] text-slate-800 font-display font-extrabold hover:bg-[#FFF8EB] cursor-pointer"
+          >
+            К урокам
+          </button>
+        )}
         <button
           type="button"
           onClick={onFinishLevel}
-          className="btn-toy inline-flex items-center gap-2 px-5 py-3 rounded-2xl bg-emerald-600 text-white font-display font-extrabold border-b-4 border-emerald-800 hover:bg-emerald-700 cursor-pointer"
+          className="btn-toy inline-flex min-h-11 items-center gap-2 px-5 py-2.5 rounded-2xl bg-emerald-600 text-white font-display font-extrabold border-b-4 border-emerald-800 hover:bg-emerald-700 cursor-pointer"
         >
           Завершить тренировку
           <CheckCircle2 className="w-4 h-4" />

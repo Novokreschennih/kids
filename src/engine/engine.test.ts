@@ -41,6 +41,7 @@ import {
   STEP_XP,
 } from './mastery';
 import {
+  formatFireflies,
   getCompanionChapters,
   getCurrentCompanionStatus,
   getPetProgress,
@@ -498,6 +499,19 @@ test('level 0, 1, 2, 3, 4, and 5 lesson helpers produce valid deterministic puzz
     assert.equal(isStorySequenceCorrect(story, solved), true);
   }
 });
+
+test('formatFireflies formats Russian singular, paucal, and plural forms accurately', () => {
+  assert.equal(formatFireflies(0), '0 светлячков');
+  assert.equal(formatFireflies(1), '1 светлячок');
+  assert.equal(formatFireflies(2), '2 светлячка');
+  assert.equal(formatFireflies(4), '4 светлячка');
+  assert.equal(formatFireflies(5), '5 светлячков');
+  assert.equal(formatFireflies(11), '11 светлячков');
+  assert.equal(formatFireflies(14), '14 светлячков');
+  assert.equal(formatFireflies(21), '21 светлячок');
+  assert.equal(formatFireflies(50), '50 светлячков');
+});
+
 
 
 

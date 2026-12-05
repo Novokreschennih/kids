@@ -25,8 +25,8 @@ export const LetterTraceCanvas: React.FC<LetterTraceCanvasProps> = ({
     if (!ctx) return;
     ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-    ctx.strokeStyle = '#E2E8F0';
-    ctx.lineWidth = 1;
+    ctx.strokeStyle = '#EADBC0';
+    ctx.lineWidth = 1.2;
     ctx.beginPath();
     ctx.moveTo(0, 34);
     ctx.lineTo(200, 34);
@@ -35,7 +35,7 @@ export const LetterTraceCanvas: React.FC<LetterTraceCanvasProps> = ({
     ctx.stroke();
 
     ctx.save();
-    ctx.strokeStyle = 'rgba(148, 163, 184, 0.24)';
+    ctx.strokeStyle = 'rgba(180, 152, 114, 0.25)';
     ctx.lineWidth = 18;
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
@@ -51,7 +51,7 @@ export const LetterTraceCanvas: React.FC<LetterTraceCanvasProps> = ({
     ctx.restore();
 
     ctx.save();
-    ctx.strokeStyle = '#64748B';
+    ctx.strokeStyle = '#947C5E';
     ctx.lineWidth = 4;
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
@@ -163,16 +163,17 @@ export const LetterTraceCanvas: React.FC<LetterTraceCanvasProps> = ({
   };
 
   return (
-    <div className="rounded-2xl border-2 border-dashed border-sky-200 bg-sky-50/40 p-4">
-      <div className="mb-2 flex items-center justify-between gap-3">
-        <p className="text-xs font-bold text-slate-600">Обведи букву пальцем</p>
+    <div className="rounded-3xl border-2 border-dashed border-[#D8BC91] bg-[#FFF8EB]/70 p-3 sm:p-4">
+      <div className="mb-2 flex items-center justify-between gap-2">
+        <p className="text-xs font-extrabold text-amber-950">Обведи пальцем</p>
         <button
           type="button"
           onClick={handleClear}
-          className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-bold text-slate-600 hover:bg-slate-50 cursor-pointer"
+          aria-label="Очистить букву"
+          className="btn-toy inline-flex min-h-11 items-center gap-1 rounded-xl border border-b-2 border-[#DFC99B] bg-[#FDFBF6] px-3 py-1.5 text-xs font-extrabold text-slate-700 hover:bg-white cursor-pointer"
         >
           <RotateCcw className="h-3.5 w-3.5" />
-          Очистить
+          Сбросить
         </button>
       </div>
       <canvas
@@ -184,11 +185,13 @@ export const LetterTraceCanvas: React.FC<LetterTraceCanvasProps> = ({
         onPointerUp={handlePointerUp}
         onPointerCancel={handlePointerUp}
         aria-label={`Обвести букву ${unit.letter}`}
-        className="mx-auto block w-full max-w-[240px] touch-none rounded-xl bg-white"
+        className="mx-auto block w-full max-w-[190px] sm:max-w-[230px] touch-none rounded-2xl border border-[#EFE2C6] bg-[#FFFDF8] shadow-inner"
       />
-      <p className="mt-2 text-center text-xs font-semibold text-slate-500">
-        {hasTraced ? 'Здорово! Буква обведена.' : 'Веди от точки по стрелке.'}
-      </p>
+      {hasTraced && (
+        <p className="mt-1.5 text-center text-xs font-extrabold text-emerald-700 animate-card-pop">
+          Здорово обведено!
+        </p>
+      )}
     </div>
   );
 };

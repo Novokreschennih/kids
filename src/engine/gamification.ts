@@ -63,6 +63,22 @@ export function getPetProgress(state: LearnerState): PetProgress {
   };
 }
 
+export function formatFireflies(count: number): string {
+  const safe = Number.isFinite(count) ? Math.max(0, Math.floor(count)) : 0;
+  const mod100 = safe % 100;
+  const mod10 = safe % 10;
+  if (mod100 >= 11 && mod100 <= 14) {
+    return `${safe} светлячков`;
+  }
+  if (mod10 === 1) {
+    return `${safe} светлячок`;
+  }
+  if (mod10 >= 2 && mod10 <= 4) {
+    return `${safe} светлячка`;
+  }
+  return `${safe} светлячков`;
+}
+
 export interface CompanionChapter {
   id: string;
   chapterNumber: number;

@@ -1,17 +1,27 @@
 import React, { useEffect, useState } from 'react';
 import { Glasses, GraduationCap, Sparkles, Star } from 'lucide-react';
+import umkaPortraitImg from '../assets/images/companion_owl_umka_1796011483290.jpg';
 
 interface UmkaAvatarProps {
   size?: 'sm' | 'md' | 'lg';
   stage?: number;
+  fireflyCount?: number;
   celebrateTick?: number;
   onClick?: () => void;
   title?: string;
 }
 
+const FIREFLY_ORBS = [
+  { threshold: 1, posClass: '-top-1 -left-1.5', delay: '0s', sizeClass: 'w-2.5 h-2.5' },
+  { threshold: 30, posClass: 'top-1 -right-2', delay: '0.7s', sizeClass: 'w-2 h-2' },
+  { threshold: 90, posClass: '-bottom-1 left-2', delay: '1.3s', sizeClass: 'w-2.5 h-2.5' },
+  { threshold: 180, posClass: 'bottom-1.5 -right-1.5', delay: '1.9s', sizeClass: 'w-2 h-2' },
+];
+
 export const UmkaAvatar: React.FC<UmkaAvatarProps> = ({
   size = 'lg',
   stage = 0,
+  fireflyCount = 0,
   celebrateTick = 0,
   onClick,
   title,
@@ -35,6 +45,9 @@ export const UmkaAvatar: React.FC<UmkaAvatarProps> = ({
   const normalizedStage = Number.isFinite(stage)
     ? Math.max(0, Math.min(4, Math.floor(stage)))
     : 0;
+  const visibleFireflies = size === 'sm'
+    ? []
+    : FIREFLY_ORBS.filter((orb) => fireflyCount >= orb.threshold);
 
   const handlePress = () => {
     setIsCelebrating(true);
@@ -49,16 +62,16 @@ export const UmkaAvatar: React.FC<UmkaAvatarProps> = ({
         isCelebrating ? 'animate-owl-celebrate' : 'animate-owl-float'
       }`}
     >
-      <div className="umka-avatar__frame border-2 border-amber-300 bg-gradient-to-b from-amber-100 to-sky-100">
+      <div className="umka-avatar__frame border-2 border-amber-300 bg-[#FDFBF6] shadow-xs">
         {!imgFailed ? (
           <img
-            src="/src/assets/images/companion_owl_umka_1796011483290.jpg"
+            src={umkaPortraitImg}
             alt="Совёнок Умка с книжкой"
             referrerPolicy="no-referrer"
             loading="eager"
             decoding="async"
             onError={() => setImgFailed(true)}
-            className="w-full h-full object-cover"
+            className="w-full h-full object-cover scale-[1.06]"
           />
         ) : (
           <div className="w-full h-full flex items-center justify-center font-display font-black text-amber-800 text-lg">
@@ -66,6 +79,15 @@ export const UmkaAvatar: React.FC<UmkaAvatarProps> = ({
           </div>
         )}
       </div>
+
+      {visibleFireflies.map((orb, idx) => (
+        <span
+          key={idx}
+          aria-hidden="true"
+          style={{ animationDelay: orb.delay }}
+          className={`umka-firefly pointer-events-none absolute z-20 rounded-full ${orb.sizeClass} ${orb.posClass}`}
+        />
+      ))}
 
       <span className="absolute inset-0 z-10 overflow-visible pointer-events-none" aria-hidden="true">
         {normalizedStage >= 1 && (
@@ -77,13 +99,13 @@ export const UmkaAvatar: React.FC<UmkaAvatarProps> = ({
         {normalizedStage >= 2 && (
           <Glasses
             className="umka-accessory umka-glasses umka-accessory-pop"
-            strokeWidth={2.3}
+            strokeWidth={2.4}
           />
         )}
         {normalizedStage >= 3 && (
           <GraduationCap
             className="umka-accessory umka-scholar-cap umka-accessory-pop"
-            strokeWidth={2.1}
+            strokeWidth={2.2}
           />
         )}
         {normalizedStage >= 4 && (

@@ -11,7 +11,8 @@ import {
   Loader2,
   RotateCcw,
 } from 'lucide-react';
-import { STORIES } from '../../engine/curriculum';
+import umkaPortraitImg from '../../assets/images/companion_owl_umka_1796011483290.jpg';
+import { IllustrationKey, STORIES } from '../../engine/curriculum';
 import {
   buildStorySequencePuzzle,
   isStorySequenceCorrect,
@@ -20,6 +21,7 @@ import {
   StorySequenceLine,
 } from '../../engine/lessons';
 import { buildAiContextFromState, evaluateAsrAttempt, LearnerState } from '../../engine/mastery';
+import { StoryIllustration } from '../StoryIllustration';
 import { scrollPageToTop } from '../../utils/scroll';
 import { loadAiStories, saveAiStory } from '../../utils/storyLibrary';
 import {
@@ -28,7 +30,16 @@ import {
   startRussianRecognition,
   SpeechRecognitionHandle,
 } from '../../utils/speech';
+import { LessonProgressDots } from './LessonProgressDots';
 import { LessonStepCompleteCard, LessonSubNav } from './LessonSubNav';
+
+const STORY_ILLUSTRATIONS: Record<string, IllustrationKey> = {
+  story_1: 'moon',
+  story_2: 'lemon',
+  story_3: 'umbrella',
+  story_4: 'sun',
+  story_5: 'burrow',
+};
 
 type FluencyStory = (typeof STORIES)[number] & { isAiGenerated?: boolean };
 
@@ -38,6 +49,12 @@ interface Level5FluencyProps {
   autoPlayIntro: boolean;
   localVoiceConsent: boolean;
   voiceResetToken: number;
+  selectedLesson?: LessonNumber;
+  completedLessons?: LessonNumber[];
+  hideSubNav?: boolean;
+  onSelectLesson?: (lesson: LessonNumber) => void;
+  onLessonComplete?: (lesson: LessonNumber) => void;
+  onBackToLessons?: () => void;
   onAttempt: (params: {
     itemId: string;
     label: string;
@@ -56,13 +73,20 @@ export const Level5Fluency: React.FC<Level5FluencyProps> = ({
   autoPlayIntro,
   localVoiceConsent,
   voiceResetToken,
+  selectedLesson,
+  completedLessons: completedLessonsProp,
+  hideSubNav = false,
+  onSelectLesson,
+  onLessonComplete,
+  onBackToLessons,
   onAttempt,
   onStoryComplete,
   onFinishMicroLesson,
   onRecordedClipChange,
 }) => {
-  const [activeLesson, setActiveLesson] = useState<LessonNumber>(1);
-  const [completedLessons, setCompletedLessons] = useState<LessonNumber[]>([]);
+  const [activeLesson, setActiveLesson] = useState<LessonNumber>(selectedLesson ?? 1);
+  const [internalCompletedLessons, setInternalCompletedLessons] = useState<LessonNumber[]>([]);
+  const completedLessons = completedLessonsProp ?? internalCompletedLessons;
   const [lessonFinished, setLessonFinished] = useState(false);
 
   // Lesson 1 state
@@ -123,10 +147,26 @@ export const Level5Fluency: React.FC<Level5FluencyProps> = ({
     onRecordedClipChange(false);
   };
 
+  useEffect(() => {
+    if (selectedLesson && selectedLesson !== activeLesson) {
+      clearReadAlongTimers();
+      clearLocalClip();
+      setActiveLesson(selectedLesson);
+      setLessonFinished(false);
+      setQuestionSolved(false);
+      setAsrFeedback(null);
+      setPlacedLines([]);
+      setSeqResult('idle');
+      setClaimPicked(null);
+      setClaimResult('idle');
+    }
+  }, [selectedLesson]);
+
   const switchLesson = (lesson: LessonNumber) => {
     clearReadAlongTimers();
     clearLocalClip();
     setActiveLesson(lesson);
+    onSelectLesson?.(lesson);
     setLessonFinished(false);
     setQuestionSolved(false);
     setAsrFeedback(null);
@@ -138,7 +178,8 @@ export const Level5Fluency: React.FC<Level5FluencyProps> = ({
   };
 
   const finishCurrentLesson = () => {
-    setCompletedLessons((prev) => (prev.includes(activeLesson) ? prev : [...prev, activeLesson]));
+    setInternalCompletedLessons((prev) => (prev.includes(activeLesson) ? prev : [...prev, activeLesson]));
+    onLessonComplete?.(activeLesson);
     setLessonFinished(true);
     playSoftChime('celebrate', soundEnabled);
     scrollPageToTop();
@@ -403,43 +444,50 @@ export const Level5Fluency: React.FC<Level5FluencyProps> = ({
   };
 
   return (
-    <div className="space-y-6" data-testid="level-5-stage">
-      <LessonSubNav
-        levelId={5}
-        activeLesson={activeLesson}
-        completedLessons={completedLessons}
-        accent="violet"
-        soundEnabled={soundEnabled}
-        autoPlayIntro={autoPlayIntro}
-        onSelectLesson={switchLesson}
-      />
+    <div className="space-y-4 sm:space-y-6" data-testid="level-5-stage">
+      {!hideSubNav && (
+        <LessonSubNav
+          levelId={5}
+          activeLesson={activeLesson}
+          completedLessons={completedLessons}
+          accent="violet"
+          soundEnabled={soundEnabled}
+          autoPlayIntro={autoPlayIntro}
+          onSelectLesson={switchLesson}
+        />
+      )}
 
       {lessonFinished ? (
         <LessonStepCompleteCard
           levelId={5}
           lessonNumber={activeLesson}
           onNextLesson={activeLesson < 3 ? switchLesson : undefined}
+          onBackToLessons={onBackToLessons}
           onFinishLevel={onFinishMicroLesson}
         />
       ) : activeLesson === 1 ? (
-        <div className="space-y-6">
-          <div className="flex flex-wrap items-center justify-between gap-4 border-b-2 border-sky-200/80 pb-4">
-            <div className="text-sm text-slate-600 font-mono-num font-semibold">
-              История {storyIdx + 1} из {allStories.length}
-            </div>
-            <div className="flex flex-wrap items-center gap-2.5">
+        <div className="hc-surface bg-gradient-to-b from-[#FFFDF9]/95 via-[#FDFBF6]/95 to-[#FBF5E6]/95 border-2 border-[#D4B47A] rounded-3xl p-4 sm:p-8 lg:p-9 max-w-5xl w-full mx-auto space-y-4 sm:space-y-6 shadow-[0_18px_48px_rgba(88,63,28,0.16)]">
+          {/* Compact storybook ribbon inside the card */}
+          <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-[#EFE2C6]">
+            <LessonProgressDots
+              current={storyIdx + 1}
+              total={allStories.length}
+              accent="violet"
+              label={`История ${storyIdx + 1} из ${allStories.length}`}
+            />
+            <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
                 onClick={handleGeneratePersonalStory}
                 disabled={isGeneratingStory}
-                className="btn-toy inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl border-2 border-b-4 border-violet-300 bg-violet-50 text-violet-950 font-display font-extrabold hover:bg-violet-100 disabled:opacity-60 cursor-pointer whitespace-nowrap shrink-0"
+                className="btn-toy inline-flex min-h-11 items-center gap-1.5 px-3.5 sm:px-4 py-2 rounded-2xl border-2 border-b-4 border-violet-300 bg-violet-50 text-violet-950 font-display text-xs sm:text-sm font-extrabold hover:bg-violet-100 disabled:opacity-60 cursor-pointer whitespace-nowrap shrink-0"
               >
                 {isGeneratingStory ? (
                   <Loader2 className="w-4 h-4 text-violet-700 animate-spin" />
                 ) : (
                   <Sparkles className="w-4 h-4 text-violet-700" />
                 )}
-                {isGeneratingStory ? 'Сочиняем историю...' : 'Личная история'}
+                {isGeneratingStory ? 'Сочиняем...' : 'Личная история'}
               </button>
 
               <button
@@ -461,9 +509,9 @@ export const Level5Fluency: React.FC<Level5FluencyProps> = ({
                   });
                 }}
                 aria-label="Послушать всю историю"
-                className="btn-toy inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-sky-50 text-sky-900 border-2 border-b-4 border-sky-200 font-display font-extrabold hover:bg-sky-100 cursor-pointer whitespace-nowrap shrink-0"
+                className="btn-toy inline-flex min-h-11 items-center gap-1.5 px-3.5 sm:px-4 py-2 rounded-2xl bg-sky-500 text-white border-b-4 border-sky-700 font-display text-xs sm:text-sm font-extrabold hover:bg-sky-600 cursor-pointer whitespace-nowrap shrink-0"
               >
-                <Volume2 className="w-5 h-5 text-sky-600" />
+                <Volume2 className="w-4 h-4 sm:w-5 sm:h-5" />
                 Слушать
               </button>
             </div>
@@ -480,11 +528,11 @@ export const Level5Fluency: React.FC<Level5FluencyProps> = ({
           )}
 
           {customStories.length > 0 && (
-            <details className="rounded-2xl border border-violet-200 bg-violet-50/70 px-4 py-3">
+            <details className="rounded-2xl border border-[#DEC79F] bg-[#FFF8EB] px-4 py-2.5">
               <summary className="cursor-pointer font-display text-sm font-extrabold text-violet-950">
                 Мои истории ({customStories.length})
               </summary>
-              <div className="mt-3 flex flex-wrap gap-2">
+              <div className="mt-2.5 flex flex-wrap gap-2">
                 {customStories.map((savedStory, index) => {
                   const globalIndex = STORIES.length + index;
                   return (
@@ -495,7 +543,7 @@ export const Level5Fluency: React.FC<Level5FluencyProps> = ({
                       className={`rounded-xl border px-3 py-2 text-left text-xs font-bold transition-colors cursor-pointer ${
                         story.id === savedStory.id
                           ? 'border-violet-400 bg-violet-600 text-white'
-                          : 'border-violet-200 bg-white text-violet-900 hover:border-violet-400'
+                          : 'border-[#DEC79F] bg-[#FFFDF8] text-violet-900 hover:border-violet-400'
                       }`}
                     >
                       {savedStory.title}
@@ -506,18 +554,27 @@ export const Level5Fluency: React.FC<Level5FluencyProps> = ({
             </details>
           )}
 
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-            <div className="lg:col-span-7 hc-surface bg-white/95 border-2 border-violet-200 rounded-3xl p-6 sm:p-8 space-y-6 shadow-sm">
-              <div className="space-y-1">
-                {story.isAiGenerated && (
-                  <div className="text-xs font-bold text-violet-700">
-                    Подобрано по знакомым словам · Для {state.childName}
-                  </div>
-                )}
-                <h2 className="font-display text-2xl sm:text-3xl font-black text-slate-900">{story.title}</h2>
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6 items-start">
+            <div className="lg:col-span-7 rounded-3xl border-2 border-[#E6D3AF] bg-[#FFFDF8] p-4 sm:p-6 space-y-4 shadow-xs">
+              <div className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4">
+                <div className="w-full sm:w-32 shrink-0 rounded-2xl border-2 border-[#DFC99B] bg-white p-1.5 shadow-2xs">
+                  <StoryIllustration
+                    illustrationKey={STORY_ILLUSTRATIONS[story.id] ?? 'forest'}
+                    alt={story.title}
+                    className="w-full h-24 sm:h-20 rounded-xl"
+                  />
+                </div>
+                <div className="space-y-1">
+                  {story.isAiGenerated && (
+                    <div className="text-xs font-bold text-violet-700">
+                      Для {state.childName}
+                    </div>
+                  )}
+                  <h2 className="font-display text-2xl sm:text-3xl font-black text-slate-900">{story.title}</h2>
+                </div>
               </div>
 
-              <div className="space-y-3">
+              <div className="space-y-2.5">
                 {story.sentences.map((line, idx) => {
                   const isActive = idx === activeLine;
                   return (
@@ -530,10 +587,10 @@ export const Level5Fluency: React.FC<Level5FluencyProps> = ({
                         speakRussian(line, soundEnabled, 0.85, 'sentence');
                       }}
                       data-active-line={isActive ? 'true' : undefined}
-                      className={`btn-toy w-full text-left px-5 py-4 rounded-2xl border-2 border-b-4 cursor-pointer text-xl sm:text-2xl font-display font-bold transition-colors ${
+                      className={`btn-toy w-full text-left px-4 sm:px-5 py-3.5 rounded-2xl border-2 border-b-4 cursor-pointer text-lg sm:text-2xl font-display font-bold transition-colors ${
                         isActive
                           ? 'bg-sky-50 border-sky-400 text-slate-950 ring-2 ring-sky-300/50'
-                          : 'bg-slate-50/80 border-slate-200 text-slate-600 hover:text-slate-900 hover:border-sky-300'
+                          : 'bg-[#FFF8EB]/60 border-[#E6D3AF] text-slate-600 hover:text-slate-900 hover:border-sky-300'
                       }`}
                     >
                       {line}
@@ -542,12 +599,12 @@ export const Level5Fluency: React.FC<Level5FluencyProps> = ({
                 })}
               </div>
 
-              <div className="flex flex-wrap items-center gap-3 pt-2">
+              <div className="flex flex-wrap items-center gap-2.5 pt-1">
                 {!isListening ? (
                   <button
                     type="button"
                     onClick={handleStartReadAloud}
-                    className="btn-toy inline-flex items-center gap-2 px-5 py-3 rounded-2xl bg-sky-500 text-white font-display font-extrabold border-b-4 border-sky-700 hover:bg-sky-600 cursor-pointer"
+                    className="btn-toy inline-flex min-h-11 items-center gap-2 px-4 sm:px-5 py-2.5 rounded-2xl bg-sky-500 text-white font-display text-sm font-extrabold border-b-4 border-sky-700 hover:bg-sky-600 cursor-pointer"
                   >
                     <Mic className="w-5 h-5" />
                     Прочитать строку вслух
@@ -556,7 +613,7 @@ export const Level5Fluency: React.FC<Level5FluencyProps> = ({
                   <button
                     type="button"
                     onClick={handleStopReadAloud}
-                    className="btn-toy inline-flex items-center gap-2 px-5 py-3 rounded-2xl bg-rose-600 text-white font-display font-extrabold border-b-4 border-rose-800 hover:bg-rose-700 cursor-pointer"
+                    className="btn-toy inline-flex min-h-11 items-center gap-2 px-4 sm:px-5 py-2.5 rounded-2xl bg-rose-600 text-white font-display text-sm font-extrabold border-b-4 border-rose-800 hover:bg-rose-700 cursor-pointer"
                   >
                     <Square className="w-4 h-4" />
                     Остановить запись
@@ -567,7 +624,7 @@ export const Level5Fluency: React.FC<Level5FluencyProps> = ({
                   <button
                     type="button"
                     onClick={handlePlaySelf}
-                    className="btn-toy inline-flex items-center gap-2 px-4 py-3 rounded-2xl border-2 border-b-4 border-slate-300 bg-white text-slate-800 font-display font-bold hover:bg-slate-50 cursor-pointer"
+                    className="btn-toy inline-flex min-h-11 items-center gap-2 px-4 py-2.5 rounded-2xl border-2 border-b-4 border-[#DEC79F] bg-white text-slate-800 font-display text-sm font-bold hover:bg-[#FFF8EB] cursor-pointer"
                   >
                     <Play className="w-4 h-4 text-sky-600" />
                     Послушать себя
@@ -577,7 +634,7 @@ export const Level5Fluency: React.FC<Level5FluencyProps> = ({
                 <button
                   type="button"
                   onClick={handleParentConfirm}
-                  className="btn-toy inline-flex items-center gap-2 px-4 py-3 rounded-2xl border-2 border-b-4 border-emerald-300 bg-emerald-50 text-emerald-900 font-display font-extrabold hover:bg-emerald-100 cursor-pointer"
+                  className="btn-toy inline-flex min-h-11 items-center gap-2 px-4 py-2.5 rounded-2xl border-2 border-b-4 border-emerald-300 bg-emerald-50 text-emerald-900 font-display text-sm font-extrabold hover:bg-emerald-100 cursor-pointer"
                 >
                   <ShieldCheck className="w-4 h-4 text-emerald-700" />
                   Подтвердить чтение
@@ -601,29 +658,36 @@ export const Level5Fluency: React.FC<Level5FluencyProps> = ({
               )}
             </div>
 
-            <div className="lg:col-span-5 hc-surface bg-white/95 border-2 border-amber-200 rounded-3xl p-6 space-y-5 shadow-sm">
+            <div className="lg:col-span-5 rounded-3xl border-2 border-[#E6D3AF] bg-[#FFF8EB]/75 p-4 sm:p-6 space-y-4 shadow-xs">
               <div className="flex items-start justify-between gap-3">
-                <div>
-                  <div className="text-xs font-bold text-amber-700">Проверка понимания</div>
-                  <h3 className="font-display text-2xl font-black text-slate-900 mt-1">{story.comprehensionQuestion}</h3>
+                <div className="flex items-start gap-2.5">
+                  <span className="h-10 w-10 shrink-0 overflow-hidden rounded-full border-2 border-[#DFC99B] bg-[#FDFBF6] shadow-2xs mt-0.5">
+                    <img src={umkaPortraitImg} alt="" aria-hidden="true" className="h-full w-full object-cover scale-110" />
+                  </span>
+                  <div>
+                    <div className="text-xs font-extrabold text-amber-800">Вопрос от Умки</div>
+                    <h3 className="font-display text-xl sm:text-2xl font-black text-slate-900 mt-0.5">
+                      {story.comprehensionQuestion}
+                    </h3>
+                  </div>
                 </div>
                 <button
                   type="button"
                   onClick={() => speakRussian(story.comprehensionQuestion, soundEnabled, 0.88, 'sentence')}
                   aria-label="Послушать вопрос"
-                  className="btn-toy p-2.5 rounded-xl bg-amber-50 border border-b-2 border-amber-200 text-amber-800 hover:bg-amber-100 cursor-pointer shrink-0"
+                  className="btn-toy inline-flex h-11 w-11 items-center justify-center rounded-2xl bg-[#FFFDF8] border-2 border-b-4 border-amber-300 text-amber-800 hover:bg-amber-50 cursor-pointer shrink-0"
                 >
-                  <Volume2 className="w-4 h-4" />
+                  <Volume2 className="w-5 h-5" />
                 </button>
               </div>
 
-              <div className="space-y-3">
+              <div className="space-y-2.5">
                 {story.options.map((opt) => (
                   <div key={opt.id} className="flex items-stretch gap-2">
                     <button
                       type="button"
                       onClick={() => handleAnswerQuestion(opt.isCorrect)}
-                      className="btn-toy flex-1 text-left px-4 py-3.5 rounded-2xl border-2 border-b-4 border-sky-200 bg-sky-50/50 hover:border-sky-400 hover:bg-sky-100/70 font-display font-bold text-slate-900 cursor-pointer"
+                      className="btn-toy flex-1 min-h-11 text-left px-4 py-3 rounded-2xl border-2 border-b-4 border-[#DFC99B] bg-[#FFFDF8] hover:border-sky-400 hover:bg-sky-50 font-display font-bold text-slate-900 cursor-pointer"
                     >
                       {opt.text}
                     </button>
@@ -631,9 +695,9 @@ export const Level5Fluency: React.FC<Level5FluencyProps> = ({
                       type="button"
                       onClick={() => speakRussian(opt.text, soundEnabled, 0.88, 'sentence')}
                       aria-label={`Послушать вариант ответа: ${opt.text}`}
-                      className="btn-toy px-3 rounded-2xl border-2 border-b-4 border-sky-200 bg-white text-sky-700 hover:bg-sky-50 cursor-pointer shrink-0"
+                      className="btn-toy inline-flex h-11 w-11 items-center justify-center rounded-2xl border-2 border-b-4 border-sky-200 bg-[#FFFDF8] text-sky-700 hover:bg-sky-50 cursor-pointer shrink-0 self-center"
                     >
-                      <Volume2 className="w-4 h-4" />
+                      <Volume2 className="w-5 h-5" />
                     </button>
                   </div>
                 ))}
@@ -648,7 +712,7 @@ export const Level5Fluency: React.FC<Level5FluencyProps> = ({
                   <button
                     type="button"
                     onClick={handleNextStory}
-                    className="btn-toy w-full inline-flex items-center justify-center gap-2 px-4 py-3 rounded-2xl bg-emerald-600 text-white font-display font-extrabold border-b-4 border-emerald-800 hover:bg-emerald-700 cursor-pointer"
+                    className="btn-toy w-full min-h-11 inline-flex items-center justify-center gap-2 px-4 py-3 rounded-2xl bg-emerald-600 text-white font-display font-extrabold border-b-4 border-emerald-800 hover:bg-emerald-700 cursor-pointer"
                   >
                     {storyIdx < allStories.length - 1 ? 'Следующая история' : 'Завершить урок 1'}
                     <ArrowRight className="w-4 h-4" />
@@ -660,66 +724,83 @@ export const Level5Fluency: React.FC<Level5FluencyProps> = ({
         </div>
       ) : activeLesson === 2 ? (
         /* Lesson 2: Перепутанные события */
-        <div className="hc-surface bg-white/95 border-2 border-violet-200 rounded-3xl p-6 sm:p-8 max-w-4xl mx-auto space-y-6 shadow-sm">
-          <div className="flex flex-wrap items-center justify-between gap-4 border-b border-violet-100 pb-4">
-            <span className="font-mono-num text-sm font-bold text-slate-600">
-              История {seqStoryIdx + 1} / {STORIES.length}
-            </span>
+        <div className="hc-surface bg-gradient-to-b from-[#FFFDF9]/95 via-[#FDFBF6]/95 to-[#FBF5E6]/95 border-2 border-[#D4B47A] rounded-3xl p-4 sm:p-8 lg:p-9 max-w-5xl w-full mx-auto space-y-4 sm:space-y-6 shadow-[0_18px_48px_rgba(88,63,28,0.16)]">
+          <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-[#EFE2C6]">
+            <LessonProgressDots
+              current={seqStoryIdx + 1}
+              total={STORIES.length}
+              accent="violet"
+              label={`История ${seqStoryIdx + 1} из ${STORIES.length}`}
+            />
             <button
               type="button"
               onClick={() => {
                 setPlacedLines([]);
                 setSeqResult('idle');
               }}
-              className="btn-toy inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-b-2 border-slate-300 bg-white text-xs font-extrabold text-slate-700 hover:bg-slate-50 cursor-pointer"
+              className="btn-toy inline-flex min-h-11 items-center gap-1.5 px-3.5 py-2 rounded-2xl border-2 border-b-4 border-[#DEC79F] bg-[#FFFDF8] text-xs font-extrabold text-slate-700 hover:bg-[#FFF8EB] cursor-pointer"
             >
-              <RotateCcw className="w-3.5 h-3.5" />
-              Сбросить порядок
+              <RotateCcw className="w-4 h-4" />
+              Сбросить
             </button>
           </div>
 
-          <div className="text-center space-y-2">
-            <div className="text-xs font-bold text-violet-700">Восстанови историю «{seqStory.title}»</div>
-            <h2 className="font-display text-2xl sm:text-3xl font-black text-slate-900">
-              Что было сначала, что потом, а что в конце?
-            </h2>
+          <div className="flex flex-col sm:flex-row items-center justify-center gap-3 sm:gap-5 text-center sm:text-left">
+            <div className="w-36 sm:w-32 shrink-0 rounded-2xl border-2 border-[#DFC99B] bg-[#FFFDF8] p-1.5 shadow-2xs">
+              <StoryIllustration
+                illustrationKey={STORY_ILLUSTRATIONS[seqStory.id] ?? 'forest'}
+                alt={seqStory.title}
+                className="w-full h-20 rounded-xl"
+              />
+            </div>
+            <div className="space-y-1">
+              <div className="text-xs font-extrabold text-violet-700">История «{seqStory.title}»</div>
+              <h2 className="font-display text-xl sm:text-3xl font-black text-slate-900">
+                Что было сначала, что потом, а что в конце?
+              </h2>
+            </div>
           </div>
 
           <div className="space-y-2.5 max-w-2xl mx-auto">
-            {['1. Сначала', '2. Потом', '3. В конце'].map((stepLabel, slotIdx) => {
+            {['Сначала', 'Потом', 'В конце'].map((stepLabel, slotIdx) => {
               const placed = placedLines[slotIdx];
               return (
                 <div
                   key={stepLabel}
                   data-testid={`sequence-slot-${slotIdx}`}
-                  className={`rounded-2xl border-2 px-4 py-3 flex items-center justify-between gap-3 min-h-[60px] ${
+                  className={`rounded-2xl border-2 px-3.5 sm:px-4 py-2.5 flex items-center justify-between gap-3 min-h-[58px] ${
                     seqResult === 'success'
                       ? 'border-emerald-400 bg-emerald-50/70'
                       : placed
                         ? 'border-sky-300 bg-sky-50/60'
-                        : 'border-dashed border-violet-300 bg-violet-50/30'
+                        : 'border-dashed border-[#D8BC91] bg-[#FFF8EB]'
                   }`}
                 >
-                  <span className="text-xs font-extrabold uppercase tracking-wide text-violet-800 shrink-0 w-24">
-                    {stepLabel}
+                  <span className="inline-flex items-center gap-1.5 shrink-0">
+                    <span className="h-7 w-7 rounded-full bg-violet-100 border border-violet-300 text-violet-900 font-display text-xs font-black inline-flex items-center justify-center">
+                      {slotIdx + 1}
+                    </span>
+                    <span className="text-xs sm:text-sm font-extrabold text-violet-900 w-16 sm:w-20">
+                      {stepLabel}
+                    </span>
                   </span>
                   {placed ? (
                     <button
                       type="button"
                       onClick={() => handleRemoveSequenceLine(placed.id)}
-                      className="flex-1 text-left font-display text-lg font-bold text-slate-900 hover:text-rose-700 cursor-pointer"
+                      className="flex-1 text-left font-display text-base sm:text-lg font-bold text-slate-900 hover:text-rose-700 cursor-pointer"
                     >
                       {placed.text}
                     </button>
                   ) : (
-                    <span className="flex-1 text-sm text-slate-400 font-semibold">Выбери предложение ниже…</span>
+                    <span className="flex-1 text-sm text-[#9B855B] font-semibold">Выбери ниже…</span>
                   )}
                 </div>
               );
             })}
           </div>
 
-          <div className="space-y-3 max-w-2xl mx-auto">
+          <div className="space-y-2.5 max-w-2xl mx-auto">
             {scrambledLines.map((line) => {
               const isUsed = placedLines.some((p) => p.id === line.id);
               return (
@@ -728,10 +809,10 @@ export const Level5Fluency: React.FC<Level5FluencyProps> = ({
                     type="button"
                     disabled={isUsed}
                     onClick={() => handlePlaceSequenceLine(line)}
-                    className={`btn-toy flex-1 text-left px-5 py-3.5 rounded-2xl border-2 border-b-4 font-display text-lg font-bold transition-all ${
+                    className={`btn-toy flex-1 min-h-11 text-left px-4 sm:px-5 py-3 rounded-2xl border-2 border-b-4 font-display text-base sm:text-lg font-bold transition-all ${
                       isUsed
-                        ? 'bg-slate-100 border-slate-200 text-slate-300 cursor-default'
-                        : 'bg-violet-50/60 border-violet-200 text-slate-900 hover:border-violet-400 hover:bg-violet-100/70 cursor-pointer'
+                        ? 'bg-[#EFE2C6]/60 border-[#DEC79F] text-[#A9936B] cursor-default'
+                        : 'bg-[#FFFDF8] border-[#DFC99B] text-slate-900 hover:border-violet-400 hover:bg-violet-50/70 cursor-pointer'
                     }`}
                   >
                     {line.text}
@@ -740,9 +821,9 @@ export const Level5Fluency: React.FC<Level5FluencyProps> = ({
                     type="button"
                     onClick={() => speakRussian(line.text, soundEnabled, 0.85, 'sentence')}
                     aria-label={`Послушать строку: ${line.text}`}
-                    className="btn-toy px-3.5 rounded-2xl border-2 border-b-4 border-sky-200 bg-white text-sky-700 hover:bg-sky-50 cursor-pointer shrink-0"
+                    className="btn-toy inline-flex h-11 w-11 items-center justify-center rounded-2xl border-2 border-b-4 border-sky-200 bg-[#FFFDF8] text-sky-700 hover:bg-sky-50 cursor-pointer shrink-0 self-center"
                   >
-                    <Volume2 className="w-4 h-4" />
+                    <Volume2 className="w-5 h-5" />
                   </button>
                 </div>
               );
@@ -766,7 +847,7 @@ export const Level5Fluency: React.FC<Level5FluencyProps> = ({
                     finishCurrentLesson();
                   }
                 }}
-                className="btn-toy inline-flex items-center gap-2 px-5 py-2.5 rounded-2xl bg-emerald-600 text-white font-display font-extrabold border-b-4 border-emerald-800 hover:bg-emerald-700 cursor-pointer"
+                className="btn-toy inline-flex min-h-11 items-center gap-2 px-5 py-2.5 rounded-2xl bg-emerald-600 text-white font-display font-extrabold border-b-4 border-emerald-800 hover:bg-emerald-700 cursor-pointer"
               >
                 {seqStoryIdx < STORIES.length - 1 ? 'Следующая история' : 'Завершить урок 2'}
                 <ArrowRight className="w-4 h-4" />
@@ -782,34 +863,44 @@ export const Level5Fluency: React.FC<Level5FluencyProps> = ({
         </div>
       ) : (
         /* Lesson 3: Правда или выдумка */
-        <div className="hc-surface bg-white/95 border-2 border-violet-200 rounded-3xl p-6 sm:p-8 max-w-3xl mx-auto space-y-6 shadow-sm">
-          <div className="flex flex-wrap items-center justify-between gap-4 border-b border-violet-100 pb-4">
-            <span className="font-mono-num text-sm font-bold text-slate-600">
-              Вопрос {claimIdx + 1} / {STORY_CLAIMS.length}
-            </span>
+        <div className="hc-surface bg-gradient-to-b from-[#FFFDF9]/95 via-[#FDFBF6]/95 to-[#FBF5E6]/95 border-2 border-[#D4B47A] rounded-3xl p-4 sm:p-8 lg:p-9 max-w-5xl w-full mx-auto space-y-4 sm:space-y-6 shadow-[0_18px_48px_rgba(88,63,28,0.16)]">
+          <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-[#EFE2C6]">
+            <LessonProgressDots
+              current={claimIdx + 1}
+              total={STORY_CLAIMS.length}
+              accent="violet"
+              label={`Вопрос ${claimIdx + 1} из ${STORY_CLAIMS.length}`}
+            />
             <button
               type="button"
               onClick={() => speakRussian(claim.statement, soundEnabled, 0.85, 'sentence')}
-              className="btn-toy inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-sky-500 text-white font-display font-extrabold border-b-4 border-sky-700 hover:bg-sky-600 cursor-pointer"
+              className="btn-toy inline-flex min-h-11 items-center gap-1.5 px-3.5 sm:px-4 py-2 rounded-2xl bg-sky-500 text-white font-display text-xs sm:text-sm font-extrabold border-b-4 border-sky-700 hover:bg-sky-600 cursor-pointer"
             >
-              <Volume2 className="w-5 h-5" />
-              Послушать фразу
+              <Volume2 className="w-4 h-4 sm:w-5 sm:h-5" />
+              Слушать
             </button>
           </div>
 
-          <div className="text-center space-y-3">
-            <div className="inline-block px-3 py-1 rounded-full bg-violet-100 text-violet-900 text-xs font-extrabold">
-              По рассказу «{claim.storyTitle}»
+          <div className="flex flex-col items-center text-center space-y-2.5">
+            <div className="w-36 sm:w-44 rounded-2xl border-2 border-[#DFC99B] bg-[#FFFDF8] p-1.5 shadow-2xs">
+              <StoryIllustration
+                illustrationKey={STORY_ILLUSTRATIONS[claim.storyId] ?? 'forest'}
+                alt={claim.storyTitle}
+                className="w-full h-24 sm:h-28 rounded-xl"
+              />
             </div>
-            <h2 className="font-display text-2xl sm:text-3xl font-black text-slate-900 leading-snug">
+            <div className="text-xs font-extrabold text-violet-800">
+              Рассказ «{claim.storyTitle}»
+            </div>
+            <h2 className="font-display text-xl sm:text-3xl font-black text-slate-900 leading-snug">
               «{claim.statement}»
             </h2>
           </div>
 
           {claimStory && (
-            <details className="rounded-2xl border border-violet-200 bg-violet-50/60 px-4 py-3 text-sm">
+            <details className="rounded-2xl border border-[#DEC79F] bg-[#FFF8EB] px-4 py-2.5 text-sm">
               <summary className="cursor-pointer font-bold text-violet-900">
-                Подглядеть в текст рассказа «{claimStory.title}»
+                Подглядеть в текст «{claimStory.title}»
               </summary>
               <div className="mt-2 space-y-1 text-slate-700">
                 {claimStory.sentences.map((line) => (
@@ -819,16 +910,16 @@ export const Level5Fluency: React.FC<Level5FluencyProps> = ({
             </details>
           )}
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
             <button
               type="button"
               onClick={() => handlePickClaim(true)}
-              className={`btn-toy py-5 px-6 rounded-3xl border-2 border-b-4 font-display text-2xl font-black cursor-pointer ${
+              className={`btn-toy min-h-14 py-4 px-6 rounded-3xl border-2 border-b-4 font-display text-2xl font-black cursor-pointer shadow-xs ${
                 claimPicked === true && claim.isTrue
-                  ? 'bg-emerald-100 border-emerald-500 text-emerald-900 animate-card-pop'
+                  ? 'bg-emerald-100 border-emerald-600 text-emerald-900 animate-card-pop'
                   : claimPicked === true && !claim.isTrue
                     ? 'bg-amber-50 border-amber-400 text-amber-900 animate-gentle-wobble'
-                    : 'bg-emerald-50 border-emerald-300 text-emerald-950 hover:bg-emerald-100'
+                    : 'bg-emerald-50 border-emerald-400 text-emerald-950 hover:bg-emerald-100'
               }`}
             >
               ✓ Правда
@@ -836,12 +927,12 @@ export const Level5Fluency: React.FC<Level5FluencyProps> = ({
             <button
               type="button"
               onClick={() => handlePickClaim(false)}
-              className={`btn-toy py-5 px-6 rounded-3xl border-2 border-b-4 font-display text-2xl font-black cursor-pointer ${
+              className={`btn-toy min-h-14 py-4 px-6 rounded-3xl border-2 border-b-4 font-display text-2xl font-black cursor-pointer shadow-xs ${
                 claimPicked === false && !claim.isTrue
-                  ? 'bg-emerald-100 border-emerald-500 text-emerald-900 animate-card-pop'
+                  ? 'bg-emerald-100 border-emerald-600 text-emerald-900 animate-card-pop'
                   : claimPicked === false && claim.isTrue
                     ? 'bg-amber-50 border-amber-400 text-amber-900 animate-gentle-wobble'
-                    : 'bg-rose-50 border-rose-300 text-rose-950 hover:bg-rose-100'
+                    : 'bg-rose-50 border-rose-400 text-rose-950 hover:bg-rose-100'
               }`}
             >
               ✕ Выдумка
@@ -865,7 +956,7 @@ export const Level5Fluency: React.FC<Level5FluencyProps> = ({
                     finishCurrentLesson();
                   }
                 }}
-                className="btn-toy inline-flex items-center gap-2 px-5 py-2.5 rounded-2xl bg-emerald-600 text-white font-display font-extrabold border-b-4 border-emerald-800 hover:bg-emerald-700 cursor-pointer"
+                className="btn-toy inline-flex min-h-11 items-center gap-2 px-5 py-2.5 rounded-2xl bg-emerald-600 text-white font-display font-extrabold border-b-4 border-emerald-800 hover:bg-emerald-700 cursor-pointer"
               >
                 {claimIdx < STORY_CLAIMS.length - 1 ? 'Дальше' : 'Завершить урок 3'}
                 <ArrowRight className="w-4 h-4" />

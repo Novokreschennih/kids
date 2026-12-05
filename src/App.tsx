@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
-import { BookOpen, Map, Play, ShieldCheck, Volume2 } from 'lucide-react';
+import { BookOpen, Lock, Map, Play, Volume2 } from 'lucide-react';
 import { CompanionPet } from './components/CompanionPet';
 import { ConfettiBurst, triggerCelebration } from './components/ConfettiBurst';
 import { JourneyMapView } from './components/JourneyMapView';
@@ -8,6 +8,7 @@ import { ParentGateModal } from './components/ParentGateModal';
 import { StorybookBackdrop, type StoryScene } from './components/StorybookBackdrop';
 import { WordAlbumView } from './components/WordAlbumView';
 import { WORDS } from './engine/curriculum';
+import { LessonNumber } from './engine/lessons';
 import {
   awardStepXp,
   completeLearnerLevel,
@@ -63,6 +64,17 @@ export default function App() {
     return 'map';
   });
   const [activeLevel, setActiveLevel] = useState<number>(() => loadLearnerState().currentLevel);
+  const [lessonStep, setLessonStep] = useState<'picker' | 'active'>(() => {
+    if (typeof window !== 'undefined') {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get('autostart') === '1') {
+        return 'active';
+      }
+    }
+    return 'picker';
+  });
+  const [selectedLessonByLevel, setSelectedLessonByLevel] = useState<Record<number, LessonNumber>>({});
+  const [completedLessonsByLevel, setCompletedLessonsByLevel] = useState<Record<number, LessonNumber[]>>({});
   const [isWarmupMode, setIsWarmupMode] = useState(false);
   const [parentUnlocked, setParentUnlocked] = useState(false);
   const [showParentGate, setShowParentGate] = useState(false);
@@ -89,7 +101,7 @@ export default function App() {
 
   useEffect(() => {
     scrollPageToTop();
-  }, [activeTab, activeLevel, isWarmupMode]);
+  }, [activeTab, activeLevel, lessonStep, isWarmupMode]);
 
   useEffect(() => {
     const unsubSpeech = subscribeSpeechStatus((text) => setSpokenPhrase(text));
@@ -167,6 +179,7 @@ export default function App() {
     }
     setIsWarmupMode(false);
     setActiveLevel(levelId);
+    setLessonStep('picker');
     setState((prev) => ({
       ...prev,
       currentLevel: levelId,
@@ -180,6 +193,7 @@ export default function App() {
       void initAudioOnUserGesture();
     }
     setIsWarmupMode(true);
+    setLessonStep('active');
     scrollPageToTop();
     setActiveTab('lesson');
   };
@@ -252,13 +266,19 @@ export default function App() {
   const storyScene: StoryScene =
     activeTab === 'parent'
       ? 'parent'
-      : activeLevel >= 5
-        ? 'castle'
-        : activeLevel >= 3
-          ? 'town'
-          : activeLevel >= 1
-            ? 'forest'
-            : 'meadow';
+      : activeTab === 'map'
+        ? activeLevel >= 5
+          ? 'castle'
+          : activeLevel >= 3
+            ? 'town'
+            : 'forest'
+        : activeLevel >= 5
+          ? 'castle'
+          : activeLevel >= 3
+            ? 'town'
+            : activeLevel >= 1
+              ? 'forest'
+              : 'meadow';
 
   const rootClasses = [
     'min-h-screen flex flex-col text-slate-900 relative overflow-x-clip',
@@ -289,8 +309,8 @@ export default function App() {
 
       <ConfettiBurst listenGlobal active={albumConfetti} onComplete={() => setAlbumConfetti(false)} />
       {/* Strict 3-Zone Top Bar Contract */}
-      <header className="no-print bg-white/90 backdrop-blur-md border-b-2 border-sky-100 sticky top-0 z-30">
-        <div className="max-w-6xl mx-auto px-3 sm:px-6 h-16 flex items-center justify-between gap-2 sm:gap-8">
+      <header className="no-print bg-[#FDFBF6]/92 backdrop-blur-md border-b-2 border-[#E6D3AF] sticky top-0 z-30">
+        <div className="max-w-[1440px] mx-auto px-3 sm:px-6 lg:px-8 h-14 sm:h-16 flex items-center justify-between gap-2 sm:gap-8">
           {/* Zone 1: Single wordmark */}
           <button
             type="button"
@@ -327,6 +347,9 @@ export default function App() {
               type="button"
               onClick={() => {
                 scrollPageToTop();
+                if (!isWarmupMode) {
+                  setLessonStep('picker');
+                }
                 setActiveTab('lesson');
               }}
               className={`inline-flex items-center gap-1 sm:gap-1.5 text-[11px] sm:text-sm font-bold transition-colors whitespace-nowrap shrink-0 cursor-pointer py-2 border-b-2 ${
@@ -358,14 +381,16 @@ export default function App() {
             <button
               type="button"
               onClick={handleOpenParent}
-              className={`inline-flex items-center gap-1 sm:gap-1.5 text-[11px] sm:text-sm font-bold transition-colors whitespace-nowrap shrink-0 cursor-pointer py-2 border-b-2 ${
+              aria-label="Родителям"
+              title="Родителям"
+              className={`inline-flex min-h-11 min-w-11 sm:min-w-0 items-center justify-center gap-1.5 px-2 sm:px-0 text-[11px] sm:text-sm font-bold transition-colors whitespace-nowrap shrink-0 cursor-pointer py-2 border-b-2 ${
                 activeTab === 'parent'
                   ? 'text-sky-800 border-sky-500'
-                  : 'text-slate-600 border-transparent hover:text-sky-700'
+                  : 'text-slate-500 border-transparent hover:text-sky-700'
               }`}
             >
-              <ShieldCheck className="w-3.5 h-3.5 sm:w-4 sm:h-4 hidden xs:inline sm:inline" />
-              Родителям
+              <Lock className="w-4 h-4 shrink-0" />
+              <span className="hidden sm:inline">Родителям</span>
             </button>
           </nav>
 
@@ -384,7 +409,11 @@ export default function App() {
       </header>
 
       {/* Main Content */}
-      <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-7">
+      <main
+        className={`flex-1 flex flex-col w-full mx-auto px-3 sm:px-6 lg:px-8 py-2.5 sm:py-4 ${
+          activeTab === 'parent' ? 'max-w-6xl' : 'max-w-[1440px]'
+        }`}
+      >
         {albumBanner && (
           <div
             role="status"
@@ -421,11 +450,11 @@ export default function App() {
           </div>
         )}
 
-        {activeTab !== 'parent' && (
+        {(activeTab === 'map' || activeTab === 'album') && (
           <CompanionPet
             state={state}
             celebrateTick={celebrationTick}
-            compact={activeTab === 'lesson'}
+            compact={false}
           />
         )}
 
@@ -434,8 +463,6 @@ export default function App() {
             state={state}
             onStartLevel={handleStartLevel}
             onStartWarmup={handleStartWarmup}
-            onToggleSetting={handleToggleSetting}
-            onOpenAlbum={() => setActiveTab('album')}
           />
         )}
 
@@ -443,15 +470,23 @@ export default function App() {
           <LessonRunnerView
             state={state}
             activeLevel={activeLevel}
+            lessonStep={lessonStep}
+            selectedLesson={selectedLessonByLevel[activeLevel] ?? 1}
+            completedLessons={completedLessonsByLevel[activeLevel] ?? []}
             isWarmup={isWarmupMode}
             voiceResetToken={voiceResetToken}
             celebrationTick={celebrationTick}
-            onSelectLevel={(lvl) => {
-              setIsWarmupMode(false);
-              setActiveLevel(lvl);
-              setState((prev) => ({ ...prev, currentLevel: lvl }));
-            }}
-            onSelectWarmup={handleStartWarmup}
+            onSelectLessonStep={(nextStep) => setLessonStep(nextStep)}
+            onSelectLessonNumber={(lessonNum) =>
+              setSelectedLessonByLevel((prev) => ({ ...prev, [activeLevel]: lessonNum }))
+            }
+            onMarkLessonCompleted={(levelId, lessonNum) =>
+              setCompletedLessonsByLevel((prev) => {
+                const existing = prev[levelId] ?? [];
+                if (existing.includes(lessonNum)) return prev;
+                return { ...prev, [levelId]: [...existing, lessonNum] };
+              })
+            }
             onAttempt={handleAttempt}
             onUpdateLetterPilot={(letterPilot) =>
               setState((prev) => ({ ...prev, letterPilot }))
@@ -460,6 +495,7 @@ export default function App() {
             onCompleteSession={handleCompleteSession}
             onExitToMap={() => {
               setIsWarmupMode(false);
+              setLessonStep('picker');
               setActiveTab('map');
             }}
             onRecordedClipChange={setHasLocalAudioClips}
@@ -494,6 +530,7 @@ export default function App() {
                   settings: { ...prev.settings, dailyLimitMinutes: minutes },
                 }))
               }
+              onToggleSetting={handleToggleSetting}
               onToggleVoiceConsent={() =>
                 setState((prev) => ({
                   ...prev,
@@ -554,8 +591,12 @@ export default function App() {
       </main>
 
       {/* Quiet Footer */}
-      <footer className="no-print border-t border-slate-200 bg-white py-5">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 flex flex-wrap items-center justify-between gap-4 text-xs text-slate-500">
+      <footer
+        className={`no-print border-t border-[#E6D3AF]/80 bg-[#FDFBF6]/90 py-3 sm:py-3.5 ${
+          activeTab === 'lesson' ? 'hidden sm:block' : ''
+        }`}
+      >
+        <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 flex flex-wrap items-center justify-between gap-4 text-xs text-slate-600">
           <span>Слогомир · Звуковой метод и слогослияние</span>
           <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
             <span>Локальное хранение · Без рекламы в детском режиме</span>

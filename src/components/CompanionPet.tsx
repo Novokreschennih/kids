@@ -1,7 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { LearnerState } from '../engine/mastery';
-import { getPetProgress } from '../engine/gamification';
-import { playSoftChime } from '../utils/speech';
+import { formatFireflies, getPetProgress } from '../engine/gamification';
+import { playSoftChime, speakRussian } from '../utils/speech';
+import { FireflyIcon } from './FireflyIcon';
 import { UmkaAvatar } from './UmkaAvatar';
 
 interface CompanionPetProps {
@@ -42,88 +43,107 @@ export const CompanionPet: React.FC<CompanionPetProps> = ({
       return;
     }
 
-    setStageMessage(`Новая стадия: ${progress.stageName}!`);
+    setStageMessage(`Подарок для Умки: ${progress.stageName}!`);
     const timer = window.setTimeout(() => setStageMessage(null), 3200);
     return () => window.clearTimeout(timer);
   }, [progress.stage, progress.stageName]);
 
-  const xpToNext = progress.nextThreshold === null
+  const firefliesToNext = progress.nextThreshold === null
     ? 0
     : Math.max(0, progress.nextThreshold - progress.experience);
 
   const handleUmkaChirp = () => {
     setTapBounceTick((t) => t + 1);
-    playSoftChime('tap', state.settings.soundEnabled);
+    playSoftChime('celebrate', state.settings.soundEnabled);
+    speakRussian(`Привет, ${state.childName}! Давай поиграем со звуками!`, state.settings.soundEnabled, 0.9);
   };
 
   return (
     <section
-      className={`companion-pet hc-surface overflow-visible rounded-2xl border-2 border-amber-200 bg-gradient-to-r from-amber-50/95 via-white to-sky-50/80 shadow-sm ${
-        compact ? 'mb-4 p-2' : 'mb-6 p-3 sm:p-4'
+      className={`companion-pet hc-surface overflow-visible rounded-2xl border-2 border-[#DFC99B] bg-gradient-to-r from-[#FFF8EB]/95 via-[#FDFBF6]/95 to-[#F4FBE9]/90 shadow-sm ${
+        compact ? 'mb-3 p-2' : 'mb-2.5 sm:mb-3 p-2.5 sm:px-4 sm:py-3'
       }`}
-      aria-label="Развитие совёнка Умки"
+      aria-label="Совёнок Умка и светлячки"
     >
-      <div className="flex items-center gap-3 sm:gap-4">
+      <div className="flex items-center gap-2.5 sm:gap-4">
         <UmkaAvatar
           size={compact ? 'sm' : 'md'}
           stage={progress.stage}
+          fireflyCount={progress.experience}
           celebrateTick={celebrateTick + tapBounceTick}
           onClick={handleUmkaChirp}
-          title="Умка всегда рядом!"
+          title="Нажми на Умку!"
         />
 
         <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+          <div className="flex items-center justify-between gap-2">
             <div className="min-w-0">
               {compact ? (
-                <h2 className="sr-only">{`${progress.stageName}, ${progress.experience} опыта`}</h2>
+                <h2 className="sr-only">{`${progress.stageName}, ${formatFireflies(progress.experience)}`}</h2>
               ) : (
-                <>
-                  <p className="text-xs font-bold uppercase tracking-wide text-amber-800">Твой питомец</p>
-                  <h2 className="font-display text-base sm:text-lg font-black leading-tight text-slate-900">
-                    {progress.stageName}
-                  </h2>
-                </>
+                <h2 className="font-display text-sm sm:text-lg font-black leading-tight text-slate-900 truncate">
+                  {progress.stageName}
+                </h2>
               )}
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 shrink-0">
               {xpDelta !== null && (
                 <span
-                  data-testid="xp-delta-badge"
-                  className="animate-card-pop inline-flex items-center px-2 py-0.5 rounded-full bg-emerald-100 border border-emerald-300 text-xs font-black text-emerald-800"
+                  data-testid="firefly-delta-badge"
+                  className="animate-card-pop inline-flex items-center gap-1 text-xs font-black text-emerald-700"
                 >
-                  +{xpDelta} XP
+                  +{xpDelta}
+                  <FireflyIcon className="w-4 h-4" />
                 </span>
               )}
-              <p className="hc-muted whitespace-nowrap text-sm font-extrabold text-slate-700">
-                <span className="font-mono-num">{progress.experience}</span> XP
+              <p
+                data-testid="firefly-count"
+                className="hc-muted whitespace-nowrap inline-flex items-center gap-1 text-xs sm:text-sm font-extrabold text-amber-900"
+              >
+                <FireflyIcon className="w-4 h-4 sm:w-5 sm:h-5 shrink-0" />
+                <span className="font-mono-num">{formatFireflies(progress.experience)}</span>
               </p>
             </div>
           </div>
 
           <div
-            className={`${compact ? 'mt-0' : 'mt-2'} h-2.5 overflow-hidden rounded-full border border-amber-200 bg-amber-100`}
+            className={`${compact ? 'mt-0' : 'mt-1.5'} relative h-3 overflow-hidden rounded-full border border-amber-200/90 bg-amber-100/90`}
             role="progressbar"
-            aria-label="Прогресс до следующей стадии Умки"
+            aria-label="Светлячки до подарка Умке"
             aria-valuemin={0}
             aria-valuemax={100}
             aria-valuenow={progress.progressPct}
             aria-valuetext={progress.nextThreshold === null
-              ? 'Все стадии Умки открыты'
-              : `${progress.progressPct}%, ещё ${xpToNext} XP`}
+              ? 'Все подарки Умки открыты'
+              : `${progress.progressPct}%, до подарка ещё ${formatFireflies(firefliesToNext)}`}
           >
             <div
-              className="companion-pet-progress h-full rounded-full bg-gradient-to-r from-amber-400 to-sky-400"
-              style={{ width: `${progress.progressPct}%` }}
-            />
+              className="companion-pet-progress relative h-full rounded-full bg-gradient-to-r from-amber-400 via-yellow-400 to-sky-400"
+              style={{ width: `${Math.max(progress.progressPct, progress.experience > 0 ? 6 : 0)}%` }}
+            >
+              {progress.experience > 0 && (
+                <span
+                  aria-hidden="true"
+                  className="absolute right-0.5 top-1/2 -translate-y-1/2 h-2 w-2 rounded-full bg-amber-50 shadow-[0_0_8px_2px_rgba(253,224,71,0.95)]"
+                />
+              )}
+            </div>
           </div>
 
           {!compact && (
-            <p className="hc-muted mt-1.5 text-xs sm:text-sm font-semibold leading-snug text-slate-600">
-              {progress.nextAccessory
-                ? `Ещё ${xpToNext} XP — ${progress.nextAccessory.label.toLowerCase()}`
-                : 'Все награды открыты — Умка гордится тобой!'}
-            </p>
+            <div className="mt-1 flex items-center justify-between gap-2">
+              <p className="hc-muted text-[11px] sm:text-xs font-semibold leading-snug text-slate-600 truncate">
+                {progress.nextAccessory
+                  ? `Ещё ${formatFireflies(firefliesToNext)} — ${progress.nextAccessory.label.toLowerCase()}`
+                  : 'Все подарки открыты — Умка сияет!'}
+              </p>
+              <span
+                className="hidden sm:inline text-[11px] font-bold text-amber-800/85 whitespace-nowrap shrink-0"
+                aria-label={`Открыто подарков Умки: ${progress.stage} из 4`}
+              >
+                Подарки: {progress.stage}/4
+              </span>
+            </div>
           )}
 
           <div aria-live="polite" aria-atomic="true">

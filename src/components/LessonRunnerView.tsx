@@ -1,11 +1,13 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useState } from 'react';
 import { ArrowLeft, CheckCircle2 } from 'lucide-react';
-import { LEVELS } from '../engine/curriculum';
 import { getPetProgress } from '../engine/gamification';
+import { LessonNumber } from '../engine/lessons';
 import { ErrorPatternId, isCurriculumLevelComplete, LearnerState, LetterPilotProgress } from '../engine/mastery';
 import { scrollPageToTop } from '../utils/scroll';
 import { playSoftChime } from '../utils/speech';
 import { ConfettiBurst } from './ConfettiBurst';
+import { FireflyIcon } from './FireflyIcon';
+import { LessonPickerView } from './LessonPickerView';
 import { UmkaAvatar } from './UmkaAvatar';
 import { Level0Hearing } from './lessons/Level0Hearing';
 import { Level1LetterPilot } from './lessons/Level1LetterPilot';
@@ -15,23 +17,18 @@ import { Level4Sentences } from './lessons/Level4Sentences';
 import { Level5Fluency } from './lessons/Level5Fluency';
 import { WarmupLesson } from './lessons/WarmupLesson';
 
-const LEVEL_SHORT_TITLES: Record<number, string> = {
-  0: 'Слух',
-  1: 'Звуки',
-  2: 'Слоги',
-  3: 'Слова',
-  4: 'Фразы',
-  5: 'Истории',
-};
-
 interface LessonRunnerViewProps {
   state: LearnerState;
   activeLevel: number;
+  lessonStep: 'picker' | 'active';
+  selectedLesson: LessonNumber;
+  completedLessons: LessonNumber[];
   isWarmup?: boolean;
   voiceResetToken: number;
   celebrationTick?: number;
-  onSelectLevel: (levelId: number) => void;
-  onSelectWarmup?: () => void;
+  onSelectLessonStep: (step: 'picker' | 'active') => void;
+  onSelectLessonNumber: (lesson: LessonNumber) => void;
+  onMarkLessonCompleted: (levelId: number, lesson: LessonNumber) => void;
   onAttempt: (params: {
     itemId: string;
     label: string;
@@ -55,11 +52,15 @@ interface LessonRunnerViewProps {
 export const LessonRunnerView: React.FC<LessonRunnerViewProps> = ({
   state,
   activeLevel,
+  lessonStep,
+  selectedLesson,
+  completedLessons,
   isWarmup = false,
   voiceResetToken,
   celebrationTick = 0,
-  onSelectLevel,
-  onSelectWarmup,
+  onSelectLessonStep,
+  onSelectLessonNumber,
+  onMarkLessonCompleted,
   onAttempt,
   onUpdateLetterPilot,
   onStoryComplete,
@@ -73,26 +74,9 @@ export const LessonRunnerView: React.FC<LessonRunnerViewProps> = ({
   const [confettiKey, setConfettiKey] = useState(0);
   const [sessionAttempts, setSessionAttempts] = useState(0);
   const [sessionCorrectAttempts, setSessionCorrectAttempts] = useState(0);
-  const levelStripRef = useRef<HTMLDivElement | null>(null);
   const petStage = getPetProgress(state).stage;
   const levelCompleted =
     state.completedLevelIds.includes(activeLevel) || isCurriculumLevelComplete(state, activeLevel);
-
-  useEffect(() => {
-    const container = levelStripRef.current;
-    const active = container?.querySelector<HTMLElement>('[data-active="true"]');
-    if (!container || !active) return;
-
-    const containerRect = container.getBoundingClientRect();
-    const activeRect = active.getBoundingClientRect();
-    const target =
-      container.scrollLeft +
-      activeRect.left -
-      containerRect.left -
-      (container.clientWidth - activeRect.width) / 2;
-
-    container.scrollTo({ left: Math.max(0, target), behavior: 'smooth' });
-  }, [activeLevel, isWarmup]);
 
   const triggerConfetti = () => {
     setConfettiKey((k) => k + 1);
@@ -132,31 +116,32 @@ export const LessonRunnerView: React.FC<LessonRunnerViewProps> = ({
           active={showConfetti}
           onComplete={() => setShowConfetti(false)}
         />
-        <div
-          className="animate-card-pop max-w-xl mx-auto hc-surface bg-gradient-to-b from-amber-50/70 via-white to-emerald-50/50 border-2 border-emerald-300 rounded-3xl p-8 text-center space-y-6 shadow-sm"
-          data-testid="lesson-complete-card"
-        >
+        <div className="flex-1 flex flex-col justify-center py-4">
+          <div
+            className="animate-card-pop max-w-xl w-full mx-auto hc-surface bg-gradient-to-b from-[#FFF8EB] via-[#FDFBF6] to-[#ECFDF5] border-2 border-[#D4B47A] rounded-3xl p-6 sm:p-8 text-center space-y-5 shadow-[0_18px_48px_rgba(88,63,28,0.16)]"
+            data-testid="lesson-complete-card"
+          >
           <div className="flex items-center justify-center gap-4">
             <UmkaAvatar size="lg" stage={petStage} celebrateTick={celebrationTick + 1} />
-            <div className="w-16 h-16 rounded-2xl bg-emerald-100 border-2 border-emerald-300 flex items-center justify-center text-emerald-700">
+            <div className="w-16 h-16 rounded-2xl bg-emerald-100 border-2 border-emerald-300 flex items-center justify-center text-emerald-700 shadow-xs">
               <CheckCircle2 className="w-9 h-9" />
             </div>
           </div>
           <div className="space-y-2">
-            <h2 className="font-display text-3xl font-black text-slate-900">
+            <h2 className="font-display text-2xl sm:text-3xl font-black text-slate-900">
               {warmupFinished
                 ? 'Разминка дня завершена!'
                 : levelCompleted
                   ? 'Уровень успешно завершён!'
                   : 'Тренировка завершена!'}
             </h2>
-            <p className="text-slate-700">
+            <p className="text-sm sm:text-base text-slate-700">
               {warmupFinished
-                ? 'Отличная разминка! Умка получил опыт за все задания и стал ещё умнее.'
+                ? 'Отличная разминка! Умка получил светлячков за все задания.'
                 : levelCompleted
                   ? 'Все задания уровня выполнены — Умка гордится тобой!'
-                  : 'Чтобы получить опыт Умки, выполни правильно каждое задание этого уровня.'}{' '}
-              Прочитано слов самостоятельно:{' '}
+                  : 'Выполни все задания уровня, чтобы открыть новых светлячков для Умки.'}{' '}
+              Прочитано слов:{' '}
               <strong className="font-mono-num text-slate-950">{state.unlockedWords.length}</strong>.
             </p>
           </div>
@@ -170,10 +155,24 @@ export const LessonRunnerView: React.FC<LessonRunnerViewProps> = ({
                 setShowConfetti(false);
                 onExitToMap();
               }}
-              className="btn-toy px-6 py-3 rounded-2xl bg-sky-500 text-white font-display font-extrabold border-b-4 border-sky-700 hover:bg-sky-600 cursor-pointer"
+              className="btn-toy min-h-11 px-6 py-2.5 rounded-2xl bg-sky-500 text-white font-display font-extrabold border-b-4 border-sky-700 hover:bg-sky-600 cursor-pointer"
             >
               На карту пути
             </button>
+            {!isWarmup && (
+              <button
+                type="button"
+                onClick={() => {
+                  setSessionDone(false);
+                  setSessionAttempts(0);
+                  setSessionCorrectAttempts(0);
+                  onSelectLessonStep('picker');
+                }}
+                className="btn-toy min-h-11 px-5 py-2.5 rounded-2xl border-2 border-b-4 border-[#DEC79F] bg-[#FDFBF6] text-slate-800 font-display font-bold hover:bg-[#FFF8EB] cursor-pointer"
+              >
+                К урокам
+              </button>
+            )}
             <button
               type="button"
               onClick={() => {
@@ -181,84 +180,84 @@ export const LessonRunnerView: React.FC<LessonRunnerViewProps> = ({
                 setSessionAttempts(0);
                 setSessionCorrectAttempts(0);
               }}
-              className="btn-toy px-5 py-3 rounded-2xl border-2 border-b-4 border-slate-300 bg-white text-slate-800 font-display font-bold hover:bg-slate-50 cursor-pointer"
+              className="btn-toy min-h-11 px-5 py-2.5 rounded-2xl border-2 border-b-4 border-emerald-300 bg-emerald-50 text-emerald-900 font-display font-bold hover:bg-emerald-100 cursor-pointer"
             >
               Позаниматься ещё
             </button>
           </div>
         </div>
+        </div>
       </>
     );
   }
 
+  if (!isWarmup && lessonStep === 'picker') {
+    return (
+      <div className="flex-1 flex flex-col" data-testid="lesson-runner-view">
+        <LessonPickerView
+          levelId={activeLevel}
+          state={state}
+          activeLesson={selectedLesson}
+          completedLessons={completedLessons}
+          onBackToMap={onExitToMap}
+          onSelectLesson={(lessonNum) => {
+            setSessionAttempts(0);
+            setSessionCorrectAttempts(0);
+            setShowConfetti(false);
+            setWarmupFinished(false);
+            if (activeLevel === 1 && state.letterPilot.stage !== lessonNum) {
+              onUpdateLetterPilot({
+                ...state.letterPilot,
+                stage: lessonNum,
+                trials: 0,
+              });
+            }
+            onSelectLessonNumber(lessonNum);
+            onSelectLessonStep('active');
+          }}
+        />
+      </div>
+    );
+  }
+
   return (
-    <div className="space-y-6" data-testid="lesson-runner-view">
+    <div className="flex-1 flex flex-col gap-2.5 sm:gap-4" data-testid="lesson-runner-view">
       <ConfettiBurst
         key={confettiKey}
         active={showConfetti}
         onComplete={() => setShowConfetti(false)}
       />
 
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="flex items-center justify-between gap-2">
         <button
           type="button"
           onClick={() => {
             setShowConfetti(false);
-            onExitToMap();
+            if (isWarmup) {
+              onExitToMap();
+            } else {
+              onSelectLessonStep('picker');
+            }
           }}
-          aria-label="Вернуться к карте уровней"
-          className="btn-toy inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-white border border-b-2 border-slate-300 text-sm font-bold text-slate-700 hover:text-sky-700 hover:border-sky-400 cursor-pointer"
+          aria-label={isWarmup ? 'Вернуться к карте пути' : 'Вернуться к выбору уроков'}
+          className="btn-toy inline-flex min-h-11 items-center gap-1.5 px-3.5 py-2 rounded-2xl bg-[#FDFBF6]/95 border-2 border-b-4 border-[#DFC99B] text-sm font-extrabold text-slate-800 hover:text-sky-800 hover:border-sky-400 cursor-pointer shrink-0 shadow-xs"
         >
           <ArrowLeft className="w-4 h-4" />
           Назад
         </button>
 
-        <div
-          ref={levelStripRef}
-          className="order-last flex w-full flex-nowrap items-center gap-1 overflow-x-auto p-1.5 bg-white/90 border border-sky-200 rounded-2xl sm:order-none sm:w-auto"
-        >
-          {onSelectWarmup && (
-            <button
-              type="button"
-              onClick={() => {
-                setSessionAttempts(0);
-                setSessionCorrectAttempts(0);
-                setShowConfetti(false);
-                setWarmupFinished(false);
-                onSelectWarmup();
-              }}
-              data-active={isWarmup ? 'true' : 'false'}
-              className={`px-3 py-2 rounded-xl text-xs font-bold transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
-                isWarmup
-                  ? 'bg-emerald-500 text-white shadow-sm'
-                  : 'text-emerald-800 hover:bg-emerald-50'
-              }`}
-            >
-              Разминка
-            </button>
-          )}
-          {LEVELS.map((lvl) => (
-            <button
-              key={lvl.id}
-              type="button"
-              onClick={() => {
-                setSessionAttempts(0);
-                setSessionCorrectAttempts(0);
-                setShowConfetti(false);
-                setWarmupFinished(false);
-                onSelectLevel(lvl.id);
-              }}
-              aria-label={`Уровень ${lvl.id}: ${lvl.title}`}
-              data-active={!isWarmup && activeLevel === lvl.id ? 'true' : 'false'}
-              className={`px-3 py-2 rounded-xl text-xs font-bold transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
-                !isWarmup && activeLevel === lvl.id
-                  ? 'bg-sky-500 text-white shadow-sm'
-                  : 'text-slate-600 hover:text-sky-700 hover:bg-sky-50'
-              }`}
-            >
-              {lvl.id}. {LEVEL_SHORT_TITLES[lvl.id] ?? lvl.title}
-            </button>
-          ))}
+        <div className="inline-flex items-center gap-2 rounded-2xl bg-[#FDFBF6]/95 border-2 border-[#DFC99B] px-3 py-1.5 shadow-xs">
+          <span className="font-display text-sm font-black text-slate-900">
+            {isWarmup ? 'Разминка' : `Урок ${selectedLesson}`}
+          </span>
+          <span className="text-[#D8BC91]" aria-hidden="true">·</span>
+          <span
+            className="inline-flex items-center gap-1 text-xs font-extrabold text-amber-900"
+            data-testid="lesson-firefly-badge"
+          >
+            <FireflyIcon className="w-4 h-4 shrink-0" />
+            <span className="font-mono-num">{state.experience}</span>
+          </span>
         </div>
 
         <button
@@ -268,17 +267,22 @@ export const LessonRunnerView: React.FC<LessonRunnerViewProps> = ({
               handleFinishMicroLesson(false);
             } else {
               setShowConfetti(false);
-              onExitToMap();
+              if (isWarmup) {
+                onExitToMap();
+              } else {
+                onSelectLessonStep('picker');
+              }
             }
           }}
           aria-label={sessionAttempts > 0 ? 'Завершить урок' : 'Выйти из урока'}
-          className="btn-toy px-3.5 py-2 rounded-xl border border-b-4 border-emerald-400 bg-emerald-50 text-emerald-900 text-xs font-extrabold hover:bg-emerald-100 cursor-pointer whitespace-nowrap shrink-0"
+          className="btn-toy min-h-11 px-3.5 py-2 rounded-2xl border-2 border-b-4 border-emerald-400 bg-emerald-50 text-emerald-900 text-xs font-extrabold hover:bg-emerald-100 cursor-pointer whitespace-nowrap shrink-0 shadow-xs"
         >
           {sessionAttempts > 0 ? 'Завершить' : 'Выйти'}
         </button>
       </div>
 
-      {isWarmup ? (
+      <div className="flex-1 flex flex-col justify-center">
+        {isWarmup ? (
         <WarmupLesson
           state={state}
           soundEnabled={state.settings.soundEnabled}
@@ -293,6 +297,12 @@ export const LessonRunnerView: React.FC<LessonRunnerViewProps> = ({
               state={state}
               soundEnabled={state.settings.soundEnabled}
               autoPlayIntro={state.settings.autoPlayLessonIntro}
+              selectedLesson={selectedLesson}
+              completedLessons={completedLessons}
+              hideSubNav
+              onSelectLesson={onSelectLessonNumber}
+              onLessonComplete={(lessonNum) => onMarkLessonCompleted(0, lessonNum)}
+              onBackToLessons={() => onSelectLessonStep('picker')}
               onAttempt={handleTrackedAttempt}
               onFinishMicroLesson={() => handleFinishMicroLesson(true)}
             />
@@ -303,9 +313,11 @@ export const LessonRunnerView: React.FC<LessonRunnerViewProps> = ({
               state={state}
               soundEnabled={state.settings.soundEnabled}
               autoPlayIntro={state.settings.autoPlayLessonIntro}
+              hideHeaderOverview
               onAttempt={handleTrackedAttempt}
               onUpdateLetterPilot={onUpdateLetterPilot}
               onExitToMap={onExitToMap}
+              onBackToLessons={() => onSelectLessonStep('picker')}
             />
           )}
 
@@ -314,6 +326,12 @@ export const LessonRunnerView: React.FC<LessonRunnerViewProps> = ({
               state={state}
               soundEnabled={state.settings.soundEnabled}
               autoPlayIntro={state.settings.autoPlayLessonIntro}
+              selectedLesson={selectedLesson}
+              completedLessons={completedLessons}
+              hideSubNav
+              onSelectLesson={onSelectLessonNumber}
+              onLessonComplete={(lessonNum) => onMarkLessonCompleted(2, lessonNum)}
+              onBackToLessons={() => onSelectLessonStep('picker')}
               onAttempt={handleTrackedAttempt}
               onFinishMicroLesson={() => handleFinishMicroLesson(true)}
             />
@@ -324,6 +342,12 @@ export const LessonRunnerView: React.FC<LessonRunnerViewProps> = ({
               state={state}
               soundEnabled={state.settings.soundEnabled}
               autoPlayIntro={state.settings.autoPlayLessonIntro}
+              selectedLesson={selectedLesson}
+              completedLessons={completedLessons}
+              hideSubNav
+              onSelectLesson={onSelectLessonNumber}
+              onLessonComplete={(lessonNum) => onMarkLessonCompleted(3, lessonNum)}
+              onBackToLessons={() => onSelectLessonStep('picker')}
               onAttempt={handleTrackedAttempt}
               onFinishMicroLesson={() => handleFinishMicroLesson(true)}
             />
@@ -333,6 +357,12 @@ export const LessonRunnerView: React.FC<LessonRunnerViewProps> = ({
             <Level4Sentences
               soundEnabled={state.settings.soundEnabled}
               autoPlayIntro={state.settings.autoPlayLessonIntro}
+              selectedLesson={selectedLesson}
+              completedLessons={completedLessons}
+              hideSubNav
+              onSelectLesson={onSelectLessonNumber}
+              onLessonComplete={(lessonNum) => onMarkLessonCompleted(4, lessonNum)}
+              onBackToLessons={() => onSelectLessonStep('picker')}
               onAttempt={handleTrackedAttempt}
               onFinishMicroLesson={() => handleFinishMicroLesson(true)}
             />
@@ -345,6 +375,12 @@ export const LessonRunnerView: React.FC<LessonRunnerViewProps> = ({
               autoPlayIntro={state.settings.autoPlayLessonIntro}
               localVoiceConsent={state.settings.localVoiceConsent}
               voiceResetToken={voiceResetToken}
+              selectedLesson={selectedLesson}
+              completedLessons={completedLessons}
+              hideSubNav
+              onSelectLesson={onSelectLessonNumber}
+              onLessonComplete={(lessonNum) => onMarkLessonCompleted(5, lessonNum)}
+              onBackToLessons={() => onSelectLessonStep('picker')}
               onAttempt={handleTrackedAttempt}
               onStoryComplete={onStoryComplete}
               onFinishMicroLesson={() => handleFinishMicroLesson(true)}
@@ -353,6 +389,7 @@ export const LessonRunnerView: React.FC<LessonRunnerViewProps> = ({
           )}
         </>
       )}
+      </div>
     </div>
   );
 };

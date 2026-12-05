@@ -6,12 +6,19 @@ import { LearnerState, orderItemsBySrs } from '../../engine/mastery';
 import { scrollPageToTop } from '../../utils/scroll';
 import { playSoftChime, speakRussian } from '../../utils/speech';
 import { TutorHint } from '../TutorHint';
+import { LessonProgressDots } from './LessonProgressDots';
 import { LessonStepCompleteCard, LessonSubNav } from './LessonSubNav';
 
 interface Level2SyllablesProps {
   state: LearnerState;
   soundEnabled: boolean;
   autoPlayIntro: boolean;
+  selectedLesson?: LessonNumber;
+  completedLessons?: LessonNumber[];
+  hideSubNav?: boolean;
+  onSelectLesson?: (lesson: LessonNumber) => void;
+  onLessonComplete?: (lesson: LessonNumber) => void;
+  onBackToLessons?: () => void;
   onAttempt: (params: {
     itemId: string;
     label: string;
@@ -27,14 +34,21 @@ export const Level2Syllables: React.FC<Level2SyllablesProps> = ({
   state,
   soundEnabled,
   autoPlayIntro,
+  selectedLesson,
+  completedLessons: completedLessonsProp,
+  hideSubNav = false,
+  onSelectLesson,
+  onLessonComplete,
+  onBackToLessons,
   onAttempt,
   onFinishMicroLesson,
 }) => {
   const orderedSyllables = useMemo(() => orderItemsBySrs(SYLLABLES, state), []);
   const catchQueue = useMemo(() => orderedSyllables.slice(0, 8), [orderedSyllables]);
 
-  const [activeLesson, setActiveLesson] = useState<LessonNumber>(1);
-  const [completedLessons, setCompletedLessons] = useState<LessonNumber[]>([]);
+  const [activeLesson, setActiveLesson] = useState<LessonNumber>(selectedLesson ?? 1);
+  const [internalCompletedLessons, setInternalCompletedLessons] = useState<LessonNumber[]>([]);
+  const completedLessons = completedLessonsProp ?? internalCompletedLessons;
   const [lessonFinished, setLessonFinished] = useState(false);
 
   // Lesson 1 state
@@ -128,9 +142,26 @@ export const Level2Syllables: React.FC<Level2SyllablesProps> = ({
     setActiveSoundTile(null);
   }, [current.id]);
 
+  useEffect(() => {
+    if (selectedLesson && selectedLesson !== activeLesson) {
+      clearListenTimers();
+      setActiveLesson(selectedLesson);
+      setLessonFinished(false);
+      setMerged(false);
+      setDragProgress(0);
+      setQuizState('idle');
+      setClosedMerged(false);
+      setClosedQuizState('idle');
+      setCatchSelectedId(null);
+      setCatchState('idle');
+      setStartTime(Date.now());
+    }
+  }, [selectedLesson]);
+
   const switchLesson = (lesson: LessonNumber) => {
     clearListenTimers();
     setActiveLesson(lesson);
+    onSelectLesson?.(lesson);
     setLessonFinished(false);
     setMerged(false);
     setDragProgress(0);
@@ -144,7 +175,8 @@ export const Level2Syllables: React.FC<Level2SyllablesProps> = ({
   };
 
   const finishCurrentLesson = () => {
-    setCompletedLessons((prev) => (prev.includes(activeLesson) ? prev : [...prev, activeLesson]));
+    setInternalCompletedLessons((prev) => (prev.includes(activeLesson) ? prev : [...prev, activeLesson]));
+    onLessonComplete?.(activeLesson);
     setLessonFinished(true);
     playSoftChime('celebrate', soundEnabled);
     scrollPageToTop();
@@ -380,29 +412,33 @@ export const Level2Syllables: React.FC<Level2SyllablesProps> = ({
   };
 
   return (
-    <div className="space-y-6" data-testid="level-2-stage">
-      <LessonSubNav
-        levelId={2}
-        activeLesson={activeLesson}
-        completedLessons={completedLessons}
-        accent="indigo"
-        soundEnabled={soundEnabled}
-        autoPlayIntro={autoPlayIntro}
-        onSelectLesson={switchLesson}
-      />
+    <div className="space-y-4 sm:space-y-6" data-testid="level-2-stage">
+      {!hideSubNav && (
+        <LessonSubNav
+          levelId={2}
+          activeLesson={activeLesson}
+          completedLessons={completedLessons}
+          accent="indigo"
+          soundEnabled={soundEnabled}
+          autoPlayIntro={autoPlayIntro}
+          onSelectLesson={switchLesson}
+        />
+      )}
 
       {lessonFinished ? (
         <LessonStepCompleteCard
           levelId={2}
           lessonNumber={activeLesson}
           onNextLesson={activeLesson < 3 ? switchLesson : undefined}
+          onBackToLessons={onBackToLessons}
           onFinishLevel={onFinishMicroLesson}
         />
       ) : activeLesson === 1 ? (
-        <div className="space-y-8">
-          <div className="space-y-3 border-b-2 border-sky-200/80 pb-3">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="flex items-center gap-2">
+        <div className="hc-surface bg-gradient-to-b from-[#FFFDF9]/95 via-[#FDFBF6]/95 to-[#FBF5E6]/95 border-2 border-[#D4B47A] rounded-3xl p-4 sm:p-8 lg:p-9 max-w-5xl w-full mx-auto space-y-3.5 sm:space-y-6 shadow-[0_18px_48px_rgba(88,63,28,0.16)]">
+          {/* Compact storybook top ribbon inside the card */}
+          <div className="space-y-2 border-b border-[#EFE2C6] pb-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-1.5">
                 <button
                   type="button"
                   onClick={() => {
@@ -415,11 +451,11 @@ export const Level2Syllables: React.FC<Level2SyllablesProps> = ({
                   }}
                   disabled={sylIdx === 0}
                   aria-label="Предыдущий слог"
-                  className="btn-toy p-2.5 rounded-xl bg-white border border-b-2 border-slate-300 text-slate-700 hover:border-indigo-400 disabled:opacity-40 cursor-pointer"
+                  className="btn-toy inline-flex h-11 w-11 items-center justify-center rounded-xl bg-[#FFFDF8] border border-b-2 border-[#D5BC8E] text-slate-700 hover:border-indigo-400 disabled:opacity-40 cursor-pointer"
                 >
                   <ArrowLeft className="w-4 h-4" />
                 </button>
-                <span className="font-mono-num text-sm font-extrabold text-slate-700 px-2">
+                <span className="font-mono-num text-xs sm:text-sm font-extrabold text-slate-700 px-1.5 whitespace-nowrap">
                   {sylIdx + 1} / {orderedSyllables.length}
                 </span>
                 <button
@@ -434,21 +470,43 @@ export const Level2Syllables: React.FC<Level2SyllablesProps> = ({
                   }}
                   disabled={sylIdx === orderedSyllables.length - 1}
                   aria-label="Следующий слог"
-                  className="btn-toy p-2.5 rounded-xl bg-white border border-b-2 border-slate-300 text-slate-700 hover:border-indigo-400 disabled:opacity-40 cursor-pointer"
+                  className="btn-toy inline-flex h-11 w-11 items-center justify-center rounded-xl bg-[#FFFDF8] border border-b-2 border-[#D5BC8E] text-slate-700 hover:border-indigo-400 disabled:opacity-40 cursor-pointer"
                 >
                   <ArrowRight className="w-4 h-4" />
                 </button>
               </div>
 
-              <button
-                type="button"
-                onClick={() => setShowAllSyllables((v) => !v)}
-                aria-expanded={showAllSyllables}
-                className="btn-toy inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-indigo-50 border border-b-2 border-indigo-200 text-xs font-extrabold text-indigo-900 hover:bg-indigo-100 cursor-pointer"
-              >
-                Все слоги ({orderedSyllables.length})
-                <ChevronDown className={`w-4 h-4 transition-transform ${showAllSyllables ? 'rotate-180' : ''}`} />
-              </button>
+              <div className="flex items-center gap-1.5 sm:gap-2">
+                <button
+                  type="button"
+                  onClick={() => setShowAllSyllables((v) => !v)}
+                  aria-expanded={showAllSyllables}
+                  className="btn-toy inline-flex min-h-11 items-center gap-1 px-3 rounded-2xl bg-[#FFF8EB] border border-b-2 border-[#DEC79F] text-xs font-extrabold text-slate-800 hover:bg-[#F7EEDB] cursor-pointer whitespace-nowrap"
+                >
+                  Слоги
+                  <ChevronDown className={`w-4 h-4 transition-transform ${showAllSyllables ? 'rotate-180' : ''}`} />
+                </button>
+                {state.settings.showHints && !merged && (
+                  <button
+                    type="button"
+                    onClick={showHintNow}
+                    aria-label="Показать подсказку"
+                    className="btn-toy inline-flex min-h-11 items-center gap-1 px-3 rounded-2xl border border-b-2 border-violet-200 bg-violet-50 text-violet-800 text-xs font-extrabold hover:bg-violet-100 cursor-pointer whitespace-nowrap"
+                  >
+                    <Sparkles className="w-3.5 h-3.5" />
+                    <span className="hidden sm:inline">Подсказка</span>
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={speakTaskPrompt}
+                  aria-label={`Слушать задание: ${mergePrompt}`}
+                  className="btn-toy inline-flex min-h-11 items-center gap-1.5 px-3.5 sm:px-4 rounded-2xl bg-sky-500 text-white border-b-4 border-sky-700 font-display text-xs sm:text-sm font-extrabold hover:bg-sky-600 cursor-pointer whitespace-nowrap shrink-0"
+                >
+                  <Volume2 className="w-4 h-4 sm:w-5 sm:h-5" />
+                  <span>Слушать</span>
+                </button>
+              </div>
             </div>
 
             {showAllSyllables && (
@@ -468,7 +526,7 @@ export const Level2Syllables: React.FC<Level2SyllablesProps> = ({
                     className={`btn-toy px-3.5 py-1.5 rounded-xl text-sm font-display font-extrabold border-2 border-b-4 cursor-pointer whitespace-nowrap shrink-0 ${
                       idx === sylIdx
                         ? 'bg-indigo-500 text-white border-indigo-700'
-                        : 'bg-white text-slate-800 border-slate-200 hover:border-indigo-300'
+                        : 'bg-[#FFFDF8] text-slate-800 border-[#DFC99B] hover:border-indigo-300'
                     }`}
                   >
                     {s.syllable}
@@ -478,256 +536,251 @@ export const Level2Syllables: React.FC<Level2SyllablesProps> = ({
             )}
           </div>
 
-          <div className="hc-surface bg-white/95 border-2 border-indigo-200 rounded-3xl p-6 sm:p-8 max-w-4xl mx-auto space-y-6 shadow-sm">
-            <div className="flex flex-wrap items-center justify-between gap-4">
-              <h2 className="font-display text-2xl sm:text-3xl font-black text-slate-900">
-                {mergePrompt}
-              </h2>
+          <h2 className="font-display text-xl sm:text-2xl font-black text-slate-900 text-center">
+            {mergePrompt}
+          </h2>
 
-              <div className="flex flex-wrap items-center gap-2">
-                <button
-                  type="button"
-                  onClick={speakTaskPrompt}
-                  aria-label={`Слушать задание: ${mergePrompt}`}
-                  className="btn-toy inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-sky-50 text-sky-900 border-2 border-b-4 border-sky-200 font-display font-extrabold hover:bg-sky-100 cursor-pointer whitespace-nowrap shrink-0"
-                >
-                  <Volume2 className="w-5 h-5 text-sky-600" />
-                  Слушать задание
-                </button>
-                {state.settings.showHints && !merged && (
-                  <button
-                    type="button"
-                    onClick={showHintNow}
-                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-violet-200 bg-violet-50 text-violet-800 text-xs font-extrabold hover:bg-violet-100 cursor-pointer"
-                  >
-                    <Sparkles className="w-3.5 h-3.5" />
-                    Подсказка
-                  </button>
-                )}
-              </div>
-            </div>
-
+          {/* Meadow railway merge track */}
+          <div
+            ref={stageRef}
+            data-testid="syllable-merge-track"
+            data-merged={merged ? 'true' : 'false'}
+            onPointerDown={hideHint}
+            className="relative bg-gradient-to-b from-[#EAF7FF] via-[#F2FBF4] to-[#DCF3D4] border-2 border-[#D4E3B8] rounded-3xl py-5 sm:py-9 lg:py-11 px-4 sm:px-6 flex flex-col items-center justify-center gap-3 overflow-hidden select-none shadow-xs"
+          >
+            {/* Subtle meadow railway sleepers */}
             <div
-              ref={stageRef}
-              data-testid="syllable-merge-track"
-              data-merged={merged ? 'true' : 'false'}
-              onPointerDown={hideHint}
-              className="relative bg-gradient-to-b from-sky-50/80 to-emerald-50/70 border-2 border-sky-200 rounded-3xl py-10 px-6 flex flex-col items-center justify-center gap-3 overflow-hidden select-none"
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-x-8 bottom-9 sm:bottom-11 h-3 flex items-center justify-between opacity-55"
             >
-              {hintPoints && (
-                <TutorHint
-                  show={showHint && !merged}
-                  mode="drag"
-                  label={`Потяни «${current.consonant}» к «${current.vowel}»`}
-                  start={hintPoints.start}
-                  end={hintPoints.end}
-                  quiet={state.settings.quietAnimations}
-                />
-              )}
-              {!showHint && (
-                <div
-                  aria-hidden="true"
-                  className="absolute inset-x-10 bottom-6 h-2 rounded-full bg-amber-200/80 overflow-hidden"
-                >
-                  <div
-                    className="h-full bg-gradient-to-r from-sky-400 via-amber-400 to-rose-400 transition-all duration-150"
-                    style={{ width: `${Math.round((merged ? 1 : dragProgress) * 100)}%` }}
-                  />
-                </div>
-              )}
+              <div className="absolute inset-x-0 top-1/2 -translate-y-1/2 h-1 rounded-full bg-[#C89D6C]" />
+              {Array.from({ length: 9 }).map((_, sleeperIdx) => (
+                <span key={sleeperIdx} className="relative h-3 w-1.5 rounded-xs bg-[#B08352]" />
+              ))}
+            </div>
 
-              <div className="relative flex items-center justify-center gap-8">
-                <div
-                  ref={consonantRef}
-                  role="slider"
-                  aria-label={`Послушать или потянуть звук ${current.consonant}`}
-                  aria-valuemin={0}
-                  aria-valuemax={100}
-                  aria-valuenow={Math.round((merged ? 1 : dragProgress) * 100)}
-                  tabIndex={0}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' || e.key === ' ') {
-                      e.preventDefault();
-                      speakConsonantSound();
-                    } else if (e.key === 'ArrowRight' && !merged) {
-                      e.preventDefault();
-                      handleMerge();
-                    }
-                  }}
-                  onPointerDown={handleConsonantPointerDown}
-                  onPointerMove={handleConsonantPointerMove}
-                  onPointerUp={handleConsonantPointerUp}
-                  onPointerCancel={handleConsonantPointerUp}
-                  style={
-                    !merged
-                      ? { transform: `translateX(${Math.round(dragProgress * 32)}px)` }
-                      : undefined
+            {hintPoints && (
+              <TutorHint
+                show={showHint && !merged}
+                mode="drag"
+                label={`Потяни «${current.consonant}» к «${current.vowel}»`}
+                start={hintPoints.start}
+                end={hintPoints.end}
+                quiet={state.settings.quietAnimations}
+              />
+            )}
+
+            <div className="relative z-10 flex items-center justify-center gap-8">
+              <div
+                ref={consonantRef}
+                role="slider"
+                aria-label={`Послушать или потянуть звук ${current.consonant}`}
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-valuenow={Math.round((merged ? 1 : dragProgress) * 100)}
+                tabIndex={0}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    speakConsonantSound();
+                  } else if (e.key === 'ArrowRight' && !merged) {
+                    e.preventDefault();
+                    handleMerge();
                   }
-                  className={`w-20 h-20 sm:w-28 sm:h-28 rounded-3xl bg-sky-500 border-2 border-b-4 border-sky-700 text-white flex items-center justify-center shadow-sm touch-none ${
-                    isDragging
-                      ? 'scale-105 cursor-grabbing ring-4 ring-sky-300/60'
-                      : merged
-                        ? 'translate-x-8 rounded-r-none transition-transform duration-300 ease-out cursor-pointer'
-                        : 'cursor-grab hover:scale-[1.03] transition-transform duration-200'
-                  } ${activeSoundTile === 'consonant' ? 'ring-4 ring-amber-300 scale-105' : ''}`}
-                >
-                  <span className="font-display text-4xl font-black leading-none sm:text-5xl">{current.consonant}</span>
-                </div>
-
-                {!merged && (
-                  <span
-                    className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 font-display text-3xl font-black text-amber-500 select-none transition-opacity"
-                    style={{ opacity: Math.max(0.25, 1 - dragProgress) }}
-                    aria-hidden="true"
-                  >
-                    →
-                  </span>
-                )}
-
-                <button
-                  ref={vowelRef}
-                  type="button"
-                  onClick={speakVowelSound}
-                  aria-label={`Послушать звук ${current.vowel}`}
-                  className={`w-20 h-20 sm:w-28 sm:h-28 rounded-3xl bg-rose-500 border-2 border-b-4 border-rose-700 text-white flex items-center justify-center shadow-sm cursor-pointer hover:brightness-105 ${
-                    merged
-                      ? 'rounded-l-none transition-transform duration-300 ease-out'
-                      : 'transition-transform duration-200'
-                  } ${activeSoundTile === 'vowel' ? 'ring-4 ring-amber-300 scale-105' : ''}`}
-                >
-                  <span className="font-display text-4xl font-black leading-none sm:text-5xl">{current.vowel}</span>
-                </button>
+                }}
+                onPointerDown={handleConsonantPointerDown}
+                onPointerMove={handleConsonantPointerMove}
+                onPointerUp={handleConsonantPointerUp}
+                onPointerCancel={handleConsonantPointerUp}
+                style={
+                  !merged
+                    ? { transform: `translateX(${Math.round(dragProgress * 32)}px)` }
+                    : undefined
+                }
+                className={`w-20 h-20 sm:w-24 sm:h-24 rounded-3xl bg-sky-500 border-2 border-b-4 border-sky-700 text-white flex items-center justify-center shadow-sm touch-none ${
+                  isDragging
+                    ? 'scale-105 cursor-grabbing ring-4 ring-sky-300/60'
+                    : merged
+                      ? 'translate-x-8 rounded-r-none transition-transform duration-300 ease-out cursor-pointer'
+                      : 'cursor-grab hover:scale-[1.03] transition-transform duration-200'
+                } ${activeSoundTile === 'consonant' ? 'ring-4 ring-amber-300 scale-105' : ''}`}
+              >
+                <span className="font-display text-4xl font-black leading-none sm:text-5xl">{current.consonant}</span>
               </div>
 
-              {!merged && !showHint && (
-                <p className="text-xs font-bold text-sky-800/80">
-                  Нажми на букву, чтобы услышать звук, или потяни «{current.consonant}» к «{current.vowel}»
-                </p>
+              {!merged && (
+                <span
+                  className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 font-display text-3xl font-black text-amber-500 select-none transition-opacity"
+                  style={{ opacity: Math.max(0.25, 1 - dragProgress) }}
+                  aria-hidden="true"
+                >
+                  →
+                </span>
               )}
+
+              <button
+                ref={vowelRef}
+                type="button"
+                onClick={speakVowelSound}
+                aria-label={`Послушать звук ${current.vowel}`}
+                className={`w-20 h-20 sm:w-24 sm:h-24 rounded-3xl bg-rose-500 border-2 border-b-4 border-rose-700 text-white flex items-center justify-center shadow-sm cursor-pointer hover:brightness-105 ${
+                  merged
+                    ? 'rounded-l-none transition-transform duration-300 ease-out'
+                    : 'transition-transform duration-200'
+                } ${activeSoundTile === 'vowel' ? 'ring-4 ring-amber-300 scale-105' : ''}`}
+              >
+                <span className="font-display text-4xl font-black leading-none sm:text-5xl">{current.vowel}</span>
+              </button>
             </div>
 
-            <div className="flex flex-wrap items-center justify-center gap-4">
-              {!merged ? (
+            {!showHint && (
+              <div
+                aria-hidden="true"
+                className="relative z-10 w-full max-w-xs sm:max-w-md h-2 rounded-full bg-white/80 border border-[#D4E3B8] overflow-hidden mt-1"
+              >
+                <div
+                  className="h-full bg-gradient-to-r from-sky-400 via-amber-400 to-rose-400 transition-all duration-150"
+                  style={{ width: `${Math.round((merged ? 1 : dragProgress) * 100)}%` }}
+                />
+              </div>
+            )}
+          </div>
+
+          <div className="flex flex-wrap items-center justify-center gap-3">
+            {!merged ? (
+              <button
+                type="button"
+                onClick={handleMerge}
+                className="btn-toy inline-flex min-h-11 items-center gap-2 px-7 py-3 rounded-2xl bg-indigo-500 text-white font-display text-base sm:text-lg font-extrabold border-b-4 border-indigo-700 hover:bg-indigo-600 cursor-pointer"
+              >
+                <Merge className="w-5 h-5" />
+                Соедини
+              </button>
+            ) : (
+              <div className="animate-card-pop flex flex-wrap items-center justify-center gap-3">
                 <button
                   type="button"
-                  onClick={handleMerge}
-                  className="btn-toy inline-flex items-center gap-2.5 px-7 py-3.5 rounded-2xl bg-indigo-500 text-white font-display text-lg font-extrabold border-b-4 border-indigo-700 hover:bg-indigo-600 cursor-pointer"
+                  onClick={() => speakRussian(current.syllable.toLowerCase(), soundEnabled, 0.78, 'syllable')}
+                  aria-label={`Повторить слог ${current.syllable}`}
+                  className="btn-toy px-5 py-2.5 rounded-2xl bg-amber-100 border-2 border-b-4 border-amber-300 text-indigo-800 font-display text-3xl sm:text-4xl font-black hover:bg-amber-200 cursor-pointer"
                 >
-                  <Merge className="w-5 h-5" />
-                  Соедини
+                  {current.syllable}
                 </button>
-              ) : (
-                <div className="animate-card-pop flex flex-wrap items-center justify-center gap-4">
-                  <button
-                    type="button"
-                    onClick={() => speakRussian(current.syllable.toLowerCase(), soundEnabled, 0.78, 'syllable')}
-                    aria-label={`Повторить слог ${current.syllable}`}
-                    className="btn-toy px-5 py-3 rounded-2xl bg-amber-100 border-2 border-b-4 border-amber-300 text-indigo-800 font-display text-4xl font-black hover:bg-amber-200 cursor-pointer"
-                  >
-                    {current.syllable}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={handleResetMerge}
-                    aria-label="Разъединить звуки и попробовать снова"
-                    className="btn-toy inline-flex items-center gap-1.5 px-4 py-2.5 rounded-2xl border-2 border-b-4 border-slate-300 bg-white text-slate-700 font-bold hover:bg-slate-100 cursor-pointer"
-                  >
-                    <RotateCcw className="w-4 h-4" />
-                    Ещё раз
-                  </button>
-                </div>
-              )}
-            </div>
-
-            <div className="border-t-2 border-slate-100 pt-6 space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <h3 className="font-display text-xl font-black text-slate-900">
-                  Найди слог на слух
-                </h3>
                 <button
                   type="button"
-                  onClick={() => {
-                    clearListenTimers();
-                    setActiveSoundTile(null);
-                    speakRussian(current.syllable.toLowerCase(), soundEnabled, 0.78, 'syllable');
-                  }}
-                  aria-label={`Послушать загаданный слог ${current.syllable}`}
-                  className="btn-toy inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-sky-100 text-sky-900 border-b-2 border-sky-300 text-sm font-extrabold hover:bg-sky-200 cursor-pointer"
+                  onClick={handleResetMerge}
+                  aria-label="Разъединить звуки и попробовать снова"
+                  className="btn-toy inline-flex min-h-11 items-center gap-1.5 px-4 py-2.5 rounded-2xl border-2 border-b-4 border-[#DEC79F] bg-[#FFFDF8] text-slate-700 font-bold hover:bg-[#FFF8EB] cursor-pointer"
                 >
-                  <Volume2 className="w-4 h-4" />
-                  Послушать слог
-                </button>
-              </div>
-
-              <div className="grid grid-cols-3 gap-4">
-                {quizChoices.map((choice) => (
-                  <button
-                    key={choice.id}
-                    type="button"
-                    onClick={() => handleChooseSyllable(choice)}
-                    aria-label={`Слог ${choice.syllable}`}
-                    className="btn-toy h-22 rounded-2xl border-2 border-b-4 border-indigo-200 bg-indigo-50/50 hover:border-indigo-400 hover:bg-indigo-100/70 font-display text-3xl font-black text-slate-900 cursor-pointer"
-                  >
-                    {choice.syllable}
-                  </button>
-                ))}
-              </div>
-
-              {quizState === 'correct' && (
-                <div className="animate-card-pop rounded-2xl bg-emerald-50 border-2 border-emerald-300 p-4 flex flex-wrap items-center justify-between gap-4">
-                  <div className="flex items-center gap-2 text-emerald-950 font-bold">
-                    <CheckCircle2 className="w-5 h-5 text-emerald-700" />
-                    Верно!
-                  </div>
-                  <button
-                    type="button"
-                    onClick={handleNext}
-                    className="btn-toy inline-flex items-center gap-2 px-5 py-2.5 rounded-2xl bg-emerald-600 text-white font-display font-extrabold border-b-4 border-emerald-800 hover:bg-emerald-700 cursor-pointer"
-                  >
-                    {sylIdx < orderedSyllables.length - 1 ? 'Дальше' : 'Завершить урок 1'}
-                    <ArrowRight className="w-4 h-4" />
-                  </button>
-                </div>
-              )}
-
-              {quizState === 'retry' && (
-                <div className="animate-gentle-wobble rounded-2xl bg-amber-50 border-2 border-amber-300 p-4 text-sm text-amber-950 font-medium">
+                  <RotateCcw className="w-4 h-4" />
                   Ещё раз
-                </div>
-              )}
+                </button>
+              </div>
+            )}
+          </div>
+
+          <div className="border-t border-[#EFE2C6] pt-4 space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <h3 className="font-display text-base sm:text-xl font-black text-slate-900">
+                Найди слог на слух
+              </h3>
+              <button
+                type="button"
+                onClick={() => {
+                  clearListenTimers();
+                  setActiveSoundTile(null);
+                  speakRussian(current.syllable.toLowerCase(), soundEnabled, 0.78, 'syllable');
+                }}
+                aria-label={`Послушать загаданный слог ${current.syllable}`}
+                className="btn-toy inline-flex min-h-11 items-center gap-1.5 px-3.5 py-2 rounded-2xl bg-sky-100 text-sky-900 border-b-2 border-sky-300 text-xs sm:text-sm font-extrabold hover:bg-sky-200 cursor-pointer whitespace-nowrap shrink-0"
+              >
+                <Volume2 className="w-4 h-4" />
+                <span className="hidden sm:inline">Послушать слог</span>
+                <span className="sm:hidden">Слушать</span>
+              </button>
             </div>
+
+            <div className="grid grid-cols-3 gap-2.5 sm:gap-4">
+              {quizChoices.map((choice) => (
+                <button
+                  key={choice.id}
+                  type="button"
+                  onClick={() => handleChooseSyllable(choice)}
+                  aria-label={`Слог ${choice.syllable}`}
+                  className="btn-toy h-14 sm:h-20 rounded-2xl border-2 border-b-4 border-[#DFC99B] bg-[#FFFDF8] hover:border-indigo-400 hover:bg-indigo-50/70 font-display text-2xl sm:text-3xl font-black text-slate-900 cursor-pointer"
+                >
+                  {choice.syllable}
+                </button>
+              ))}
+            </div>
+
+            {quizState === 'correct' && (
+              <div className="animate-card-pop rounded-2xl bg-emerald-50 border-2 border-emerald-300 p-3.5 sm:p-4 flex flex-wrap items-center justify-between gap-3">
+                <div className="flex items-center gap-2 text-emerald-950 font-bold">
+                  <CheckCircle2 className="w-5 h-5 text-emerald-700" />
+                  Верно!
+                </div>
+                <button
+                  type="button"
+                  onClick={handleNext}
+                  className="btn-toy inline-flex min-h-11 items-center gap-2 px-5 py-2.5 rounded-2xl bg-emerald-600 text-white font-display font-extrabold border-b-4 border-emerald-800 hover:bg-emerald-700 cursor-pointer"
+                >
+                  {sylIdx < orderedSyllables.length - 1 ? 'Дальше' : 'Завершить урок 1'}
+                  <ArrowRight className="w-4 h-4" />
+                </button>
+              </div>
+            )}
+
+            {quizState === 'retry' && (
+              <div className="animate-gentle-wobble rounded-2xl bg-amber-50 border-2 border-amber-300 p-3.5 text-sm text-amber-950 font-medium">
+                Ещё раз
+              </div>
+            )}
           </div>
         </div>
       ) : activeLesson === 2 ? (
         /* Lesson 2: Обратные и закрытые слоги */
-        <div className="hc-surface bg-white/95 border-2 border-indigo-200 rounded-3xl p-6 sm:p-8 max-w-4xl mx-auto space-y-6 shadow-sm">
-          <div className="flex flex-wrap items-center justify-between gap-4 border-b border-indigo-100 pb-4">
-            <span className="font-mono-num text-sm font-bold text-slate-600">
-              Слог {closedIdx + 1} / {CLOSED_SYLLABLES.length}
-            </span>
-            <span className="text-xs font-extrabold uppercase tracking-wide px-3 py-1 rounded-full bg-indigo-50 text-indigo-800 border border-indigo-200">
-              {closedUnit.kind === 'reverse' ? 'Обратный слог' : 'Закрытый слог'}
-            </span>
+        <div className="hc-surface bg-gradient-to-b from-[#FFFDF9]/95 via-[#FDFBF6]/95 to-[#FBF5E6]/95 border-2 border-[#D4B47A] rounded-3xl p-4 sm:p-8 lg:p-9 max-w-5xl w-full mx-auto space-y-4 sm:space-y-6 shadow-[0_18px_48px_rgba(88,63,28,0.16)]">
+          <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-[#EFE2C6]">
+            <div className="flex items-center gap-2.5">
+              <LessonProgressDots
+                current={closedIdx + 1}
+                total={CLOSED_SYLLABLES.length}
+                accent="indigo"
+                label={`Слог ${closedIdx + 1} из ${CLOSED_SYLLABLES.length}`}
+              />
+              <span className="text-xs font-extrabold text-indigo-800 hidden sm:inline">
+                {closedUnit.kind === 'reverse' ? 'Обратный слог' : 'Закрытый слог'}
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={() => speakRussian(closedUnit.spokenText, soundEnabled, 0.78, 'word')}
+              className="btn-toy inline-flex min-h-11 items-center gap-1.5 px-3.5 sm:px-4 py-2 rounded-2xl bg-sky-500 text-white border-b-4 border-sky-700 font-display text-xs sm:text-sm font-extrabold hover:bg-sky-600 cursor-pointer"
+            >
+              <Volume2 className="w-4 h-4 sm:w-5 sm:h-5" />
+              Слушать
+            </button>
           </div>
 
-          <div className="text-center space-y-3">
-            <h2 className="font-display text-2xl sm:text-3xl font-black text-slate-900">
-              Прочитай части и соедини: {closedUnit.parts.join(' + ')}
+          <div className="text-center space-y-1.5">
+            <h2 className="font-display text-xl sm:text-3xl font-black text-slate-900">
+              Соедини: {closedUnit.parts.join(' + ')}
             </h2>
-            <p className="text-sm text-slate-600">{closedUnit.hint}</p>
+            <p className="text-xs sm:text-sm text-slate-600">{closedUnit.hint}</p>
           </div>
 
-          <div className="bg-gradient-to-b from-indigo-50/70 to-sky-50/60 border-2 border-indigo-200 rounded-3xl p-6 flex flex-col items-center gap-5">
-            <div className="flex items-center justify-center gap-4">
+          <div className="bg-gradient-to-b from-[#FFF8EB] to-[#EAF7FF] border-2 border-[#E6D3AF] rounded-3xl p-4 sm:p-6 flex flex-col items-center gap-4">
+            <div className="flex items-center justify-center gap-3 sm:gap-4">
               {closedUnit.parts.map((part, idx) => {
                 const isVowelPart = ['А', 'О', 'У', 'Ы', 'И'].includes(part);
                 return (
                   <React.Fragment key={`${closedUnit.id}-${idx}`}>
-                    {idx > 0 && <span className="font-display text-3xl font-black text-amber-500">→</span>}
+                    {idx > 0 && <span className="font-display text-2xl sm:text-3xl font-black text-amber-500">→</span>}
                     <button
                       type="button"
                       onClick={() => handleClosedPartSpeak(part)}
-                      className={`btn-toy w-24 h-24 rounded-3xl border-2 border-b-4 text-white font-display text-4xl font-black cursor-pointer ${
+                      className={`btn-toy w-20 h-20 sm:w-24 sm:h-24 rounded-3xl border-2 border-b-4 text-white font-display text-3xl sm:text-4xl font-black cursor-pointer ${
                         isVowelPart
                           ? 'bg-rose-500 border-rose-700 hover:brightness-105'
                           : 'bg-sky-500 border-sky-700 hover:brightness-105'
@@ -748,7 +801,7 @@ export const Level2Syllables: React.FC<Level2SyllablesProps> = ({
                   playSoftChime('tap', soundEnabled);
                   speakRussian(closedUnit.spokenText, soundEnabled, 0.78, 'word');
                 }}
-                className="btn-toy inline-flex items-center gap-2 px-6 py-3 rounded-2xl bg-indigo-500 text-white font-display font-extrabold border-b-4 border-indigo-700 hover:bg-indigo-600 cursor-pointer"
+                className="btn-toy inline-flex min-h-11 items-center gap-2 px-6 py-3 rounded-2xl bg-indigo-500 text-white font-display font-extrabold border-b-4 border-indigo-700 hover:bg-indigo-600 cursor-pointer"
               >
                 <Merge className="w-5 h-5" />
                 Прочитать слитно
@@ -757,33 +810,25 @@ export const Level2Syllables: React.FC<Level2SyllablesProps> = ({
               <button
                 type="button"
                 onClick={() => speakRussian(closedUnit.spokenText, soundEnabled, 0.78, 'word')}
-                className="animate-card-pop btn-toy px-7 py-3 rounded-2xl bg-amber-100 border-2 border-b-4 border-amber-300 text-indigo-900 font-display text-4xl font-black hover:bg-amber-200 cursor-pointer"
+                className="animate-card-pop btn-toy px-7 py-2.5 rounded-2xl bg-amber-100 border-2 border-b-4 border-amber-300 text-indigo-900 font-display text-3xl sm:text-4xl font-black hover:bg-amber-200 cursor-pointer"
               >
                 {closedUnit.syllable}
               </button>
             )}
           </div>
 
-          <div className="border-t-2 border-slate-100 pt-5 space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <h3 className="font-display text-xl font-black text-slate-900">Выбери прочитанный слог</h3>
-              <button
-                type="button"
-                onClick={() => speakRussian(closedUnit.spokenText, soundEnabled, 0.78, 'word')}
-                className="btn-toy inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-sky-100 text-sky-900 border-b-2 border-sky-300 text-sm font-extrabold hover:bg-sky-200 cursor-pointer"
-              >
-                <Volume2 className="w-4 h-4" />
-                Послушать
-              </button>
-            </div>
+          <div className="border-t border-[#EFE2C6] pt-4 space-y-3">
+            <h3 className="font-display text-lg sm:text-xl font-black text-slate-900 text-center sm:text-left">
+              Выбери прочитанный слог
+            </h3>
 
-            <div className="grid grid-cols-3 gap-4">
+            <div className="grid grid-cols-3 gap-2.5 sm:gap-4">
               {closedChoices.map((choice) => (
                 <button
                   key={choice}
                   type="button"
                   onClick={() => handleClosedChoice(choice)}
-                  className="btn-toy h-20 rounded-2xl border-2 border-b-4 border-indigo-200 bg-indigo-50/50 hover:border-indigo-400 hover:bg-indigo-100/70 font-display text-3xl font-black text-slate-900 cursor-pointer"
+                  className="btn-toy h-16 sm:h-20 rounded-2xl border-2 border-b-4 border-[#DFC99B] bg-[#FFFDF8] hover:border-indigo-400 hover:bg-indigo-50/70 font-display text-2xl sm:text-3xl font-black text-slate-900 cursor-pointer"
                 >
                   {choice}
                 </button>
@@ -808,7 +853,7 @@ export const Level2Syllables: React.FC<Level2SyllablesProps> = ({
                       finishCurrentLesson();
                     }
                   }}
-                  className="btn-toy inline-flex items-center gap-2 px-5 py-2.5 rounded-2xl bg-emerald-600 text-white font-display font-extrabold border-b-4 border-emerald-800 hover:bg-emerald-700 cursor-pointer"
+                  className="btn-toy inline-flex min-h-11 items-center gap-2 px-5 py-2.5 rounded-2xl bg-emerald-600 text-white font-display font-extrabold border-b-4 border-emerald-800 hover:bg-emerald-700 cursor-pointer"
                 >
                   {closedIdx < CLOSED_SYLLABLES.length - 1 ? 'Дальше' : 'Завершить урок 2'}
                   <ArrowRight className="w-4 h-4" />
@@ -825,31 +870,29 @@ export const Level2Syllables: React.FC<Level2SyllablesProps> = ({
         </div>
       ) : (
         /* Lesson 3: Поймай слог на слух */
-        <div className="hc-surface bg-white/95 border-2 border-indigo-200 rounded-3xl p-6 sm:p-8 max-w-4xl mx-auto space-y-6 shadow-sm">
-          <div className="flex flex-wrap items-center justify-between gap-4 border-b border-indigo-100 pb-4">
-            <span className="font-mono-num text-sm font-bold text-slate-600">
-              Слог {catchIdx + 1} / {catchQueue.length}
-            </span>
+        <div className="hc-surface bg-gradient-to-b from-[#FFFDF9]/95 via-[#FDFBF6]/95 to-[#FBF5E6]/95 border-2 border-[#D4B47A] rounded-3xl p-4 sm:p-8 lg:p-9 max-w-5xl w-full mx-auto space-y-4 sm:space-y-6 shadow-[0_18px_48px_rgba(88,63,28,0.16)]">
+          <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-[#EFE2C6]">
+            <LessonProgressDots
+              current={catchIdx + 1}
+              total={catchQueue.length}
+              accent="indigo"
+              label={`Слог ${catchIdx + 1} из ${catchQueue.length}`}
+            />
             <button
               type="button"
               onClick={() => speakRussian(catchTarget.syllable.toLowerCase(), soundEnabled, 0.78, 'syllable')}
-              className="btn-toy inline-flex items-center gap-2 px-5 py-2.5 rounded-2xl bg-sky-500 text-white font-display font-extrabold border-b-4 border-sky-700 hover:bg-sky-600 cursor-pointer"
+              className="btn-toy inline-flex min-h-11 items-center gap-2 px-4 sm:px-5 py-2 rounded-2xl bg-sky-500 text-white font-display text-sm font-extrabold border-b-4 border-sky-700 hover:bg-sky-600 cursor-pointer"
             >
               <Volume2 className="w-5 h-5" />
               Послушать слог
             </button>
           </div>
 
-          <div className="text-center space-y-2">
-            <h2 className="font-display text-2xl sm:text-3xl font-black text-slate-900">
-              Послушай и поймай нужный слог!
-            </h2>
-            <p className="text-xs sm:text-sm font-semibold text-slate-500">
-              Выбери карточку из четырёх вариантов
-            </p>
-          </div>
+          <h2 className="font-display text-xl sm:text-3xl font-black text-slate-900 text-center">
+            Послушай и поймай нужный слог!
+          </h2>
 
-          <div className="grid grid-cols-2 gap-4 max-w-lg mx-auto">
+          <div className="grid grid-cols-2 gap-3 sm:gap-4 max-w-lg mx-auto">
             {catchChoices.map((choice) => {
               const isSelected = catchSelectedId === choice.id;
               const isRight = choice.id === catchTarget.id;
@@ -859,12 +902,12 @@ export const Level2Syllables: React.FC<Level2SyllablesProps> = ({
                   type="button"
                   onClick={() => handleCatchChoice(choice)}
                   aria-label={`Слог ${choice.syllable}`}
-                  className={`btn-toy h-24 rounded-3xl border-2 border-b-4 font-display text-4xl font-black cursor-pointer transition-all ${
+                  className={`btn-toy h-20 sm:h-24 rounded-3xl border-2 border-b-4 font-display text-3xl sm:text-4xl font-black cursor-pointer transition-all ${
                     isSelected && isRight
                       ? 'bg-emerald-100 border-emerald-500 text-emerald-900 animate-card-pop'
                       : isSelected && !isRight
                         ? 'bg-amber-50 border-amber-400 text-amber-900 animate-gentle-wobble'
-                        : 'bg-indigo-50/60 border-indigo-200 text-slate-900 hover:border-indigo-400 hover:bg-indigo-100/70'
+                        : 'bg-[#FFFDF8] border-[#DFC99B] text-slate-900 hover:border-indigo-400 hover:bg-indigo-50/70'
                   }`}
                 >
                   {choice.syllable}
@@ -891,7 +934,7 @@ export const Level2Syllables: React.FC<Level2SyllablesProps> = ({
                     finishCurrentLesson();
                   }
                 }}
-                className="btn-toy inline-flex items-center gap-2 px-5 py-2.5 rounded-2xl bg-emerald-600 text-white font-display font-extrabold border-b-4 border-emerald-800 hover:bg-emerald-700 cursor-pointer"
+                className="btn-toy inline-flex min-h-11 items-center gap-2 px-5 py-2.5 rounded-2xl bg-emerald-600 text-white font-display font-extrabold border-b-4 border-emerald-800 hover:bg-emerald-700 cursor-pointer"
               >
                 {catchIdx < catchQueue.length - 1 ? 'Дальше' : 'Завершить урок 3'}
                 <ArrowRight className="w-4 h-4" />

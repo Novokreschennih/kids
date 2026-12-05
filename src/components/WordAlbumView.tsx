@@ -37,22 +37,34 @@ export const WordAlbumView: React.FC<WordAlbumViewProps> = ({ state, onGoToWords
   };
 
   return (
-    <div className="space-y-10" data-testid="word-album-view">
+    <div className="space-y-8" data-testid="word-album-view">
       <ConfettiBurst active={showConfetti} onComplete={() => setShowConfetti(false)} />
 
-      <div className="flex flex-wrap items-end justify-between gap-4 border-b-2 border-amber-200/80 pb-5">
-        <div>
-          <div className="text-sm font-semibold text-amber-800">Книга наклеек и открытий · Без монет и штрафов</div>
-          <h1 className="font-display text-3xl sm:text-4xl font-black text-slate-900 mt-1">
-            Альбом «Я прочитал сам!»
-          </h1>
+      <div className="hc-surface rounded-3xl border-2 border-[#D4B47A] bg-gradient-to-b from-[#FFFDF9]/95 via-[#FDFBF6]/95 to-[#FBF5E6]/95 p-4 sm:p-6 shadow-[0_14px_36px_rgba(88,63,28,0.12)] flex flex-wrap items-center justify-between gap-4">
+        <div className="flex items-center gap-3.5">
+          <span
+            aria-hidden="true"
+            className="inline-flex h-12 w-12 sm:h-14 sm:w-14 shrink-0 items-center justify-center rounded-2xl border-2 border-amber-300 bg-gradient-to-br from-amber-100 to-amber-200 text-amber-600 shadow-xs"
+          >
+            <Star className="w-6 h-6 sm:w-7 sm:h-7 fill-amber-400 text-amber-500" />
+          </span>
+          <div>
+            <h1 className="font-display text-2xl sm:text-3xl font-black text-slate-900">
+              Альбом «Я прочитал сам!»
+            </h1>
+            <div className="mt-1 inline-flex items-center gap-1.5 font-mono-num text-xs sm:text-sm font-extrabold text-amber-800">
+              <span>
+                Открыто: {state.unlockedWords.length} / {WORDS.length}
+              </span>
+            </div>
+          </div>
         </div>
         <button
           type="button"
           onClick={onGoToWords}
-          className="btn-toy inline-flex items-center gap-2 px-5 py-3 rounded-2xl bg-sky-500 text-white font-display font-extrabold border-b-4 border-sky-700 hover:bg-sky-600 cursor-pointer"
+          className="btn-toy inline-flex min-h-11 items-center gap-2 px-5 py-2.5 rounded-2xl bg-sky-500 text-white font-display font-extrabold border-b-4 border-sky-700 hover:bg-sky-600 cursor-pointer"
         >
-          Читать новые слова
+          Читать слова
           <ArrowRight className="w-4 h-4" />
         </button>
       </div>
@@ -61,7 +73,7 @@ export const WordAlbumView: React.FC<WordAlbumViewProps> = ({ state, onGoToWords
         <div
           role="status"
           data-testid="album-full-celebration"
-          className="animate-card-pop rounded-3xl border-2 border-emerald-300 bg-gradient-to-r from-emerald-50 to-amber-50 px-5 py-4 flex flex-wrap items-center justify-between gap-3"
+          className="animate-card-pop rounded-3xl border-2 border-emerald-300 bg-gradient-to-r from-emerald-50 to-[#FFF8EB] px-5 py-4 flex flex-wrap items-center justify-between gap-3"
         >
           <div className="flex items-center gap-2.5 text-sm font-bold text-emerald-950">
             <Sparkles className="w-5 h-5 text-amber-500 shrink-0 animate-star-twinkle" />
@@ -72,14 +84,11 @@ export const WordAlbumView: React.FC<WordAlbumViewProps> = ({ state, onGoToWords
 
       {/* Illustrated Words Collection (Sticker Book) */}
       <section className="space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="font-display text-2xl font-black text-slate-900">
-            Собранные наклейки-слова ({state.unlockedWords.length} из {WORDS.length})
-          </h2>
-          <span className="text-xs font-semibold text-slate-500">Нажми на звук, чтобы прослушать слово</span>
-        </div>
+        <h2 className="font-display text-xl sm:text-2xl font-black text-slate-900">
+          Наклейки-слова
+        </h2>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
           {WORDS.map((word) => {
             const unlocked = state.unlockedWords.includes(word.word);
             const isSparkling = sparklingWordId === word.id;
@@ -88,8 +97,8 @@ export const WordAlbumView: React.FC<WordAlbumViewProps> = ({ state, onGoToWords
                 key={word.id}
                 className={`hc-surface relative rounded-3xl border-2 p-4 transition-transform duration-200 ${
                   unlocked
-                    ? 'animate-card-pop bg-gradient-to-b from-amber-50/70 via-white to-white border-amber-300 shadow-sm hover:-translate-y-1 hover:-rotate-1'
-                    : 'bg-white/60 border-dashed border-slate-300 opacity-80'
+                    ? 'animate-card-pop bg-gradient-to-b from-[#FFF8EB] via-[#FDFBF6] to-white border-[#D4B47A] shadow-[0_10px_28px_rgba(88,63,28,0.11)] hover:-translate-y-1 hover:-rotate-1'
+                    : 'bg-[#FDFBF6]/75 border-dashed border-[#D5BC8E] opacity-85'
                 }`}
               >
                 {unlocked && (
@@ -107,7 +116,7 @@ export const WordAlbumView: React.FC<WordAlbumViewProps> = ({ state, onGoToWords
                   illustrationKey={word.illustrationKey}
                   imageSrc={word.imageSrc}
                   alt={word.word}
-                  className={`w-full h-40 mb-3 rounded-2xl ${unlocked ? '' : 'grayscale opacity-45'}`}
+                  className={`w-full h-36 sm:h-40 mb-3 rounded-2xl ${unlocked ? '' : 'grayscale opacity-45'}`}
                 />
                 <div className="flex items-center justify-between gap-2">
                   <div>
@@ -121,12 +130,15 @@ export const WordAlbumView: React.FC<WordAlbumViewProps> = ({ state, onGoToWords
                       type="button"
                       onClick={() => handlePlayWord(word.id, word.word)}
                       aria-label={`Озвучить слово ${word.word}`}
-                      className="btn-toy p-3 rounded-2xl bg-sky-500 text-white border-b-4 border-sky-700 hover:bg-sky-600 cursor-pointer"
+                      className="btn-toy inline-flex h-11 w-11 items-center justify-center rounded-2xl bg-sky-500 text-white border-b-4 border-sky-700 hover:bg-sky-600 cursor-pointer shrink-0"
                     >
                       <Volume2 className="w-5 h-5" />
                     </button>
                   ) : (
-                    <span className="p-2.5 rounded-2xl bg-slate-100 text-slate-400" aria-label="Слово ещё закрыто">
+                    <span
+                      className="inline-flex h-11 w-11 items-center justify-center rounded-2xl bg-[#EFE2C6]/60 text-[#9B855B] shrink-0"
+                      aria-label="Слово ещё закрыто"
+                    >
                       <Lock className="w-4 h-4" />
                     </span>
                   )}
@@ -139,30 +151,42 @@ export const WordAlbumView: React.FC<WordAlbumViewProps> = ({ state, onGoToWords
 
       {/* Companion Story Chapters */}
       <section className="space-y-4">
-        <h2 className="font-display text-2xl font-black text-slate-900">История совёнка Умки</h2>
+        <h2 className="font-display text-xl sm:text-2xl font-black text-slate-900">История совёнка Умки</h2>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {chapters.map((ch) => (
             <div
               key={ch.id}
-              className={`hc-surface rounded-3xl border-2 p-5 space-y-2 ${
+              className={`hc-surface rounded-3xl border-2 p-4 sm:p-5 flex items-start gap-3.5 ${
                 ch.unlocked
-                  ? 'bg-gradient-to-br from-sky-50/70 via-white to-amber-50/40 border-sky-200'
-                  : 'bg-white/60 border-dashed border-slate-300 opacity-75'
+                  ? 'bg-gradient-to-br from-[#FFF8EB] via-[#FDFBF6] to-[#F3FAF6] border-[#DFC99B] shadow-sm'
+                  : 'bg-[#FDFBF6]/60 border-dashed border-[#D5BC8E] opacity-75'
               }`}
             >
-              <div className="flex items-center justify-between text-xs font-bold text-slate-500">
-                <span>Глава {ch.chapterNumber}</span>
-                {ch.unlocked ? (
-                  <span className="inline-flex items-center gap-1 text-emerald-700">
-                    <CheckCircle2 className="w-4 h-4" />
-                    Открыта
-                  </span>
-                ) : (
-                  <span>Откроется при {ch.requiredWords} словах</span>
-                )}
+              <div
+                className={`h-11 w-11 shrink-0 rounded-2xl border-2 flex items-center justify-center font-display text-lg font-black ${
+                  ch.unlocked
+                    ? 'border-amber-300 bg-amber-100 text-amber-900'
+                    : 'border-[#D5BC8E] bg-[#EFE2C6]/60 text-[#8B734B]'
+                }`}
+                aria-hidden="true"
+              >
+                {ch.chapterNumber}
               </div>
-              <h3 className="font-display text-lg font-extrabold text-slate-900">{ch.title}</h3>
-              <p className="text-sm text-slate-600">{ch.storyLine}</p>
+              <div className="flex-1 min-w-0 space-y-1">
+                <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-bold text-slate-500">
+                  <span>Глава {ch.chapterNumber}</span>
+                  {ch.unlocked ? (
+                    <span className="inline-flex items-center gap-1 text-emerald-700">
+                      <CheckCircle2 className="w-4 h-4" />
+                      Открыта
+                    </span>
+                  ) : (
+                    <span>Нужно слов: {ch.requiredWords}</span>
+                  )}
+                </div>
+                <h3 className="font-display text-lg font-extrabold text-slate-900">{ch.title}</h3>
+                <p className="text-sm text-slate-600">{ch.storyLine}</p>
+              </div>
             </div>
           ))}
         </div>

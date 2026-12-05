@@ -14,6 +14,9 @@ export const FOREST_THEME: ThemeDefinition = {
     surface: '#fffdf9',
     ink: '#0f172a',
   },
+  picker: {
+    desktop: '/themes/forest/picker.webp',
+  },
   scenes: {
     meadow: {
       desktop: '/src/assets/images/scenes/meadow.webp',

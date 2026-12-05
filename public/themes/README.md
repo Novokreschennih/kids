@@ -11,6 +11,7 @@ public/themes/
   forest/
     theme.json               ← манифест текущего мира
     preview.webp             ← карточка в выборе мира (необязательно)
+    picker.webp              ← фон выбора уроков (необязательно)
     scenes/
       meadow.webp
       meadow-mobile.webp
@@ -62,6 +63,9 @@ public/themes/
 - `preview` — картинка для выбора мира;
 - `map` — необязательный широкий фон карты мира (`desktop`, `mobile`);
   если не задан, используется текущая карта леса;
+- `picker` — необязательный фон экрана выбора уроков (`desktop`, `mobile`);
+  если не задан, берётся сцена этой темы, подобранная под уровень
+  (`forest`, `town`, `meadow`, `castle`);
 - `palette` — `accent`, `accentSoft`, `surface`, `ink` (CSS-переменные
   `--theme-accent`, `--theme-accent-soft`, `--theme-surface`, `--theme-ink`);
 - `stations` — переопределения картинок станций (`warmup`, `level_0`…`level_5`);
@@ -74,6 +78,7 @@ public/themes/
 
 ```json
 "map": { "desktop": "/themes/heroes/map.webp" },
+"picker": { "desktop": "/themes/heroes/picker.webp" },
 "stations": {
   "warmup": { "src": "/themes/heroes/stations/warmup.webp", "scaleClass": "scale-[1.1]" },
   "level_0": "/themes/heroes/stations/level_0.webp"

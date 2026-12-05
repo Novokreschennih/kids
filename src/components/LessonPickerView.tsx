@@ -1,10 +1,12 @@
 import React from 'react';
 import { ArrowLeft, Check, Volume2 } from 'lucide-react';
 import umkaPortraitImg from '../assets/images/companion_owl_umka_1796011483290.jpg';
-import fairytaleGladeBackdropImg from '../assets/images/fairytale_glade_backdrop_1796470296088.jpg';
 import { LEVEL_LESSONS, LessonNumber } from '../engine/lessons';
 import { PILOT_LETTER_IDS, PILOT_STAGE_TITLES, pilotLetter } from '../engine/letterPilot';
 import { LearnerState } from '../engine/mastery';
+import { FOREST_THEME } from '../theme/defaultTheme';
+import { useTheme } from '../theme/ThemeContext';
+import type { ThemeScene } from '../theme/types';
 import { LessonArtId, StorybookStationArt } from './StorybookStationArt';
 import { useLessonIntro } from './lessons/useLessonIntro';
 
@@ -24,6 +26,15 @@ const LEVEL_HEADINGS: Record<number, string> = {
   3: '3. Слова',
   4: '4. Фразы',
   5: '5. Истории',
+};
+
+const PICKER_SCENE_BY_LEVEL: Record<number, ThemeScene> = {
+  0: 'forest',
+  1: 'town',
+  2: 'meadow',
+  3: 'castle',
+  4: 'meadow',
+  5: 'forest',
 };
 
 const LEVEL_THEMES: Record<number, { ring: string; badge: string; frame: string }> = {
@@ -70,6 +81,12 @@ export const LessonPickerView: React.FC<LessonPickerViewProps> = ({
   const theme = LEVEL_THEMES[levelId] ?? LEVEL_THEMES[0];
   const levelHeading = LEVEL_HEADINGS[levelId] ?? `Уровень ${levelId}`;
   const lessonMeta = LEVEL_LESSONS[levelId] ?? [];
+  const { theme: activeTheme } = useTheme();
+  const pickerScene = PICKER_SCENE_BY_LEVEL[levelId] ?? 'forest';
+  const pickerAsset =
+    activeTheme.picker ??
+    activeTheme.scenes[pickerScene] ??
+    FOREST_THEME.scenes[pickerScene];
 
   const pilotLetterIdx = Math.min(
     Math.max(0, state.letterPilot.letterIndex),
@@ -212,13 +229,18 @@ export const LessonPickerView: React.FC<LessonPickerViewProps> = ({
         aria-label={`Выбор урока: ${levelHeading}`}
         className="hc-surface relative flex-1 flex flex-col justify-center overflow-hidden rounded-3xl border-2 border-[#D4B47A] bg-[#F4FAEC] px-4 py-5 sm:px-10 sm:py-6 lg:min-h-[calc(100vh-11.8rem)] shadow-[0_18px_48px_rgba(88,63,28,0.16)]"
       >
-        <img
-          src={fairytaleGladeBackdropImg}
-          alt=""
-          aria-hidden="true"
-          referrerPolicy="no-referrer"
-          className="pointer-events-none absolute inset-0 h-full w-full object-cover object-center"
-        />
+        <picture className="pointer-events-none absolute inset-0 block">
+          {pickerAsset.mobile && (
+            <source media="(max-width: 640px)" srcSet={pickerAsset.mobile} />
+          )}
+          <img
+            src={pickerAsset.desktop}
+            alt=""
+            aria-hidden="true"
+            referrerPolicy="no-referrer"
+            className="h-full w-full object-cover object-center"
+          />
+        </picture>
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_50%_46%,rgba(255,252,240,0.42)_0%,rgba(255,250,235,0.12)_68%,transparent_100%)]"
@@ -277,13 +299,6 @@ export const LessonPickerView: React.FC<LessonPickerViewProps> = ({
             <circle cx="96" cy="144" r="1.8" fill="#FACC15" />
             <circle cx="242" cy="306" r="4.5" fill="#F9A8D4" />
             <circle cx="242" cy="306" r="1.8" fill="#FEF08A" />
-            <g transform="translate(216, 48)">
-              <path d="M 3 21 Q 6 14 9 21 Q 12 13 15 21 Z" fill="#65B75B" />
-              <rect x="6.5" y="10" width="5" height="9" rx="2" fill="#FFFDF5" stroke="#D6B98C" strokeWidth="1.2" />
-              <path d="M 1 11 C 1 2 17 2 17 11 Z" fill="#EF4444" stroke="#B91C1C" strokeWidth="1" />
-              <circle cx="6.5" cy="7" r="1.3" fill="#FFFFFF" />
-              <circle cx="11.5" cy="6.5" r="1.2" fill="#FFFFFF" />
-            </g>
           </svg>
 
           <div className="relative z-10 flex flex-col gap-3">

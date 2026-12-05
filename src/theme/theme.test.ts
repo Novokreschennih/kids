@@ -23,6 +23,7 @@ test('forest theme JSON stays in sync with the built-in default', () => {
   assert.equal(theme.id, DEFAULT_THEME_ID);
   assert.deepEqual(theme.scenes, FOREST_THEME.scenes);
   assert.deepEqual(theme.palette, FOREST_THEME.palette);
+  assert.deepEqual(theme.picker, FOREST_THEME.picker);
 });
 
 test('theme manifest resolves relative assets and falls back to forest scenes', () => {
@@ -31,6 +32,7 @@ test('theme manifest resolves relative assets and falls back to forest scenes', 
       id: 'heroes',
       label: 'Город героев',
       tagline: 'Крыши и плащи',
+      picker: { desktop: 'scenes/meadow.webp' },
       scenes: {
         meadow: { desktop: 'scenes/meadow.webp', mobile: 'scenes/meadow-mobile.webp' },
       },
@@ -48,6 +50,7 @@ test('theme manifest resolves relative assets and falls back to forest scenes', 
 
   assert.equal(theme.scenes.meadow.desktop, '/themes/heroes/scenes/meadow.webp');
   assert.equal(theme.scenes.meadow.mobile, '/themes/heroes/scenes/meadow-mobile.webp');
+  assert.equal(theme.picker?.desktop, '/themes/heroes/scenes/meadow.webp');
   assert.deepEqual(theme.scenes.forest, FOREST_THEME.scenes.forest);
   assert.equal(theme.stations?.warmup?.src, '/themes/heroes/stations/warmup.webp');
   assert.equal(theme.stations?.level_0?.scaleClass, 'scale-[1.1]');
@@ -101,6 +104,17 @@ test('resolveAssetUrl keeps absolute URLs and resolves relative paths', () => {
   );
 });
 
+test('lesson picker background comes from the active theme, not a hardcoded scene', () => {
+  const source = readFileSync(
+    fileURLToPath(new URL('../components/LessonPickerView.tsx', import.meta.url)),
+    'utf8'
+  );
+
+  assert.doesNotMatch(source, /fairytale_glade_backdrop/);
+  assert.match(source, /activeTheme\.picker/);
+  assert.match(source, /activeTheme\.scenes\[pickerScene\]/);
+});
+
 test('every theme listed in public index has a valid manifest', () => {
   const publicDir = fileURLToPath(new URL('../../public', import.meta.url));
   const indexRaw = JSON.parse(
@@ -119,5 +133,6 @@ test('every theme listed in public index has a valid manifest', () => {
     assert.ok(theme.scenes.castle.desktop);
     assert.ok(theme.scenes.parent.desktop);
     if (theme.map) assert.ok(theme.map.desktop);
+    if (theme.picker) assert.ok(theme.picker.desktop);
   }
 });

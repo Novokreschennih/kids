@@ -130,6 +130,9 @@ export function normalizeThemeManifest(
     map: raw.map
       ? normalizeSceneAsset(raw.map, baseUrl, FOREST_THEME.scenes.forest)
       : undefined,
+    picker: raw.picker
+      ? normalizeSceneAsset(raw.picker, baseUrl, scenes.forest)
+      : undefined,
     stations: normalizeArtMap(raw.stations, baseUrl),
     lessons: normalizeArtMap(raw.lessons, baseUrl),
   };

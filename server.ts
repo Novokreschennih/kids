@@ -1,7 +1,10 @@
 import 'dotenv/config';
+import { setDefaultResultOrder } from 'node:dns';
 import express from 'express';
 import path from 'path';
 import { createServer as createViteServer } from 'vite';
+
+setDefaultResultOrder('ipv4first');
 
 const PORT = Number(process.env.PORT || 3000);
 const POLZA_BASE_URL = 'https://polza.ai/api/v1';
@@ -219,7 +222,7 @@ async function startServer() {
             model: candidateModel,
             input: rawText,
             voice: candidateVoice,
-            response_format: 'wav',
+            response_format: isGeminiTts ? 'mp3' : 'wav',
           };
           if (isGeminiTts) {
             const paceInstruction =

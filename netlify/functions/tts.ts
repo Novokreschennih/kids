@@ -1,3 +1,4 @@
+import { setDefaultResultOrder } from 'node:dns';
 import {
   PolzaApiError,
   TTS_INSTRUCTIONS,
@@ -10,6 +11,10 @@ import {
   resolveTtsVoice,
   type TtsKind,
 } from '../lib/polza';
+
+// Netlify's runtime may prefer IPv6, and the first cold connection to Polza
+// over IPv6 can hang. IPv4-first keeps the first Gemini TTS request fast.
+setDefaultResultOrder('ipv4first');
 
 const ttsCache = new Map<string, { data: string; mimeType: string }>();
 const ttsTimeoutMs = Math.max(3000, Number(process.env.POLZA_TTS_TIMEOUT_MS || 9000));
@@ -125,7 +130,7 @@ export default async (req: Request): Promise<Response> => {
           model: candidateModel,
           input: rawText,
           voice: candidateVoice,
-          response_format: 'wav',
+          response_format: isGeminiTts ? 'mp3' : 'wav',
         };
         if (isGeminiTts) {
           const paceInstruction =

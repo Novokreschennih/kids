@@ -445,6 +445,10 @@ Gemini; тёплый запрос — 4–6 секунд) и отдельный 
 - Не копировать Tachiscope-тексты, цены, product ID и БД.
 - После изменений: `npm run lint && npm test && npm run build`.
 - Если меняешь AI/TTS — проверь и локальный `server.ts`, и Netlify function.
+- Live-проверки в браузере (Playwright) не должны тратить Polza TTS: блокируй
+  запросы `page.route('**/api/tts', (route) => route.abort())` или выключай
+  `autoPlayLessonIntro` в тестовом профиле. Иначе каждый вход в экран урока
+  запускает авто-вступление и списывает деньги.
 
 ## 17. Открытые вопросы к владельцу
 

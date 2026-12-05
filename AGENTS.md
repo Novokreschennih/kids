@@ -62,7 +62,10 @@ AI-разбор для родителя, TTS и PRO-лицензии.
 - Аудио пилота: приветствие (или переход «Теперь буква …») + автозапуск
   задания через локальные клипы `pilot_*.mp3`; кнопка «Задание» повторяет
   инструкцию. Последовательность клипов играет `playLocalSpeechSequence`,
-  без TTS. Уровень 1 использует 15 заданий + 5 переходов.
+  без TTS. Уровень 1 использует 15 заданий + 5 переходов. Клипы генерируются
+  тем же конвейером, что и остальная библиотека: Gemini Aoede, 24 кГц, 64k,
+  `loudnorm −18 LUFS`. Команда:
+  `npx tsx scripts/generate-static-clips.ts --provider polza --model google/gemini-3.8-flash-tts --only pilot_ --force`.
 - PWA: `public/manifest.webmanifest`, `public/sw.js`, иконки в `public/icons/`.
   Установка на домашний экран, офлайн-оболочка и локальные звуки; AI/TTS и
   аккаунт требуют интернет. Service worker регистрируется только в production.

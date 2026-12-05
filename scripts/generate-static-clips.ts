@@ -21,6 +21,12 @@ import {
   SOUND_DOMINO_ROUNDS,
   STORY_CLAIMS,
 } from '../src/engine/lessons';
+import {
+  PILOT_LETTER_IDS,
+  pilotLetter,
+  pilotTaskText,
+  pilotTransitionText,
+} from '../src/engine/letterPilot';
 
 const execFileAsync = promisify(execFile);
 const clipsDir = path.resolve(process.cwd(), 'public/audio/speech/clips');
@@ -106,6 +112,7 @@ function buildClipSpecs(): StaticClipSpec[] {
       speed: number;
       prefix: string;
       instructions?: string;
+      explicitId?: string;
     }
   >();
 
@@ -115,7 +122,8 @@ function buildClipSpecs(): StaticClipSpec[] {
     speed: number,
     prefix: string,
     instructions?: string,
-    spokenText?: string
+    spokenText?: string,
+    explicitId?: string
   ) => {
     const trimmed = rawText.trim();
     const normalized = trimmed.toLowerCase();
@@ -128,6 +136,7 @@ function buildClipSpecs(): StaticClipSpec[] {
         speed,
         prefix,
         instructions,
+        explicitId,
       });
     }
   };
@@ -229,6 +238,53 @@ function buildClipSpecs(): StaticClipSpec[] {
     register(claim.statement, 'sentence', 0.85, 'claim');
   }
 
+  // Level 1 letter pilot: task instructions and transitions.
+  // These files intentionally keep their explicit pilot_* names because the
+  // app and its manifest already reference them.
+  for (const [letterIndex, letterId] of PILOT_LETTER_IDS.entries()) {
+    const unit = pilotLetter(letterId);
+    if (!unit) throw new Error(`Missing pilot letter ${letterId}`);
+    const suffix = letterId.replace(/^ph_/, '');
+    const spokenLetter = `«${unit.letter.toLowerCase()}»`;
+
+    const stageInstructions: Record<1 | 2 | 3, string> = {
+      1: 'Прочитай как задание для ребёнка. Букву в кавычках назови как русскую букву, а не как английскую. Говори спокойно, дружелюбно и не спеша.',
+      2: 'Прочитай как задание. Гласный звук в кавычках протяни примерно на полсекунды, плавно и непрерывно, не разбивай на отдельные звуки. Не называй букву.',
+      3: 'Прочитай как задание. Букву в кавычках назови как русскую букву. Слова «Их две» произнеси чётко и мягко.',
+    };
+    const stageSpoken: Record<1 | 2 | 3, string> = {
+      1: `Обведи букву ${spokenLetter} и найди такую же.`,
+      2: `Найди слово, где живёт звук ${spokenLetter}.`,
+      3: `Найди все буквы ${spokenLetter}. Их две.`,
+    };
+    for (const stage of [1, 2, 3] as const) {
+      register(
+        pilotTaskText(unit, stage),
+        'sentence',
+        0.82,
+        'pilot',
+        stageInstructions[stage],
+        stageSpoken[stage],
+        `pilot_${suffix}_${stage}`
+      );
+    }
+
+    const transitionText = pilotTransitionText(unit, letterIndex);
+    const transitionSpoken =
+      letterIndex === 0
+        ? `Начинаем с буквы ${spokenLetter}.`
+        : `Молодец! Теперь буква ${spokenLetter}.`;
+    register(
+      transitionText,
+      'sentence',
+      0.82,
+      'pilot',
+      'Скажи тепло и подбадривающе, не спеша. Букву в кавычках назови как русскую букву.',
+      transitionSpoken,
+      `pilot_${suffix}_next`
+    );
+  }
+
   // Journey map level intros
   for (const lvl of LEVELS) {
     register(`Уровень ${lvl.id}. ${lvl.title}. ${lvl.goal}`, 'sentence', 0.9, `lvl_${lvl.id}`);
@@ -243,7 +299,7 @@ function buildClipSpecs(): StaticClipSpec[] {
   for (const [normalized, item] of byNormalized.entries()) {
     const hash = createHash('sha1').update(normalized).digest('hex').slice(0, 10);
     specs.push({
-      id: `${item.prefix}_${hash}`,
+      id: item.explicitId ?? `${item.prefix}_${hash}`,
       text: item.text,
       spokenText: item.spokenText,
       normalized,

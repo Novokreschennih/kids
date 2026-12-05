@@ -18,6 +18,12 @@ import {
   SOUND_DOMINO_ROUNDS,
   STORY_CLAIMS,
 } from '../engine/lessons';
+import {
+  PILOT_LETTER_IDS,
+  pilotLetter,
+  pilotTaskText,
+  pilotTransitionText,
+} from '../engine/letterPilot';
 import { LOCAL_PHRASE_CLIPS } from './localSpeechManifest';
 import {
   __resetAudioForTests,
@@ -454,6 +460,27 @@ test('all repeated curriculum prompts, words, sentences, stories, and UI feedbac
   for (const clipPath of Object.values(LOCAL_PHRASE_CLIPS)) {
     const filePath = fileURLToPath(new URL(`../../public${clipPath}`, import.meta.url));
     assert.ok(existsSync(filePath), `Missing bundled MP3 clip: ${filePath}`);
+  }
+});
+
+test('all pilot task and transition clips are present', () => {
+  for (const [letterIndex, letterId] of PILOT_LETTER_IDS.entries()) {
+    const unit = pilotLetter(letterId);
+    assert.ok(unit, `Missing pilot letter ${letterId}`);
+
+    for (const stage of [1, 2, 3] as const) {
+      const text = pilotTaskText(unit, stage);
+      const clipPath = getLocalSpeechClipPath(text, 'sentence');
+      assert.ok(clipPath, `Missing pilot clip for "${text}"`);
+      const filePath = fileURLToPath(new URL(`../../public${clipPath}`, import.meta.url));
+      assert.ok(existsSync(filePath), `Missing pilot clip file: ${filePath}`);
+    }
+
+    const transition = pilotTransitionText(unit, letterIndex);
+    const transitionPath = getLocalSpeechClipPath(transition, 'sentence');
+    assert.ok(transitionPath, `Missing pilot transition clip for "${transition}"`);
+    const transitionFile = fileURLToPath(new URL(`../../public${transitionPath}`, import.meta.url));
+    assert.ok(existsSync(transitionFile), `Missing pilot transition file: ${transitionFile}`);
   }
 });
 

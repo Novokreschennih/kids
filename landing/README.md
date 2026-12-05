@@ -53,8 +53,8 @@ dns4.p08.nsone.net
 - OG-картинка: `assets/og-cover.jpg`.
 - Юридические тексты: `legal.html` — заполнены реквизиты продавца
   (Новокрещенных Ярослав Леонидович, самозанятый, ИНН 031201724702) и контакт
-  `support@slogomir.ru`. MX-записи ImprovMX добавлены; сам ящик нужно
-  подтвердить в кабинете ImprovMX.
+  `support@slogomir.ru`. Почта — Zoho Mail Free; MX/SPF/DKIM настроены в
+  Netlify DNS.
 - `robots.txt` и `sitemap.xml` указывают на `https://slogomir.ru`.
 
 ## Проверка

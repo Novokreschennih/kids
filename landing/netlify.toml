@@ -2,12 +2,6 @@
   publish = "."
 
 [[redirects]]
-  from = "/mailru-domain0sqRMU6sha7u1Pap.html"
-  to = "/mailru-domain0sqrmu6sha7u1pap"
-  status = 200
-  force = true
-
-[[redirects]]
   from = "/partners"
   to = "https://app.slogomir.ru/partners"
   status = 302

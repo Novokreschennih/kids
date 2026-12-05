@@ -89,6 +89,7 @@ export const LessonPickerView: React.FC<LessonPickerViewProps> = ({
 
   const { replayIntro } = useLessonIntro({
     levelId,
+    childName: state.childName,
     soundEnabled: state.settings.soundEnabled,
     autoPlay: state.settings.autoPlayLessonIntro,
     completed: allCompleted,

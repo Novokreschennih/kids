@@ -355,6 +355,7 @@ export const LessonRunnerView: React.FC<LessonRunnerViewProps> = ({
 
           {activeLevel === 4 && (
             <Level4Sentences
+              childName={state.childName}
               soundEnabled={state.settings.soundEnabled}
               autoPlayIntro={state.settings.autoPlayLessonIntro}
               selectedLesson={selectedLesson}

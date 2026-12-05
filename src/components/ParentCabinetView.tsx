@@ -23,6 +23,7 @@ import {
   YAxis,
 } from 'recharts';
 import { OFFLINE_ACTIVITIES, PHONEMES, SYLLABLES } from '../engine/curriculum';
+import { speakRussian } from '../utils/speech';
 import {
   buildAiContextFromState,
   DailyExercisePoint,
@@ -652,15 +653,35 @@ export const ParentCabinetView: React.FC<ParentCabinetViewProps> = ({
               <label htmlFor="child-name-input" className="block text-sm font-semibold text-slate-800">
                 Имя ребёнка в профиле:
               </label>
-              <input
-                id="child-name-input"
-                type="text"
-                maxLength={24}
-                value={state.childName}
-                onChange={(e) => onUpdateChildName(e.target.value)}
-                placeholder="Например, Миша"
-                className="w-full sm:w-64 px-3.5 py-2 rounded-xl border border-slate-300 text-sm text-slate-900 focus:outline-none focus:border-sky-600"
-              />
+              <div className="flex flex-wrap items-center gap-2">
+                <input
+                  id="child-name-input"
+                  type="text"
+                  maxLength={24}
+                  value={state.childName}
+                  onChange={(e) => onUpdateChildName(e.target.value)}
+                  placeholder="Например, Миша"
+                  className="w-full sm:w-64 px-3.5 py-2 rounded-xl border border-slate-300 text-sm text-slate-900 focus:outline-none focus:border-sky-600"
+                />
+                <button
+                  type="button"
+                  onClick={() =>
+                    speakRussian(
+                      `Привет, ${state.childName.trim() || 'дружок'}! Давай поиграем со звуками!`,
+                      state.settings.soundEnabled,
+                      0.9,
+                      'child'
+                    )
+                  }
+                  className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-sky-200 bg-sky-50 px-3 py-2 text-xs font-extrabold text-sky-800 hover:bg-sky-100 cursor-pointer"
+                >
+                  <Volume2 className="h-4 w-4" />
+                  Послушать
+                </button>
+              </div>
+              <p className="text-xs text-slate-500">
+                Так Умка будет обращаться к ребёнку в начале урока. Имя хранится в профиле на этом устройстве; для озвучки передаётся в сервис синтеза речи.
+              </p>
             </div>
           </section>
 

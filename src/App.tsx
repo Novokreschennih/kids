@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { BookOpen, Lock, Map, Play, Volume2 } from 'lucide-react';
+import { ChildNamePrompt } from './components/ChildNamePrompt';
 import { CompanionPet } from './components/CompanionPet';
 import { ConfettiBurst, triggerCelebration } from './components/ConfettiBurst';
 import { JourneyMapView } from './components/JourneyMapView';
@@ -45,8 +46,27 @@ const PartnerProgramView = lazy(() =>
 
 type ActiveTab = 'map' | 'lesson' | 'album' | 'parent';
 
+const CHILD_NAME_CONFIRMED_KEY = 'slogomir_child_name_confirmed_v1';
+
+function shouldAskChildName(): boolean {
+  if (typeof window === 'undefined') return false;
+  try {
+    if (window.localStorage.getItem(CHILD_NAME_CONFIRMED_KEY)) return false;
+    const loaded = loadLearnerState();
+    const customName = loaded.childName.trim();
+    if (customName && customName !== 'Миша' && customName !== 'Малыш') {
+      window.localStorage.setItem(CHILD_NAME_CONFIRMED_KEY, '1');
+      return false;
+    }
+  } catch {
+    // localStorage may be unavailable; fall through to the prompt.
+  }
+  return true;
+}
+
 export default function App() {
   const [state, setState] = useState<LearnerState>(() => loadLearnerState());
+  const [showChildNamePrompt, setShowChildNamePrompt] = useState(() => shouldAskChildName());
   const [showPartnerProgram] = useState(() => {
     if (typeof window === 'undefined') return false;
     return (
@@ -518,12 +538,17 @@ export default function App() {
               state={state}
               hasLocalAudioClips={hasLocalAudioClips}
               initialTab={parentInitialTab}
-              onUpdateChildName={(name) =>
+              onUpdateChildName={(name) => {
                 setState((prev) => ({
                   ...prev,
                   childName: name || 'Малыш',
-                }))
-              }
+                }));
+                try {
+                  window.localStorage.setItem(CHILD_NAME_CONFIRMED_KEY, '1');
+                } catch {
+                  // Ignore storage errors; the name is still in React state.
+                }
+              }}
               onUpdateDailyLimit={(minutes) =>
                 setState((prev) => ({
                   ...prev,
@@ -630,6 +655,35 @@ export default function App() {
           </span>
         </div>
       </footer>
+
+      {showChildNamePrompt && !showPartnerProgram && !purchaseIntent && (
+        <ChildNamePrompt
+          initialName={state.childName}
+          soundEnabled={state.settings.soundEnabled}
+          onSave={(name) => {
+            setState((prev) => ({ ...prev, childName: name }));
+            try {
+              window.localStorage.setItem(CHILD_NAME_CONFIRMED_KEY, '1');
+            } catch {
+              // Ignore storage errors; the name is still in React state.
+            }
+            setShowChildNamePrompt(false);
+          }}
+          onSkip={() => {
+            setState((prev) => ({
+              ...prev,
+              childName:
+                !prev.childName.trim() || prev.childName === 'Миша' ? 'Малыш' : prev.childName,
+            }));
+            try {
+              window.localStorage.setItem(CHILD_NAME_CONFIRMED_KEY, '1');
+            } catch {
+              // Ignore storage errors; the name is still in React state.
+            }
+            setShowChildNamePrompt(false);
+          }}
+        />
+      )}
 
       {showParentGate && (
         <ParentGateModal

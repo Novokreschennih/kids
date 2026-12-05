@@ -55,7 +55,7 @@ export const CompanionPet: React.FC<CompanionPetProps> = ({
   const handleUmkaChirp = () => {
     setTapBounceTick((t) => t + 1);
     playSoftChime('celebrate', state.settings.soundEnabled);
-    speakRussian(`Привет, ${state.childName}! Давай поиграем со звуками!`, state.settings.soundEnabled, 0.9);
+    speakRussian(`Привет, ${state.childName}! Давай поиграем со звуками!`, state.settings.soundEnabled, 0.9, 'child');
   };
 
   return (

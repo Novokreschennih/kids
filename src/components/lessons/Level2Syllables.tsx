@@ -416,6 +416,7 @@ export const Level2Syllables: React.FC<Level2SyllablesProps> = ({
       {!hideSubNav && (
         <LessonSubNav
           levelId={2}
+          childName={state.childName}
           activeLesson={activeLesson}
           completedLessons={completedLessons}
           accent="indigo"

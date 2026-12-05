@@ -221,7 +221,7 @@ function buildFallbackDailyActivityFromItems(
 
 export function createInitialLearnerState(now = Date.now()): LearnerState {
   return {
-    childName: 'Миша',
+    childName: 'Малыш',
     currentLevel: 0,
     experience: 0,
     completedLevelIds: [],
@@ -308,6 +308,8 @@ export function normalizeLearnerStateForToday(state: LearnerState, now = Date.no
  */
 export function createSeededLearnerState(now = Date.now()): LearnerState {
   const state = createInitialLearnerState(now);
+  // Seeded demo data keeps the familiar test profile name.
+  state.childName = 'Миша';
   const boost = (
     id: string,
     attempts: number,

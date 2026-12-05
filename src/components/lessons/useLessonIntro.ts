@@ -1,9 +1,10 @@
 import { useEffect, useMemo } from 'react';
-import { LEVELS } from '../../engine/curriculum';
+import { buildLessonIntroText } from '../../engine/lessons';
 import { speakRussian } from '../../utils/speech';
 
 interface UseLessonIntroOptions {
   levelId: number;
+  childName: string;
   soundEnabled: boolean;
   autoPlay: boolean;
   completed?: boolean;
@@ -15,26 +16,26 @@ interface UseLessonIntroOptions {
  */
 export function useLessonIntro({
   levelId,
+  childName,
   soundEnabled,
   autoPlay,
   completed = false,
 }: UseLessonIntroOptions) {
-  const introText = useMemo(() => {
-    const level = LEVELS.find((item) => item.id === levelId);
-    if (!level) return '';
-    return `Уровень ${level.id}. ${level.title}. ${level.goal}`;
-  }, [levelId]);
+  const introText = useMemo(
+    () => buildLessonIntroText(levelId, childName),
+    [levelId, childName]
+  );
 
   useEffect(() => {
     if (!introText || !soundEnabled || !autoPlay || completed) return;
     const timer = window.setTimeout(() => {
-      speakRussian(introText, soundEnabled, 0.9, 'sentence');
+      speakRussian(introText, soundEnabled, 0.9, 'child');
     }, 350);
     return () => window.clearTimeout(timer);
   }, [introText, soundEnabled, autoPlay, completed]);
 
   return {
     introText,
-    replayIntro: () => speakRussian(introText, soundEnabled, 0.9, 'sentence'),
+    replayIntro: () => speakRussian(introText, soundEnabled, 0.9, 'child'),
   };
 }

@@ -126,16 +126,24 @@ export const Level1LetterPilot: React.FC<Level1LetterPilotProps> = ({
 
   useEffect(() => {
     if (!autoPlayIntro || !soundEnabled || !letter || !taskPath || overlay) return;
-    const greetingPath = getLocalSpeechClipPath(pilotGreetingText(state.childName), 'sentence');
+    const greetingText = pilotGreetingText(state.childName);
+    const greetingPath = getLocalSpeechClipPath(greetingText, 'sentence');
     const transitionPath = getLocalSpeechClipPath(pilotTransitionText(letter, safeLetterIndex), 'sentence');
+    const needsDynamicGreeting = stage === 1 && safeLetterIndex === 0 && !greetingPath;
     const introPath = safeLetterIndex === 0 ? greetingPath : transitionPath;
     const paths = stage === 1
       ? [introPath, taskPath].filter((path): path is string => Boolean(path))
       : [taskPath];
-    if (paths.length === 0) return;
+    if (!needsDynamicGreeting && paths.length === 0) return;
     if (introTimerRef.current !== null) window.clearTimeout(introTimerRef.current);
     introTimerRef.current = window.setTimeout(() => {
       introTimerRef.current = null;
+      if (needsDynamicGreeting) {
+        // Arbitrary child names have no bundled greeting; use the warm TTS voice
+        // for the greeting and task together instead of silently skipping the name.
+        speakRussian(`${greetingText} ${taskText}`, soundEnabled, 0.9, 'child');
+        return;
+      }
       void playLocalSpeechSequence(paths, soundEnabled);
     }, 350);
     return () => {
@@ -144,7 +152,7 @@ export const Level1LetterPilot: React.FC<Level1LetterPilotProps> = ({
         introTimerRef.current = null;
       }
     };
-  }, [letter?.id, stage, overlay, autoPlayIntro, soundEnabled, state.childName, safeLetterIndex, taskPath]);
+  }, [letter?.id, stage, overlay, autoPlayIntro, soundEnabled, state.childName, safeLetterIndex, taskPath, taskText]);
 
   if (!letter || !content) {
     return (

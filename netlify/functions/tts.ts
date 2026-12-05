@@ -75,7 +75,7 @@ export default async (req: Request): Promise<Response> => {
   if (
     requestedKind !== undefined &&
     (typeof requestedKind !== 'string' ||
-      !['default', 'phoneme', 'syllable', 'word', 'sentence'].includes(requestedKind))
+      !['default', 'phoneme', 'syllable', 'word', 'sentence', 'child'].includes(requestedKind))
   ) {
     return jsonResponse({ error: 'Invalid kind parameter' }, 400);
   }

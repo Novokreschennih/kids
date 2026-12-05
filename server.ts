@@ -35,7 +35,7 @@ function resolveTtsVoice(model: string, configuredVoice?: string): string {
   return 'nova';
 }
 
-type TtsKind = 'default' | 'phoneme' | 'syllable' | 'word' | 'sentence';
+type TtsKind = 'default' | 'phoneme' | 'syllable' | 'word' | 'sentence' | 'child';
 
 const TTS_INSTRUCTIONS: Record<TtsKind, string> = {
   default: 'Говори нейтрально, спокойно и отчётливо.',
@@ -43,6 +43,7 @@ const TTS_INSTRUCTIONS: Record<TtsKind, string> = {
   syllable: 'Произнеси слог слитно, без пауз между звуками.',
   word: 'Произнеси слово медленно, естественно и отчётливо.',
   sentence: 'Прочитай предложение выразительно, ясно и естественно.',
+  child: 'Говори тепло, по-доброму и с лёгкой улыбкой, как любимая няня или воспитательница. Не официально и не спеша. Ребёнок слушает.',
 };
 
 class PolzaApiError extends Error {
@@ -171,7 +172,7 @@ async function startServer() {
     if (
       requestedKind !== undefined &&
       (typeof requestedKind !== 'string' ||
-        !['default', 'phoneme', 'syllable', 'word', 'sentence'].includes(requestedKind))
+        !['default', 'phoneme', 'syllable', 'word', 'sentence', 'child'].includes(requestedKind))
     ) {
       res.status(400).json({ error: 'Invalid kind parameter' });
       return;

@@ -66,6 +66,15 @@ AI-разбор для родителя, TTS и PRO-лицензии.
   тем же конвейером, что и остальная библиотека: Gemini Aoede, 24 кГц, 64k,
   `loudnorm −18 LUFS`. Команда:
   `npx tsx scripts/generate-static-clips.ts --provider polza --model google/gemini-3.8-flash-tts --only pilot_ --force`.
+- Имя ребёнка: при первом запуске `ChildNamePrompt` спрашивает имя/ник (можно
+  пропустить, тогда «Малыш»). Хранится в `LearnerState.childName`, флаг
+  подтверждения — `slogomir_child_name_confirmed_v1`. Имя используется в
+  приветствии и вступлениях; для озвучки передаётся в TTS — это явно указано
+  в интерфейсе.
+- Вступления уровней: `buildLessonIntroText(levelId, childName)` в
+  `src/engine/lessons.ts` — тёплый текст с обращением по имени, `kind: 'child'`.
+  Не произносит целевую букву/слог/слово. Пилотное приветствие для
+  «Миша»/«Малыш» берёт локальный клип, для остальных имён — динамический TTS.
 - PWA: `public/manifest.webmanifest`, `public/sw.js`, иконки в `public/icons/`.
   Установка на домашний экран, офлайн-оболочка и локальные звуки; AI/TTS и
   аккаунт требуют интернет. Service worker регистрируется только в production.

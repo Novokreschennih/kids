@@ -15,6 +15,7 @@ import { LessonProgressDots } from './LessonProgressDots';
 import { LessonStepCompleteCard, LessonSubNav } from './LessonSubNav';
 
 interface Level4SentencesProps {
+  childName: string;
   soundEnabled: boolean;
   autoPlayIntro: boolean;
   selectedLesson?: LessonNumber;
@@ -35,6 +36,7 @@ interface Level4SentencesProps {
 }
 
 export const Level4Sentences: React.FC<Level4SentencesProps> = ({
+  childName,
   soundEnabled,
   autoPlayIntro,
   selectedLesson,
@@ -278,6 +280,7 @@ export const Level4Sentences: React.FC<Level4SentencesProps> = ({
       {!hideSubNav && (
         <LessonSubNav
           levelId={4}
+          childName={childName}
           activeLesson={activeLesson}
           completedLessons={completedLessons}
           accent="amber"

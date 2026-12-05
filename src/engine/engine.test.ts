@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { AUDITORY_TASKS, PHONEMES, SENTENCES, STORIES, SYLLABLES, WORDS } from './curriculum';
 import {
+  buildLessonIntroText,
   buildLetterDetectiveRound,
   buildMissingSyllablePuzzle,
   buildStorySequencePuzzle,
@@ -18,6 +19,7 @@ import {
   SOUND_DOMINO_ROUNDS,
   STORY_CLAIMS,
 } from './lessons';
+import { pilotGreetingText } from './letterPilot';
 import {
   awardStepXp,
   buildAiContextFromState,
@@ -512,7 +514,28 @@ test('formatFireflies formats Russian singular, paucal, and plural forms accurat
   assert.equal(formatFireflies(50), '50 светлячков');
 });
 
+test('child-facing lesson intros use the child name and stay warm', () => {
+  const intro = buildLessonIntroText(1, 'Алиса');
+  assert.ok(intro.includes('Алиса'));
+  assert.ok(!intro.startsWith('Уровень 1.'));
+  assert.ok(intro.toLowerCase().includes('букв'));
 
+  const fallback = buildLessonIntroText(2, '   ');
+  assert.ok(fallback.includes('Дружок'));
+  assert.ok(fallback.toLowerCase().includes('слог'));
+});
 
-
-
+test('pilot greeting addresses any child by name', () => {
+  assert.equal(
+    pilotGreetingText('Алиса'),
+    'Привет, Алиса! Давай поиграем со звуками!'
+  );
+  assert.equal(
+    pilotGreetingText('  Миша  '),
+    'Привет, Миша! Давай поиграем со звуками!'
+  );
+  assert.equal(
+    pilotGreetingText('   '),
+    'Привет! Давай поиграем со звуками!'
+  );
+});

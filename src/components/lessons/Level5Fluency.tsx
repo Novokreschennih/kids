@@ -448,6 +448,7 @@ export const Level5Fluency: React.FC<Level5FluencyProps> = ({
       {!hideSubNav && (
         <LessonSubNav
           levelId={5}
+          childName={state.childName}
           activeLesson={activeLesson}
           completedLessons={completedLessons}
           accent="violet"

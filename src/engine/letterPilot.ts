@@ -93,9 +93,10 @@ export function pilotContent(letterId: string): PilotLetterContent | null {
 }
 
 export function pilotGreetingText(childName: string): string {
-  return childName.trim() === 'Миша'
-    ? 'Привет, Миша! Давай поиграем со звуками!'
-    : 'Привет, Малыш! Давай поиграем со звуками!';
+  const name = childName.trim();
+  return name
+    ? `Привет, ${name}! Давай поиграем со звуками!`
+    : 'Привет! Давай поиграем со звуками!';
 }
 
 export function pilotTransitionText(letter: PhonemeUnit, letterIndex: number): string {

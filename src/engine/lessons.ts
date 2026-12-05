@@ -24,6 +24,22 @@ export interface LessonDefinition {
   subtitle: string;
 }
 
+const CHILD_LEVEL_INTROS: Record<number, string> = {
+  0: '{name}, привет! Включаем ушки: слушаем звуки, ловим рифмы и хлопаем слоги.',
+  1: '{name}, знакомимся с буквами! Найдём букву, обведём её и сыграем в сыщика.',
+  2: '{name}, садимся в поезд слогов! Согласный тянется к гласному — получается слог.',
+  3: '{name}, читаем слова и ищем картинки. Соберём слово из слогов.',
+  4: '{name}, читаем короткие предложения и выбираем подходящую картинку.',
+  5: '{name}, читаем маленькие истории и отвечаем на вопросы.',
+};
+
+/** Warm, child-facing level intro. Never speaks the target letter or word. */
+export function buildLessonIntroText(levelId: number, childName: string): string {
+  const name = childName.trim() || 'Дружок';
+  const template = CHILD_LEVEL_INTROS[levelId] ?? '{name}, начинаем урок!';
+  return template.replace('{name}', name);
+}
+
 export const LEVEL_LESSONS: Record<number, [LessonDefinition, LessonDefinition, LessonDefinition]> = {
   0: [
     {

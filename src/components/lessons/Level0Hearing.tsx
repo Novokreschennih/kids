@@ -191,6 +191,7 @@ export const Level0Hearing: React.FC<Level0HearingProps> = ({
       {!hideSubNav && (
         <LessonSubNav
           levelId={0}
+          childName={state.childName}
           activeLesson={activeLesson}
           completedLessons={completedLessons}
           accent="sky"

@@ -1,7 +1,7 @@
 import { PHONEMES, SYLLABLES } from '../engine/curriculum';
 import { LOCAL_PHRASE_CLIPS } from './localSpeechManifest';
 
-export type RussianSpeechKind = 'default' | 'phoneme' | 'syllable' | 'word' | 'sentence';
+export type RussianSpeechKind = 'default' | 'phoneme' | 'syllable' | 'word' | 'sentence' | 'child';
 
 let audioCtx: AudioContext | null = null;
 let audioInitialized = false;

@@ -1,0 +1,12 @@
+{
+  "defaultTheme": "forest",
+  "themes": [
+    {
+      "id": "forest",
+      "label": "Сказочный лес",
+      "tagline": "Умка, книжки и лесные тропинки",
+      "preview": "/src/assets/images/scenes/forest.webp",
+      "manifest": "/themes/forest/theme.json"
+    }
+  ]
+}

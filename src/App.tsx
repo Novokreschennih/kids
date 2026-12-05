@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { BookOpen, Lock, Map, Play, Volume2 } from 'lucide-react';
 import { ChildNamePrompt } from './components/ChildNamePrompt';
 import { CompanionPet } from './components/CompanionPet';
@@ -30,6 +30,8 @@ import {
   subscribeSpeechStatus,
 } from './utils/speech';
 import { scrollPageToTop } from './utils/scroll';
+import { ThemePicker } from './theme/ThemePicker';
+import { ThemeProvider, useThemeController } from './theme/ThemeContext';
 import { loadLearnerState, saveLearnerState } from './utils/storage';
 
 const ParentCabinetView = lazy(() =>
@@ -115,9 +117,33 @@ export default function App() {
   const [celebrationTick, setCelebrationTick] = useState(0);
   const prevWordsCountRef = useRef(state.unlockedWords.length);
 
+  const handleThemeChange = useCallback((themeId: string) => {
+    setState((prev) => ({
+      ...prev,
+      settings: { ...prev.settings, themeId },
+    }));
+  }, []);
+  const themeController = useThemeController(state.settings.themeId, handleThemeChange);
+  const { theme, themes, openPicker } = themeController;
+
   useEffect(() => {
     saveLearnerState(state);
   }, [state]);
+
+  // Only ask a child who already has a name and only when there are worlds to choose.
+  useEffect(() => {
+    if (showChildNamePrompt || showParentGate || purchaseIntent) return;
+    if (themes.length < 2) return;
+    if (state.settings.themeId) return;
+    openPicker();
+  }, [
+    showChildNamePrompt,
+    showParentGate,
+    purchaseIntent,
+    themes.length,
+    state.settings.themeId,
+    openPicker,
+  ]);
 
   useEffect(() => {
     scrollPageToTop();
@@ -324,7 +350,14 @@ export default function App() {
   }
 
   return (
-    <div className={rootClasses} data-tab={activeTab} data-audio-state={audioInitState}>
+    <ThemeProvider value={themeController}>
+      <div
+        className={rootClasses}
+        data-tab={activeTab}
+        data-audio-state={audioInitState}
+        data-theme={theme.id}
+        style={themeController.cssVariables}
+      >
       <StorybookBackdrop scene={storyScene} quiet={state.settings.quietAnimations} />
 
       <ConfettiBurst listenGlobal active={albumConfetti} onComplete={() => setAlbumConfetti(false)} />
@@ -656,6 +689,8 @@ export default function App() {
         </div>
       </footer>
 
+      <ThemePicker />
+
       {showChildNamePrompt && !showPartnerProgram && !purchaseIntent && (
         <ChildNamePrompt
           initialName={state.childName}
@@ -706,6 +741,7 @@ export default function App() {
           }}
         />
       )}
-    </div>
+      </div>
+    </ThemeProvider>
   );
 }

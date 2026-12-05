@@ -1,6 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { FOREST_THEME } from '../theme/defaultTheme';
+import { useTheme } from '../theme/ThemeContext';
+import { THEME_SCENES, type ThemeDefinition, type ThemeScene } from '../theme/types';
 
-export type StoryScene = 'meadow' | 'forest' | 'town' | 'castle' | 'parent';
+export type StoryScene = ThemeScene;
 
 interface StorybookBackdropProps {
   scene: StoryScene;
@@ -15,31 +18,6 @@ const SCENE_LABEL: Record<StoryScene, string> = {
   parent: 'Тихий кабинет',
 };
 
-const ALL_SCENES: StoryScene[] = ['meadow', 'forest', 'town', 'castle', 'parent'];
-
-const SCENE_ASSETS: Record<StoryScene, { desktop: string; mobile: string }> = {
-  meadow: {
-    desktop: '/src/assets/images/scenes/meadow.webp',
-    mobile: '/src/assets/images/scenes/meadow-mobile.webp',
-  },
-  forest: {
-    desktop: '/src/assets/images/scenes/forest.webp',
-    mobile: '/src/assets/images/scenes/forest-mobile.webp',
-  },
-  town: {
-    desktop: '/src/assets/images/scenes/town.webp',
-    mobile: '/src/assets/images/scenes/town-mobile.webp',
-  },
-  castle: {
-    desktop: '/src/assets/images/scenes/castle.webp',
-    mobile: '/src/assets/images/scenes/castle-mobile.webp',
-  },
-  parent: {
-    desktop: '/src/assets/images/scenes/parent.webp',
-    mobile: '/src/assets/images/scenes/parent-mobile.webp',
-  },
-};
-
 function prefersReducedMotion(): boolean {
   return (
     typeof window !== 'undefined' &&
@@ -48,18 +26,21 @@ function prefersReducedMotion(): boolean {
   );
 }
 
-function getPreferredAssetUrl(scene: StoryScene): string {
+function getPreferredAssetUrl(scene: StoryScene, theme: ThemeDefinition): string {
+  const asset = theme.scenes[scene] ?? FOREST_THEME.scenes[scene];
   const isMobile =
     typeof window !== 'undefined' &&
     typeof window.matchMedia === 'function' &&
     window.matchMedia('(max-width: 640px)').matches;
-  return isMobile ? SCENE_ASSETS[scene].mobile : SCENE_ASSETS[scene].desktop;
+  return isMobile ? asset.mobile ?? asset.desktop : asset.desktop;
 }
 
 export const StorybookBackdrop: React.FC<StorybookBackdropProps> = ({ scene, quiet = false }) => {
+  const { theme } = useTheme();
   const [activeScene, setActiveScene] = useState<StoryScene>(scene);
   const [leavingScene, setLeavingScene] = useState<StoryScene | null>(null);
   const [incomingLoaded, setIncomingLoaded] = useState<boolean>(true);
+  const [failedSceneUrl, setFailedSceneUrl] = useState<string | null>(null);
   const preloadedUrlsRef = useRef<Set<string>>(new Set());
   const preloadHoldersRef = useRef<Map<string, HTMLImageElement>>(new Map());
   const incomingImgRef = useRef<HTMLImageElement | null>(null);
@@ -68,24 +49,28 @@ export const StorybookBackdrop: React.FC<StorybookBackdropProps> = ({ scene, qui
   useEffect(() => {
     if (scene === activeScene) return;
 
-    const targetUrl = getPreferredAssetUrl(scene);
+    const targetUrl = getPreferredAssetUrl(scene, theme);
     const alreadyCached = preloadedUrlsRef.current.has(targetUrl);
 
     setLeavingScene(activeScene);
     setActiveScene(scene);
     setIncomingLoaded(alreadyCached);
-  }, [scene, activeScene]);
+  }, [scene, activeScene, theme]);
 
   // Ensure cached <img> elements (e.g. from browser cache) resolve immediately if onLoad fired before mount.
   useEffect(() => {
     const img = incomingImgRef.current;
     if (!img) return;
     if (img.complete && img.naturalWidth > 0) {
-      const currentSrc = img.currentSrc || getPreferredAssetUrl(activeScene);
+      const currentSrc = img.currentSrc || getPreferredAssetUrl(activeScene, theme);
       preloadedUrlsRef.current.add(currentSrc);
       setIncomingLoaded(true);
     }
-  }, [activeScene]);
+  }, [activeScene, theme]);
+
+  useEffect(() => {
+    setFailedSceneUrl(null);
+  }, [theme.id]);
 
   // Clear the previous scene layer once the incoming crossfade completes.
   useEffect(() => {
@@ -99,14 +84,14 @@ export const StorybookBackdrop: React.FC<StorybookBackdropProps> = ({ scene, qui
     return () => window.clearTimeout(timer);
   }, [leavingScene, incomingLoaded, quiet]);
 
-  // Preload the remaining scenes during browser idle time for instant level/tab changes.
+  // Preload the remaining scenes of the active theme during browser idle time.
   useEffect(() => {
     if (typeof window === 'undefined') return;
 
     const preloadOthers = () => {
-      for (const candidate of ALL_SCENES) {
+      for (const candidate of THEME_SCENES) {
         if (candidate === activeScene) continue;
-        const url = getPreferredAssetUrl(candidate);
+        const url = getPreferredAssetUrl(candidate, theme);
         if (preloadedUrlsRef.current.has(url) || preloadHoldersRef.current.has(url)) continue;
         const img = new Image();
         img.decoding = 'async';
@@ -134,23 +119,31 @@ export const StorybookBackdrop: React.FC<StorybookBackdropProps> = ({ scene, qui
 
     const timeoutId = window.setTimeout(preloadOthers, 900);
     return () => window.clearTimeout(timeoutId);
-  }, [activeScene]);
+  }, [activeScene, theme]);
 
   const handleIncomingLoad = (event: React.SyntheticEvent<HTMLImageElement>) => {
     const img = event.currentTarget;
-    const loadedSrc = img.currentSrc || getPreferredAssetUrl(activeScene);
+    const loadedSrc = img.currentSrc || getPreferredAssetUrl(activeScene, theme);
     preloadedUrlsRef.current.add(loadedSrc);
     setIncomingLoaded(true);
   };
 
-  const activeAssets = SCENE_ASSETS[activeScene];
-  const leavingAssets = leavingScene && leavingScene !== activeScene ? SCENE_ASSETS[leavingScene] : null;
+  const activeThemeAsset = theme.scenes[activeScene] ?? FOREST_THEME.scenes[activeScene];
+  const activeAssets =
+    failedSceneUrl && activeThemeAsset.desktop === failedSceneUrl
+      ? FOREST_THEME.scenes[activeScene]
+      : activeThemeAsset;
+  const leavingAssets =
+    leavingScene && leavingScene !== activeScene
+      ? theme.scenes[leavingScene] ?? FOREST_THEME.scenes[leavingScene]
+      : null;
   const incomingStateClass = incomingLoaded ? 'is-ready' : 'is-waiting';
 
   return (
     <div
       className={`playful-backdrop storybook-backdrop ${quiet ? 'storybook-quiet' : ''}`}
       data-scene={activeScene}
+      data-theme={theme.id}
       aria-hidden="true"
       data-scene-label={SCENE_LABEL[activeScene]}
     >
@@ -160,7 +153,11 @@ export const StorybookBackdrop: React.FC<StorybookBackdropProps> = ({ scene, qui
           className="storybook-scene-layer storybook-scene-layer--leaving"
           data-scene-layer={leavingScene}
         >
-          <source media="(max-width: 640px)" srcSet={leavingAssets.mobile} type="image/webp" />
+          <source
+            media="(max-width: 640px)"
+            srcSet={leavingAssets.mobile ?? leavingAssets.desktop}
+            type="image/webp"
+          />
           <img
             className="storybook-scene-image storybook-scene-image--underlay"
             src={leavingAssets.desktop}
@@ -175,7 +172,11 @@ export const StorybookBackdrop: React.FC<StorybookBackdropProps> = ({ scene, qui
         className={`storybook-scene-layer storybook-scene-layer--active ${incomingStateClass}`}
         data-scene-layer={activeScene}
       >
-        <source media="(max-width: 640px)" srcSet={activeAssets.mobile} type="image/webp" />
+        <source
+          media="(max-width: 640px)"
+          srcSet={activeAssets.mobile ?? activeAssets.desktop}
+          type="image/webp"
+        />
         <img
           ref={incomingImgRef}
           className={`storybook-scene-image ${incomingStateClass}`}
@@ -185,6 +186,7 @@ export const StorybookBackdrop: React.FC<StorybookBackdropProps> = ({ scene, qui
           loading="eager"
           fetchPriority="high"
           onLoad={handleIncomingLoad}
+          onError={() => setFailedSceneUrl(activeAssets.desktop)}
         />
       </picture>
       <div className="storybook-scene-veil" />

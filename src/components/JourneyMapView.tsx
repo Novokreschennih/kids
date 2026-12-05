@@ -1,5 +1,5 @@
 import React from 'react';
-import { Check, Star } from 'lucide-react';
+import { Check, Palette, Star } from 'lucide-react';
 import umkaPortraitImg from '../assets/images/companion_owl_umka_1796011483290.jpg';
 import fairytaleMapWorldImg from '../assets/images/fairytale_map_world_1796470295543.jpg';
 import { LEVELS } from '../engine/curriculum';
@@ -7,6 +7,7 @@ import { getCurrentCompanionStatus } from '../engine/gamification';
 import { getLevelReadiness, LearnerState } from '../engine/mastery';
 import { PILOT_LETTER_IDS, pilotLetter } from '../engine/letterPilot';
 import { StationArtId, StorybookStationArt } from './StorybookStationArt';
+import { useTheme } from '../theme/ThemeContext';
 
 interface JourneyMapViewProps {
   state: LearnerState;
@@ -89,6 +90,7 @@ export const JourneyMapView: React.FC<JourneyMapViewProps> = ({
   onStartLevel,
   onStartWarmup,
 }) => {
+  const { themes, openPicker } = useTheme();
   const companion = getCurrentCompanionStatus(state);
   const pilotCurrentLetter = pilotLetter(
     PILOT_LETTER_IDS[state.letterPilot.letterIndex] ?? PILOT_LETTER_IDS[0]
@@ -279,6 +281,19 @@ export const JourneyMapView: React.FC<JourneyMapViewProps> = ({
           aria-hidden="true"
           className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_50%_46%,rgba(255,252,240,0.46)_0%,rgba(255,250,235,0.16)_68%,rgba(255,250,235,0.06)_100%)]"
         />
+
+        {themes.length > 1 && (
+          <button
+            type="button"
+            onClick={openPicker}
+            data-testid="change-theme-btn"
+            aria-label="Сменить мир"
+            title="Сменить мир"
+            className="absolute right-3 top-3 z-30 inline-flex h-10 w-10 items-center justify-center rounded-xl border border-[#D4B47A]/70 bg-[#FFFDF9]/95 text-amber-900 shadow-sm hover:bg-white hover:text-amber-950 cursor-pointer"
+          >
+            <Palette className="h-4 w-4" />
+          </button>
+        )}
 
         <div className="relative mx-auto w-full max-w-sm lg:hidden" data-testid="fairytale-path-mobile">
           <svg

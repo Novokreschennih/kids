@@ -1,4 +1,6 @@
 import React, { useState } from 'react';
+import { useTheme } from '../theme/ThemeContext';
+import type { ThemeArtAsset } from '../theme/types';
 import companionUmkaImg from '../assets/images/companion_owl_umka_1796011483290.jpg';
 import lessonBunnyImg from '../assets/images/lesson_clapping_bunny_1796470296983.jpg';
 import lessonMagicLettersImg from '../assets/images/lesson_magic_letters_1796470297624.jpg';
@@ -74,21 +76,35 @@ export const StorybookStationArt: React.FC<StorybookStationArtProps> = ({
   artId,
   className = 'w-full h-full',
 }) => {
-  const [failedArtId, setFailedArtId] = useState<string | null>(null);
-  const asset = WATERCOLOR_ART_MAP[artId];
+  const { theme } = useTheme();
+  const [failedSrc, setFailedSrc] = useState<string | null>(null);
+  const themedAsset: ThemeArtAsset | undefined =
+    theme.stations?.[artId] ?? theme.lessons?.[artId];
+  const defaultAsset = WATERCOLOR_ART_MAP[artId];
+  const primary = themedAsset ?? defaultAsset;
+  const asset =
+    primary && primary.src !== failedSrc
+      ? primary
+      : defaultAsset && defaultAsset.src !== failedSrc
+        ? defaultAsset
+        : null;
+  const usingThemedAsset = Boolean(themedAsset && asset === themedAsset);
 
-  if (asset && failedArtId !== artId) {
+  if (asset) {
     return (
       <div className={`${className} overflow-hidden bg-[#FDFBF6]`}>
         <img
+          key={asset.src}
           src={asset.src}
           alt=""
           aria-hidden="true"
           referrerPolicy="no-referrer"
-          loading="eager"
+          loading={usingThemedAsset ? 'lazy' : 'eager'}
           decoding="async"
-          onError={() => setFailedArtId(artId)}
-          className={`h-full w-full object-cover ${asset.posClass ?? 'object-center'} ${asset.scaleClass}`}
+          onError={() => setFailedSrc(asset.src)}
+          className={`h-full w-full object-cover ${asset.posClass ?? 'object-center'} ${
+            asset.scaleClass ?? 'scale-100'
+          }`}
         />
       </div>
     );

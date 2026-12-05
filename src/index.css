@@ -5,6 +5,10 @@
     --font-sans: 'Manrope', system-ui, -apple-system, sans-serif;
     --font-display: 'Nunito', 'Manrope', system-ui, sans-serif;
     --font-mono: 'IBM Plex Mono', monospace;
+    --theme-accent: #0ea5e9;
+    --theme-accent-soft: #e0f2fe;
+    --theme-surface: #fffdf9;
+    --theme-ink: #0f172a;
   }
 
   body {

@@ -539,3 +539,17 @@ test('pilot greeting addresses any child by name', () => {
     'Привет! Давай поиграем со звуками!'
   );
 });
+
+test('theme choice defaults to empty and survives state normalization', () => {
+  const initial = createInitialLearnerState(1_000);
+  assert.equal(initial.settings.themeId, '');
+
+  const normalized = normalizeLearnerStateForToday(
+    {
+      ...initial,
+      settings: { ...initial.settings, themeId: 'heroes' },
+    },
+    1_000
+  );
+  assert.equal(normalized.settings.themeId, 'heroes');
+});

@@ -58,6 +58,7 @@ function isStaticAsset(url) {
     (url.pathname.startsWith('/assets/') ||
       url.pathname.startsWith('/audio/') ||
       url.pathname.startsWith('/src/assets/') ||
+      url.pathname.startsWith('/themes/') ||
       url.pathname.startsWith('/icons/') ||
       /\.(?:css|js|mjs|png|jpe?g|webp|svg|gif|woff2?|ttf|otf|mp3|wav|ogg|m4a)$/i.test(
         url.pathname
@@ -79,6 +80,30 @@ self.addEventListener('fetch', (event) => {
 
   const url = new URL(request.url);
   if (isBackendRequest(url)) return;
+
+  const isThemeManifest =
+    url.pathname === '/themes/index.json' ||
+    /^\/themes\/[^/]+\/theme\.json$/.test(url.pathname);
+
+  if (isThemeManifest) {
+    event.respondWith(
+      (async () => {
+        try {
+          const response = await fetch(request);
+          if (response && response.ok) {
+            const cache = await caches.open(STATIC_CACHE);
+            await cache.put(request, response.clone());
+          }
+          return response;
+        } catch {
+          return (
+            (await caches.match(request, { ignoreVary: true })) || Response.error()
+          );
+        }
+      })()
+    );
+    return;
+  }
 
   if (request.mode === 'navigate') {
     event.respondWith(

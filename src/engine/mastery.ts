@@ -37,6 +37,8 @@ export interface LearnerSettings {
   quietAnimations: boolean;
   showHints: boolean;
   autoPlayLessonIntro: boolean;
+  /** Empty means "not chosen yet"; the UI resolves it to the default forest theme. */
+  themeId: string;
 }
 
 const DEFAULT_SETTINGS: LearnerSettings = {
@@ -48,6 +50,7 @@ const DEFAULT_SETTINGS: LearnerSettings = {
   quietAnimations: false,
   showHints: true,
   autoPlayLessonIntro: true,
+  themeId: '',
 };
 
 export interface LetterPilotProgress {
@@ -264,11 +267,15 @@ export function normalizeLearnerStateForToday(state: LearnerState, now = Date.no
       : buildFallbackDailyActivityFromItems(mergedItems);
 
   const pilot = state.letterPilot;
+  const mergedSettings = { ...DEFAULT_SETTINGS, ...state.settings };
   const normalizedBase = {
     ...state,
     items: mergedItems,
     dailyActivity,
-    settings: { ...DEFAULT_SETTINGS, ...state.settings },
+    settings: {
+      ...mergedSettings,
+      themeId: typeof mergedSettings.themeId === 'string' ? mergedSettings.themeId.trim() : '',
+    },
     letterPilot: {
       ...DEFAULT_LETTER_PILOT,
       ...(pilot && typeof pilot === 'object' ? pilot : {}),

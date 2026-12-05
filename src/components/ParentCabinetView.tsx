@@ -12,6 +12,7 @@ import {
   Type,
   Eye,
   Volume2,
+  Palette,
 } from 'lucide-react';
 import {
   Bar,
@@ -24,6 +25,7 @@ import {
 } from 'recharts';
 import { OFFLINE_ACTIVITIES, PHONEMES, SYLLABLES } from '../engine/curriculum';
 import { speakRussian } from '../utils/speech';
+import { useTheme } from '../theme/ThemeContext';
 import {
   buildAiContextFromState,
   DailyExercisePoint,
@@ -75,6 +77,7 @@ export const ParentCabinetView: React.FC<ParentCabinetViewProps> = ({
   onSeedDemoProgress,
   onReturnToChild,
 }) => {
+  const { theme, themes, openPicker } = useTheme();
   const [activeTab, setActiveTab] = useState<ParentCabinetTab>(initialTab);
   const [chartDays, setChartDays] = useState<7 | 14>(7);
   const [voiceClearedMsg, setVoiceClearedMsg] = useState(false);
@@ -681,6 +684,31 @@ export const ParentCabinetView: React.FC<ParentCabinetViewProps> = ({
               </div>
               <p className="text-xs text-slate-500">
                 Так Умка будет обращаться к ребёнку в начале урока. Имя хранится в профиле на этом устройстве; для озвучки передаётся в сервис синтеза речи.
+              </p>
+            </div>
+
+            <div className="border-t border-slate-200 pt-4 space-y-2" data-testid="theme-setting">
+              <div className="flex items-center gap-2">
+                <Palette className="h-4 w-4 text-violet-700" />
+                <h3 className="text-sm font-semibold text-slate-800">Мир приложения</h3>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="rounded-xl bg-violet-50 px-3 py-2 text-sm font-bold text-violet-900">
+                  {theme.label}
+                </span>
+                <button
+                  type="button"
+                  onClick={openPicker}
+                  className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-violet-200 bg-white px-3 py-2 text-xs font-extrabold text-violet-800 hover:bg-violet-50 cursor-pointer"
+                >
+                  <Palette className="h-4 w-4" />
+                  Сменить мир
+                </button>
+              </div>
+              <p className="text-xs text-slate-500">
+                {themes.length > 1
+                  ? 'Мир меняет только оформление: фоны и картинки станций. Уроки, прогресс и голос Умки остаются прежними.'
+                  : 'Пока доступен один мир. Новые миры появятся позже — их можно добавить без изменения уроков.'}
               </p>
             </div>
           </section>

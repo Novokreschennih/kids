@@ -127,6 +127,9 @@ export function normalizeThemeManifest(
       FOREST_THEME.preview,
     palette: normalizePalette(raw.palette),
     scenes,
+    map: raw.map
+      ? normalizeSceneAsset(raw.map, baseUrl, FOREST_THEME.scenes.forest)
+      : undefined,
     stations: normalizeArtMap(raw.stations, baseUrl),
     lessons: normalizeArtMap(raw.lessons, baseUrl),
   };

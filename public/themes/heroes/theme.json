@@ -1,0 +1,62 @@
+{
+  "id": "heroes",
+  "label": "Город героев",
+  "tagline": "Крыши, плащи и большие буквы",
+  "version": 1,
+  "preview": "/themes/heroes/preview.webp",
+  "palette": {
+    "accent": "#e11d48",
+    "accentSoft": "#ffe4e6",
+    "surface": "#fffdf9",
+    "ink": "#0f172a"
+  },
+  "scenes": {
+    "meadow": {
+      "desktop": "/themes/heroes/scenes/meadow.webp"
+    },
+    "forest": {
+      "desktop": "/themes/heroes/scenes/forest.webp"
+    },
+    "town": {
+      "desktop": "/themes/heroes/scenes/town.webp"
+    },
+    "castle": {
+      "desktop": "/themes/heroes/scenes/castle.webp"
+    },
+    "parent": {
+      "desktop": "/themes/heroes/scenes/parent.webp"
+    }
+  },
+  "stations": {
+    "warmup": "/themes/heroes/stations/warmup.webp",
+    "level_0": "/themes/heroes/stations/level_0.webp",
+    "level_1": "/themes/heroes/stations/level_1.webp",
+    "level_2": "/themes/heroes/stations/level_2.webp",
+    "level_3": "/themes/heroes/stations/level_3.webp",
+    "level_4": "/themes/heroes/stations/level_4.webp",
+    "level_5": "/themes/heroes/stations/level_5.webp"
+  },
+  "lessons": {
+    "l0_1": "/themes/heroes/stations/level_0.webp",
+    "l0_2": "/themes/heroes/stations/level_4.webp",
+    "l0_3": "/themes/heroes/stations/level_5.webp",
+    "l1_1": "/themes/heroes/stations/level_1.webp",
+    "l1_2": "/themes/heroes/stations/level_2.webp",
+    "l1_3": "/themes/heroes/stations/level_3.webp",
+    "l2_1": "/themes/heroes/stations/level_2.webp",
+    "l2_2": "/themes/heroes/stations/level_0.webp",
+    "l2_3": "/themes/heroes/stations/level_5.webp",
+    "l3_1": "/themes/heroes/stations/level_3.webp",
+    "l3_2": "/themes/heroes/stations/level_4.webp",
+    "l3_3": "/themes/heroes/stations/level_1.webp",
+    "l4_1": "/themes/heroes/stations/level_4.webp",
+    "l4_2": "/themes/heroes/stations/level_0.webp",
+    "l4_3": "/themes/heroes/stations/level_5.webp",
+    "l5_1": "/themes/heroes/stations/level_5.webp",
+    "l5_2": "/themes/heroes/stations/level_3.webp",
+    "l5_3": "/themes/heroes/stations/warmup.webp"
+  },
+  "map": {
+    "desktop": "/themes/heroes/scenes/forest.webp"
+  }
+}

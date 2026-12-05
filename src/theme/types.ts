@@ -30,6 +30,8 @@ export interface ThemeDefinition {
   preview?: string;
   palette: ThemePalette;
   scenes: Record<ThemeScene, ThemeSceneAsset>;
+  /** Optional wide map background for the journey screen. Missing falls back to the bundled forest map. */
+  map?: ThemeSceneAsset;
   /** Optional overrides for station cards. Missing entries fall back to the bundled forest art. */
   stations?: ThemeArtMap;
   /** Optional overrides for lesson cards. Missing entries fall back to the bundled forest art. */

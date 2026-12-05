@@ -7,6 +7,13 @@
       "tagline": "Умка, книжки и лесные тропинки",
       "preview": "/src/assets/images/scenes/forest.webp",
       "manifest": "/themes/forest/theme.json"
+    },
+    {
+      "id": "heroes",
+      "label": "Город героев",
+      "tagline": "Крыши, плащи и большие буквы",
+      "preview": "/themes/heroes/preview.webp",
+      "manifest": "/themes/heroes/theme.json"
     }
   ]
 }

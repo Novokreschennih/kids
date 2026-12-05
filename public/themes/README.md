@@ -60,6 +60,8 @@ public/themes/
 
 - `tagline` — подпись на карточке;
 - `preview` — картинка для выбора мира;
+- `map` — необязательный широкий фон карты мира (`desktop`, `mobile`);
+  если не задан, используется текущая карта леса;
 - `palette` — `accent`, `accentSoft`, `surface`, `ink` (CSS-переменные
   `--theme-accent`, `--theme-accent-soft`, `--theme-surface`, `--theme-ink`);
 - `stations` — переопределения картинок станций (`warmup`, `level_0`…`level_5`);
@@ -71,6 +73,7 @@ public/themes/
 Пример станции:
 
 ```json
+"map": { "desktop": "/themes/heroes/map.webp" },
 "stations": {
   "warmup": { "src": "/themes/heroes/stations/warmup.webp", "scaleClass": "scale-[1.1]" },
   "level_0": "/themes/heroes/stations/level_0.webp"

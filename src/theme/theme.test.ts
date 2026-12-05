@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { DEFAULT_THEME_ID, DEFAULT_THEME_INDEX, FOREST_THEME } from './defaultTheme';
 import {
@@ -98,4 +99,25 @@ test('resolveAssetUrl keeps absolute URLs and resolves relative paths', () => {
     resolveAssetUrl('https://cdn.example.com/preview.webp', '/themes/heroes/theme.json'),
     'https://cdn.example.com/preview.webp'
   );
+});
+
+test('every theme listed in public index has a valid manifest', () => {
+  const publicDir = fileURLToPath(new URL('../../public', import.meta.url));
+  const indexRaw = JSON.parse(
+    readFileSync(path.join(publicDir, 'themes/index.json'), 'utf8')
+  ) as unknown;
+  const index = normalizeThemeIndex(indexRaw);
+
+  for (const entry of index.themes) {
+    const manifestPath = path.join(publicDir, entry.manifest.replace(/^\//, ''));
+    const manifestRaw = JSON.parse(readFileSync(manifestPath, 'utf8')) as unknown;
+    const theme = normalizeThemeManifest(manifestRaw, entry);
+    assert.equal(theme.id, entry.id);
+    assert.ok(theme.scenes.meadow.desktop);
+    assert.ok(theme.scenes.forest.desktop);
+    assert.ok(theme.scenes.town.desktop);
+    assert.ok(theme.scenes.castle.desktop);
+    assert.ok(theme.scenes.parent.desktop);
+    if (theme.map) assert.ok(theme.map.desktop);
+  }
 });

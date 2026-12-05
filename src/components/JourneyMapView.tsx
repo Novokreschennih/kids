@@ -90,7 +90,7 @@ export const JourneyMapView: React.FC<JourneyMapViewProps> = ({
   onStartLevel,
   onStartWarmup,
 }) => {
-  const { themes, openPicker } = useTheme();
+  const { theme, themes, openPicker } = useTheme();
   const companion = getCurrentCompanionStatus(state);
   const pilotCurrentLetter = pilotLetter(
     PILOT_LETTER_IDS[state.letterPilot.letterIndex] ?? PILOT_LETTER_IDS[0]
@@ -271,7 +271,7 @@ export const JourneyMapView: React.FC<JourneyMapViewProps> = ({
         className="hc-surface relative flex-1 flex flex-col justify-center overflow-hidden rounded-3xl border-2 border-[#D4B47A] bg-[#F5F9EC] px-3 py-4 sm:px-8 sm:py-5 lg:min-h-[calc(100vh-15.6rem)] shadow-[0_18px_48px_rgba(88,63,28,0.16)]"
       >
         <img
-          src={fairytaleMapWorldImg}
+          src={theme.map?.desktop ?? fairytaleMapWorldImg}
           alt=""
           aria-hidden="true"
           referrerPolicy="no-referrer"

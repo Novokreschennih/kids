@@ -26,6 +26,7 @@ import {
   initAudioOnUserGesture,
   isAudioInitialized,
   playSoftChime,
+  prefetchRussianSpeech,
   subscribeAudioInit,
   subscribeSpeechStatus,
 } from './utils/speech';
@@ -125,6 +126,17 @@ export default function App() {
   }, []);
   const themeController = useThemeController(state.settings.themeId, handleThemeChange);
   const { theme, themes, openPicker } = themeController;
+
+  // Warm only the child's name. Greeting and level intros use bundled
+  // templates, so one short name clip is enough for every intro.
+  const prefetchChildAudio = useCallback(
+    (name: string) => {
+      if (!state.settings.soundEnabled) return;
+      const childName = name.trim() || 'Малыш';
+      prefetchRussianSpeech([childName], true, false, 'child', 0.9);
+    },
+    [state.settings.soundEnabled]
+  );
 
   useEffect(() => {
     saveLearnerState(state);
@@ -572,10 +584,12 @@ export default function App() {
               hasLocalAudioClips={hasLocalAudioClips}
               initialTab={parentInitialTab}
               onUpdateChildName={(name) => {
+                const nextName = name || 'Малыш';
                 setState((prev) => ({
                   ...prev,
-                  childName: name || 'Малыш',
+                  childName: nextName,
                 }));
+                prefetchChildAudio(nextName);
                 try {
                   window.localStorage.setItem(CHILD_NAME_CONFIRMED_KEY, '1');
                 } catch {
@@ -697,6 +711,7 @@ export default function App() {
           soundEnabled={state.settings.soundEnabled}
           onSave={(name) => {
             setState((prev) => ({ ...prev, childName: name }));
+            prefetchChildAudio(name);
             try {
               window.localStorage.setItem(CHILD_NAME_CONFIRMED_KEY, '1');
             } catch {
@@ -705,11 +720,13 @@ export default function App() {
             setShowChildNamePrompt(false);
           }}
           onSkip={() => {
+            const nextName =
+              !state.childName.trim() || state.childName === 'Миша' ? 'Малыш' : state.childName;
             setState((prev) => ({
               ...prev,
-              childName:
-                !prev.childName.trim() || prev.childName === 'Миша' ? 'Малыш' : prev.childName,
+              childName: nextName,
             }));
+            prefetchChildAudio(nextName);
             try {
               window.localStorage.setItem(CHILD_NAME_CONFIRMED_KEY, '1');
             } catch {

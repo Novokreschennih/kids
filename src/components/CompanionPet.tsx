@@ -1,7 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { CHILD_GREETING_TEMPLATE } from '../engine/lessons';
 import { LearnerState } from '../engine/mastery';
 import { formatFireflies, getPetProgress } from '../engine/gamification';
-import { playSoftChime, speakRussian } from '../utils/speech';
+import { playSoftChime, speakSpeechSequence } from '../utils/speech';
 import { FireflyIcon } from './FireflyIcon';
 import { UmkaAvatar } from './UmkaAvatar';
 
@@ -55,7 +56,17 @@ export const CompanionPet: React.FC<CompanionPetProps> = ({
   const handleUmkaChirp = () => {
     setTapBounceTick((t) => t + 1);
     playSoftChime('celebrate', state.settings.soundEnabled);
-    speakRussian(`Привет, ${state.childName}! Давай поиграем со звуками!`, state.settings.soundEnabled, 0.9, 'child');
+    const name = state.childName.trim() || 'Малыш';
+    speakSpeechSequence(
+      [
+        { text: name, kind: 'child', rate: 0.9 },
+        { text: CHILD_GREETING_TEMPLATE, kind: 'sentence', rate: 0.9 },
+      ],
+      state.settings.soundEnabled,
+      `Привет, ${name}! Давай поиграем со звуками!`,
+      0.9,
+      'child'
+    );
   };
 
   return (

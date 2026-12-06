@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowRight, Check, CheckCircle2, Sparkles, Star, Volume2 } from 'lucide-react';
+import { CHILD_GREETING_TEMPLATE } from '../../engine/lessons';
 import { LearnerState, LetterPilotProgress } from '../../engine/mastery';
 import {
   PILOT_LETTER_IDS,
@@ -19,6 +20,7 @@ import {
   playLocalSpeechSequence,
   playSoftChime,
   speakRussian,
+  speakSpeechSequence,
   stopActiveSpeech,
 } from '../../utils/speech';
 import { StoryIllustration } from '../StoryIllustration';
@@ -139,9 +141,19 @@ export const Level1LetterPilot: React.FC<Level1LetterPilotProps> = ({
     introTimerRef.current = window.setTimeout(() => {
       introTimerRef.current = null;
       if (needsDynamicGreeting) {
-        // Arbitrary child names have no bundled greeting; use the warm TTS voice
-        // for the greeting and task together instead of silently skipping the name.
-        speakRussian(`${greetingText} ${taskText}`, soundEnabled, 0.9, 'child');
+        // Only the name needs fresh TTS; the greeting and task are bundled.
+        const name = state.childName.trim() || 'Малыш';
+        speakSpeechSequence(
+          [
+            { text: name, kind: 'child', rate: 0.9 },
+            { text: CHILD_GREETING_TEMPLATE, kind: 'sentence', rate: 0.9 },
+            { text: taskText, kind: 'sentence', rate: 0.85 },
+          ],
+          soundEnabled,
+          `${greetingText} ${taskText}`,
+          0.9,
+          'child'
+        );
         return;
       }
       void playLocalSpeechSequence(paths, soundEnabled);

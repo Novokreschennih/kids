@@ -12,6 +12,8 @@ import {
   WORDS,
 } from '../engine/curriculum';
 import {
+  CHILD_GREETING_TEMPLATE,
+  CHILD_LEVEL_INTRO_TEMPLATES,
   CLOSED_SYLLABLES,
   CLOZE_SENTENCES,
   ODD_ONE_OUT_TASKS,
@@ -26,6 +28,11 @@ import {
 } from '../engine/letterPilot';
 import { LOCAL_PHRASE_CLIPS } from './localSpeechManifest';
 import {
+  clearSpeechCacheMemoryForTests,
+  getCachedSpeechAudio,
+  setCachedSpeechAudio,
+} from './speechCache';
+import {
   __resetAudioForTests,
   getAudioInitState,
   getLocalSpeechClipPath,
@@ -34,6 +41,7 @@ import {
   playSoftChime,
   prefetchRussianSpeech,
   speakRussian,
+  speakSpeechSequence,
   subscribeSpeechStatus,
 } from './speech';
 
@@ -195,6 +203,75 @@ test('playSoftChime checks isAudioInitialized, resumes suspended AudioContext, a
   // Upgrading to 'celebrate' adds sparkle top notes without repeating base notes
   playSoftChime('celebrate', true);
   assert.equal(mock.getStartedOscillators().length, 5);
+});
+
+test('speech cache keeps audio in memory when IndexedDB is unavailable', async () => {
+  clearSpeechCacheMemoryForTests();
+  const buffer = new TextEncoder().encode('RIFFcachedwav').buffer;
+  await setCachedSpeechAudio('remote:child:0.90:привет', buffer);
+  const cached = await getCachedSpeechAudio('remote:child:0.90:привет');
+  assert.ok(cached);
+  assert.equal(cached.byteLength, buffer.byteLength);
+});
+
+test('speakRussian reuses a persisted phrase without another network request', async () => {
+  __resetAudioForTests();
+  setupMockBrowserAudio('running', { withSpeechSynthesis: true, withDecode: true });
+  const text = 'Привет, Алиса!';
+  const buffer = new TextEncoder().encode('RIFFpersisted').buffer;
+  await setCachedSpeechAudio(`remote:child:0.90:${text.toLowerCase()}`, buffer);
+
+  let fetchCalls = 0;
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = (async () => {
+    fetchCalls += 1;
+    throw new Error('network should not be used');
+  }) as unknown as typeof fetch;
+
+  try {
+    speakRussian(text, true, 0.9, 'child');
+    await new Promise((r) => setTimeout(r, 30));
+    assert.equal(fetchCalls, 0);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test('speech sequence uses one TTS request for the name and a bundled template clip', async () => {
+  __resetAudioForTests();
+  const mock = setupMockBrowserAudio('running', { withSpeechSynthesis: true, withDecode: true });
+  const urls: string[] = [];
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = (async (input: RequestInfo | URL) => {
+    const url = String(input);
+    urls.push(url);
+    if (url === '/api/tts') {
+      return {
+        ok: true,
+        json: async () => ({ audioBase64: btoa('RIFFname'), mimeType: 'audio/wav' }),
+      };
+    }
+    return {
+      ok: true,
+      arrayBuffer: async () => new TextEncoder().encode('RIFFtemplate').buffer,
+    };
+  }) as unknown as typeof fetch;
+
+  try {
+    speakSpeechSequence(
+      [
+        { text: 'Алиса', kind: 'child', rate: 0.9 },
+        { text: CHILD_GREETING_TEMPLATE, kind: 'sentence', rate: 0.9 },
+      ],
+      true
+    );
+    await new Promise((r) => setTimeout(r, 40));
+
+    assert.deepEqual(urls, ['/api/tts', getLocalSpeechClipPath(CHILD_GREETING_TEMPLATE, 'sentence')]);
+    assert.equal(mock.getStartedBuffers().length, 2);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
 });
 
 test('speakRussian plays server WAV audio when /api/tts succeeds and initializes audio context', async () => {
@@ -426,6 +503,20 @@ test('all repeated curriculum prompts, words, sentences, stories, and UI feedbac
   }
   for (const lvl of LEVELS) {
     assert.ok(getLocalSpeechClipPath(`Уровень ${lvl.id}. ${lvl.title}. ${lvl.goal}`, 'sentence'));
+  }
+  assert.ok(
+    getLocalSpeechClipPath('Разминка дня. Слушай задание.', 'sentence'),
+    'Missing warmup intro clip'
+  );
+  assert.ok(
+    getLocalSpeechClipPath(CHILD_GREETING_TEMPLATE, 'sentence'),
+    'Missing fixed child greeting clip'
+  );
+  for (const template of Object.values(CHILD_LEVEL_INTRO_TEMPLATES)) {
+    assert.ok(
+      getLocalSpeechClipPath(template, 'sentence'),
+      `Missing fixed level intro template clip: ${template}`
+    );
   }
   for (const odd of ODD_ONE_OUT_TASKS) {
     assert.ok(getLocalSpeechClipPath(odd.promptAudio, 'sentence'), `Missing odd prompt: ${odd.promptAudio}`);

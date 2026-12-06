@@ -1,6 +1,6 @@
 import { useEffect, useMemo } from 'react';
-import { buildLessonIntroText } from '../../engine/lessons';
-import { speakRussian } from '../../utils/speech';
+import { buildLessonIntroTemplate, buildLessonIntroText } from '../../engine/lessons';
+import { speakSpeechSequence } from '../../utils/speech';
 
 interface UseLessonIntroOptions {
   levelId: number;
@@ -26,16 +26,29 @@ export function useLessonIntro({
     [levelId, childName]
   );
 
+  const playIntro = () => {
+    const name = childName.trim() || 'Малыш';
+    const template = buildLessonIntroTemplate(levelId);
+    speakSpeechSequence(
+      [
+        { text: name, kind: 'child', rate: 0.9 },
+        { text: template, kind: 'sentence', rate: 0.9 },
+      ],
+      soundEnabled,
+      buildLessonIntroText(levelId, name),
+      0.9,
+      'child'
+    );
+  };
+
   useEffect(() => {
     if (!introText || !soundEnabled || !autoPlay || completed) return;
-    const timer = window.setTimeout(() => {
-      speakRussian(introText, soundEnabled, 0.9, 'child');
-    }, 350);
+    const timer = window.setTimeout(playIntro, 350);
     return () => window.clearTimeout(timer);
-  }, [introText, soundEnabled, autoPlay, completed]);
+  }, [introText, soundEnabled, autoPlay, completed, levelId, childName]);
 
   return {
     introText,
-    replayIntro: () => speakRussian(introText, soundEnabled, 0.9, 'child'),
+    replayIntro: playIntro,
   };
 }

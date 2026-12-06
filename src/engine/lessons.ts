@@ -24,20 +24,26 @@ export interface LessonDefinition {
   subtitle: string;
 }
 
-const CHILD_LEVEL_INTROS: Record<number, string> = {
-  0: '{name}, привет! Включаем ушки: слушаем звуки, ловим рифмы и хлопаем слоги.',
-  1: '{name}, знакомимся с буквами! Найдём букву, обведём её и сыграем в сыщика.',
-  2: '{name}, садимся в поезд слогов! Согласный тянется к гласному — получается слог.',
-  3: '{name}, читаем слова и ищем картинки. Соберём слово из слогов.',
-  4: '{name}, читаем короткие предложения и выбираем подходящую картинку.',
-  5: '{name}, читаем маленькие истории и отвечаем на вопросы.',
+export const CHILD_GREETING_TEMPLATE = 'Привет! Давай поиграем со звуками!';
+
+export const CHILD_LEVEL_INTRO_TEMPLATES: Record<number, string> = {
+  0: 'привет! Включаем ушки: слушаем звуки, ловим рифмы и хлопаем слоги.',
+  1: 'знакомимся с буквами! Найдём букву, обведём её и сыграем в сыщика.',
+  2: 'садимся в поезд слогов! Согласный тянется к гласному — получается слог.',
+  3: 'читаем слова и ищем картинки. Соберём слово из слогов.',
+  4: 'читаем короткие предложения и выбираем подходящую картинку.',
+  5: 'читаем маленькие истории и отвечаем на вопросы.',
 };
+
+/** Fixed part of a level intro; pre-recorded so only the name needs TTS. */
+export function buildLessonIntroTemplate(levelId: number): string {
+  return CHILD_LEVEL_INTRO_TEMPLATES[levelId] ?? 'начинаем урок!';
+}
 
 /** Warm, child-facing level intro. Never speaks the target letter or word. */
 export function buildLessonIntroText(levelId: number, childName: string): string {
   const name = childName.trim() || 'Дружок';
-  const template = CHILD_LEVEL_INTROS[levelId] ?? '{name}, начинаем урок!';
-  return template.replace('{name}', name);
+  return `${name}, ${buildLessonIntroTemplate(levelId)}`;
 }
 
 export const LEVEL_LESSONS: Record<number, [LessonDefinition, LessonDefinition, LessonDefinition]> = {

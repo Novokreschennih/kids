@@ -1,5 +1,6 @@
 import { PHONEMES, SYLLABLES } from '../engine/curriculum';
 import { LOCAL_PHRASE_CLIPS } from './localSpeechManifest';
+import { clearSpeechCacheMemoryForTests, getCachedSpeechAudio, setCachedSpeechAudio } from './speechCache';
 
 export type RussianSpeechKind = 'default' | 'phoneme' | 'syllable' | 'word' | 'sentence' | 'child';
 
@@ -170,6 +171,7 @@ export function __resetAudioForTests(): void {
   lastPositiveChimeAt = 0;
   lastPositiveChimeKind = null;
   clientAudioCache.clear();
+  clearSpeechCacheMemoryForTests();
   if (speakTimer) {
     clearTimeout(speakTimer);
     speakTimer = null;
@@ -485,10 +487,28 @@ async function fetchSpeechWavBuffer(
   // A remote API cooldown must never disable bundled curriculum audio.
   if (!localPath && Date.now() < ttsCooldownUntil) return null;
 
+  // Reuse a previously generated phrase/name after reloads and across sessions.
+  if (!localPath) {
+    const persistent = await getCachedSpeechAudio(cacheKey);
+    if (persistent) {
+      if (clientAudioCache.size >= 150) {
+        const firstKey = clientAudioCache.keys().next().value;
+        if (firstKey) clientAudioCache.delete(firstKey);
+      }
+      clientAudioCache.set(cacheKey, persistent);
+      return persistent;
+    }
+  }
+
   const existing = inFlightTts.get(cacheKey);
   if (existing) return existing;
 
   if (typeof fetch !== 'function') return null;
+
+  const remoteSignal =
+    typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function'
+      ? AbortSignal.timeout(12_000)
+      : undefined;
 
   const request = localPath
     ? fetch(localPath).then(async (res) => (res.ok ? res.arrayBuffer() : null))
@@ -496,6 +516,7 @@ async function fetchSpeechWavBuffer(
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ text: trimmed, speed: rate, kind }),
+        signal: remoteSignal,
       }).then(async (res) => {
         if (res.status === 429 || res.status === 503) {
           ttsCooldownUntil = Date.now() + 30_000;
@@ -514,6 +535,9 @@ async function fetchSpeechWavBuffer(
         if (firstKey) clientAudioCache.delete(firstKey);
       }
       clientAudioCache.set(cacheKey, wavBuffer);
+      if (!localPath) {
+        void setCachedSpeechAudio(cacheKey, wavBuffer);
+      }
       return wavBuffer;
     })
     .catch(() => null)
@@ -529,11 +553,12 @@ export function prefetchRussianSpeech(
   texts: string[],
   enabled: boolean,
   slow = true,
-  kind: RussianSpeechKind = 'default'
+  kind: RussianSpeechKind = 'default',
+  rateOverride?: number
 ): void {
   if (!enabled || typeof window === 'undefined' || typeof fetch !== 'function') return;
   const unique = Array.from(new Set(texts.map((t) => t.trim()).filter(Boolean)));
-  const rate = slow ? 0.72 : 0.85;
+  const rate = rateOverride ?? (slow ? 0.72 : 0.85);
   void (async () => {
     for (const trimmed of unique) {
       const cacheKey = getSpeechCacheKey(trimmed, rate, kind);
@@ -619,6 +644,70 @@ export function speakRussian(
   } else {
     speakViaBrowserTts(trimmed, rate, playbackSeq);
   }
+}
+
+export interface SpeechSequencePart {
+  text: string;
+  kind?: RussianSpeechKind;
+  rate?: number;
+}
+
+/**
+ * Plays several short fragments as one utterance. Used for «имя + шаблон
+ * вступления»: the name is cached TTS, the template is a bundled clip.
+ */
+export function speakSpeechSequence(
+  parts: SpeechSequencePart[],
+  enabled: boolean,
+  fallbackText?: string,
+  fallbackRate = 0.9,
+  fallbackKind: RussianSpeechKind = 'sentence'
+): void {
+  if (!enabled || typeof window === 'undefined') return;
+
+  const cleaned = parts
+    .map((part) => ({ ...part, text: part.text.trim() }))
+    .filter((part) => part.text.length > 0);
+  if (cleaned.length === 0) return;
+
+  if (!isAudioInitialized()) {
+    void initAudioOnUserGesture();
+  }
+
+  stopActiveSpeech();
+  const playbackSeq = ++currentPlaybackSeq;
+  const joinedText = cleaned.map((part) => part.text).join(' ');
+  notifyListeners(joinedText);
+
+  void (async () => {
+    for (const part of cleaned) {
+      if (playbackSeq !== currentPlaybackSeq) return;
+
+      const buffer = await fetchSpeechWavBuffer(
+        part.text,
+        part.rate ?? 0.9,
+        part.kind ?? 'sentence'
+      );
+      if (!buffer) {
+        if (playbackSeq === currentPlaybackSeq) {
+          speakViaBrowserTts(fallbackText ?? joinedText, fallbackRate, playbackSeq);
+        }
+        return;
+      }
+
+      const played = await playWavBuffer(buffer, playbackSeq);
+      if (!played) {
+        if (playbackSeq === currentPlaybackSeq) {
+          speakViaBrowserTts(fallbackText ?? joinedText, fallbackRate, playbackSeq);
+        }
+        return;
+      }
+    }
+
+    if (playbackSeq === currentPlaybackSeq) {
+      notifyListeners(null);
+    }
+  })();
 }
 
 export interface SpeechRecognitionHandle {

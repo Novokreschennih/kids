@@ -15,6 +15,8 @@ import {
   WORDS,
 } from '../src/engine/curriculum';
 import {
+  CHILD_GREETING_TEMPLATE,
+  CHILD_LEVEL_INTRO_TEMPLATES,
   CLOSED_SYLLABLES,
   CLOZE_SENTENCES,
   ODD_ONE_OUT_TASKS,
@@ -90,6 +92,7 @@ const LEVEL3_LABELS = [
 ];
 
 const UI_FEEDBACK_PHRASES = [
+  'Разминка дня. Слушай задание.',
   'Молодец! Верно!',
   'Послушай ещё раз!',
   'Отлично обведено!',
@@ -293,6 +296,12 @@ function buildClipSpecs(): StaticClipSpec[] {
   // Common UI feedback & default greetings
   for (const phrase of UI_FEEDBACK_PHRASES) {
     register(phrase, 'sentence', 0.9, 'ui');
+  }
+
+  // Fixed parts of personalized intros. Only the child's name needs runtime TTS.
+  register(CHILD_GREETING_TEMPLATE, 'sentence', 0.9, 'greet');
+  for (const template of Object.values(CHILD_LEVEL_INTRO_TEMPLATES)) {
+    register(template, 'sentence', 0.9, 'intro');
   }
 
   const specs: StaticClipSpec[] = [];

@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
 import { Sparkles, Volume2 } from 'lucide-react';
 import { UmkaAvatar } from './UmkaAvatar';
-import { speakRussian } from '../utils/speech';
+import { CHILD_GREETING_TEMPLATE } from '../engine/lessons';
+import { speakSpeechSequence } from '../utils/speech';
 
 interface ChildNamePromptProps {
   initialName: string;
@@ -34,9 +35,13 @@ export const ChildNamePrompt: React.FC<ChildNamePromptProps> = ({
 
   const preview = () => {
     const childName = trimmed || 'дружок';
-    speakRussian(
-      `Привет, ${childName}! Давай поиграем со звуками!`,
+    speakSpeechSequence(
+      [
+        { text: childName, kind: 'child', rate: 0.9 },
+        { text: CHILD_GREETING_TEMPLATE, kind: 'sentence', rate: 0.9 },
+      ],
       soundEnabled,
+      `Привет, ${childName}! Давай поиграем со звуками!`,
       0.9,
       'child'
     );
@@ -98,7 +103,8 @@ export const ChildNamePrompt: React.FC<ChildNamePromptProps> = ({
             {error && <p className="text-sm font-medium text-red-600">{error}</p>}
             <p className="text-xs leading-relaxed text-slate-500">
               Можно указать имя, уменьшительное имя или ник. Без имени Умка будет звать «Малыш».
-              Для озвучки приветствия имя передаётся в сервис синтеза речи.
+              Для озвучки приветствия имя передаётся в сервис синтеза речи, а готовая
+              озвучка может кэшироваться, чтобы не создавать её повторно.
             </p>
           </div>
 

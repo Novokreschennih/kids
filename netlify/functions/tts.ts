@@ -1,4 +1,6 @@
+import { createHash } from 'node:crypto';
 import { setDefaultResultOrder } from 'node:dns';
+import { getStore } from '@netlify/blobs';
 import {
   PolzaApiError,
   TTS_INSTRUCTIONS,
@@ -18,8 +20,29 @@ setDefaultResultOrder('ipv4first');
 
 const ttsCache = new Map<string, { data: string; mimeType: string }>();
 const ttsTimeoutMs = Math.max(3000, Number(process.env.POLZA_TTS_TIMEOUT_MS || 9000));
+const ttsBlobCacheTtlMs =
+  Math.max(1, Number(process.env.POLZA_TTS_CACHE_TTL_DAYS || 90)) * 24 * 60 * 60 * 1000;
 let activeTtsCalls = 0;
 const ttsWaiters: Array<() => void> = [];
+let ttsBlobStore: ReturnType<typeof getStore> | null | undefined;
+
+function getTtsBlobStore(): ReturnType<typeof getStore> | null {
+  if (ttsBlobStore !== undefined) return ttsBlobStore;
+  try {
+    ttsBlobStore = getStore('slogomir-tts-cache');
+  } catch (error) {
+    console.warn(
+      'TTS cache store unavailable:',
+      error instanceof Error ? error.message : String(error)
+    );
+    ttsBlobStore = null;
+  }
+  return ttsBlobStore;
+}
+
+function persistentCacheKey(cacheKey: string): string {
+  return createHash('sha256').update(cacheKey).digest('hex');
+}
 
 async function withTtsSlot<T>(fn: () => Promise<T>): Promise<T> {
   if (activeTtsCalls >= 2) {
@@ -114,6 +137,34 @@ export default async (req: Request): Promise<Response> => {
     });
   }
 
+  const blobCacheKey = persistentCacheKey(cacheKey);
+  const blobStore = getTtsBlobStore();
+  if (blobStore) {
+    try {
+      const stored = (await blobStore.get(blobCacheKey, {
+        type: 'json',
+        consistency: 'strong',
+      })) as { data?: string; mimeType?: string; createdAt?: number } | null;
+      if (stored?.data) {
+        const createdAt = Number(stored.createdAt ?? 0);
+        const fresh = !createdAt || Date.now() - createdAt <= ttsBlobCacheTtlMs;
+        if (fresh) {
+          return jsonResponse({
+            audioBase64: stored.data,
+            mimeType: stored.mimeType || 'audio/wav',
+            cached: true,
+          });
+        }
+        await blobStore.delete(blobCacheKey).catch(() => {});
+      }
+    } catch (error) {
+      console.warn(
+        'TTS cache read failed:',
+        error instanceof Error ? error.message : String(error)
+      );
+    }
+  }
+
   try {
     getPolzaApiKey();
   } catch {
@@ -187,6 +238,21 @@ export default async (req: Request): Promise<Response> => {
       if (firstKey !== undefined) ttsCache.delete(firstKey);
     }
     ttsCache.set(cacheKey, result);
+
+    if (blobStore) {
+      try {
+        await blobStore.setJSON(blobCacheKey, {
+          data: result.data,
+          mimeType: result.mimeType,
+          createdAt: Date.now(),
+        });
+      } catch (error) {
+        console.warn(
+          'TTS cache write failed:',
+          error instanceof Error ? error.message : String(error)
+        );
+      }
+    }
 
     return jsonResponse({
       audioBase64: result.data,

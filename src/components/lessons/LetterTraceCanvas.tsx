@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { RotateCcw } from 'lucide-react';
 import { PhonemeUnit } from '../../engine/curriculum';
-import { evaluateStrokeTraceCoverage } from '../../engine/mastery';
+import { evaluateStrokeTraceFromStrokes } from '../../engine/mastery';
 import { playSoftChime, speakRussian } from '../../utils/speech';
 
 interface LetterTraceCanvasProps {
@@ -16,9 +16,12 @@ export const LetterTraceCanvas: React.FC<LetterTraceCanvasProps> = ({
   onTraced,
 }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const paintedPointsRef = useRef<Array<[number, number]>>([]);
+  const paintedStrokesRef = useRef<Array<Array<[number, number]>>>([]);
   const isDrawingRef = useRef(false);
+  const hasTracedRef = useRef(false);
   const [hasTraced, setHasTraced] = useState(false);
+  const [traceProgress, setTraceProgress] = useState(0);
+  const [showHint, setShowHint] = useState(false);
 
   const drawGuide = (canvas: HTMLCanvasElement) => {
     const ctx = canvas.getContext('2d');
@@ -105,9 +108,26 @@ export const LetterTraceCanvas: React.FC<LetterTraceCanvasProps> = ({
 
   useEffect(() => {
     if (canvasRef.current) drawGuide(canvasRef.current);
-    paintedPointsRef.current = [];
+    paintedStrokesRef.current = [];
+    hasTracedRef.current = false;
     setHasTraced(false);
+    setTraceProgress(0);
+    setShowHint(false);
   }, [unit.id]);
+
+  const checkTrace = () => {
+    if (hasTracedRef.current) return;
+    const result = evaluateStrokeTraceFromStrokes(unit.strokes, paintedStrokesRef.current);
+    setTraceProgress(Math.round(result.coverage * 100));
+    if (!result.complete) return;
+
+    hasTracedRef.current = true;
+    setHasTraced(true);
+    setShowHint(false);
+    playSoftChime('success', soundEnabled);
+    speakRussian('Отлично обведено!', soundEnabled, 0.9, 'sentence');
+    onTraced?.();
+  };
 
   const getPointerPos = (e: React.PointerEvent<HTMLCanvasElement>) => {
     const rect = e.currentTarget.getBoundingClientRect();
@@ -126,7 +146,7 @@ export const LetterTraceCanvas: React.FC<LetterTraceCanvasProps> = ({
     isDrawingRef.current = true;
     canvas.setPointerCapture(e.pointerId);
     const { x, y } = getPointerPos(e);
-    paintedPointsRef.current.push([x, y]);
+    paintedStrokesRef.current.push([[x, y]]);
     ctx.strokeStyle = unit.category === 'vowel' ? '#DC2626' : '#0284C7';
     ctx.lineWidth = 14;
     ctx.lineCap = 'round';
@@ -140,26 +160,33 @@ export const LetterTraceCanvas: React.FC<LetterTraceCanvasProps> = ({
     if (!isDrawingRef.current || !canvasRef.current) return;
     const ctx = canvasRef.current.getContext('2d');
     if (!ctx) return;
+    const stroke = paintedStrokesRef.current[paintedStrokesRef.current.length - 1];
+    if (!stroke) return;
     const { x, y } = getPointerPos(e);
-    paintedPointsRef.current.push([x, y]);
+    stroke.push([x, y]);
     ctx.lineTo(x, y);
     ctx.stroke();
-    if (!hasTraced && evaluateStrokeTraceCoverage(unit.strokes, paintedPointsRef.current)) {
-      setHasTraced(true);
-      playSoftChime('success', soundEnabled);
-      speakRussian('Отлично обведено!', soundEnabled, 0.9, 'sentence');
-      onTraced?.();
-    }
+    checkTrace();
   };
 
   const handlePointerUp = () => {
     isDrawingRef.current = false;
+    if (
+      !hasTracedRef.current &&
+      paintedStrokesRef.current.some((stroke) => stroke.length > 0)
+    ) {
+      checkTrace();
+      setShowHint(true);
+    }
   };
 
   const handleClear = () => {
     if (canvasRef.current) drawGuide(canvasRef.current);
-    paintedPointsRef.current = [];
+    paintedStrokesRef.current = [];
+    hasTracedRef.current = false;
     setHasTraced(false);
+    setTraceProgress(0);
+    setShowHint(false);
   };
 
   return (
@@ -187,6 +214,21 @@ export const LetterTraceCanvas: React.FC<LetterTraceCanvasProps> = ({
         aria-label={`Обвести букву ${unit.letter}`}
         className="mx-auto block w-full max-w-[190px] sm:max-w-[230px] touch-none rounded-2xl border border-[#EFE2C6] bg-[#FFFDF8] shadow-inner"
       />
+      {!hasTraced && traceProgress > 0 && (
+        <div className="mt-2 space-y-1">
+          <div className="h-2 overflow-hidden rounded-full bg-amber-100">
+            <div
+              className="h-full rounded-full bg-sky-500 transition-[width] duration-150"
+              style={{ width: `${Math.min(100, traceProgress)}%` }}
+            />
+          </div>
+          {showHint && (
+            <p className="text-center text-[11px] font-semibold text-amber-900">
+              Продолжай обводить — нужны все линии буквы.
+            </p>
+          )}
+        </div>
+      )}
       {hasTraced && (
         <p className="mt-1.5 text-center text-xs font-extrabold text-emerald-700 animate-card-pop">
           Здорово обведено!

@@ -28,6 +28,7 @@ import {
   createSeededLearnerState,
   evaluateAsrAttempt,
   evaluateStrokeTraceCoverage,
+  evaluateStrokeTraceFromStrokes,
   getDailyExerciseSeries,
   getDueSrsItems,
   getLevelReadiness,
@@ -194,6 +195,46 @@ test('stroke trace coverage rejects single stray taps and accepts tracing along 
     [156, 168],
   ];
   assert.equal(evaluateStrokeTraceCoverage(mUnit.strokes, traced), true);
+});
+
+test('stroke trace requires every stroke and enough painted path', () => {
+  const aUnit = PHONEMES.find((p) => p.letter === 'А');
+  const mUnit = PHONEMES.find((p) => p.letter === 'М');
+  assert.ok(aUnit);
+  assert.ok(mUnit);
+
+  const aWithoutCrossbar: Array<Array<[number, number]>> = [
+    [
+      [100, 30],
+      [75, 100],
+      [50, 170],
+    ],
+    [
+      [100, 30],
+      [125, 100],
+      [150, 170],
+    ],
+  ];
+  const aComplete: Array<Array<[number, number]>> = [
+    ...aWithoutCrossbar,
+    [
+      [68, 122],
+      [100, 122],
+      [132, 122],
+    ],
+  ];
+
+  assert.equal(evaluateStrokeTraceFromStrokes(aUnit.strokes, aWithoutCrossbar).complete, false);
+  assert.equal(evaluateStrokeTraceFromStrokes(aUnit.strokes, aComplete).complete, true);
+
+  const halfM: Array<Array<[number, number]>> = [
+    [
+      [44, 168],
+      [44, 100],
+      [44, 34],
+    ],
+  ];
+  assert.equal(evaluateStrokeTraceFromStrokes(mUnit.strokes, halfM).complete, false);
 });
 
 test('level readiness reflects real attempts across levels 0, 4, and 5', () => {

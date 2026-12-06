@@ -638,43 +638,161 @@ export function orderItemsBySrs<T extends { id: string }>(
   return [...due, ...unpracticed, ...mastered];
 }
 
+type TracePoint = [number, number];
+
+export interface StrokeTraceEvaluation {
+  complete: boolean;
+  /** Overall share of guide samples covered by the painted path, 0..1. */
+  coverage: number;
+  /** Coverage of the weakest separate stroke, 0..1. */
+  minStrokeCoverage: number;
+  /** Painted path length relative to the guide path length. */
+  inkRatio: number;
+}
+
+function pointDistanceSq(a: TracePoint, b: TracePoint): number {
+  const dx = a[0] - b[0];
+  const dy = a[1] - b[1];
+  return dx * dx + dy * dy;
+}
+
+function distanceSqToSegment(
+  point: TracePoint,
+  start: TracePoint,
+  end: TracePoint
+): number {
+  const dx = end[0] - start[0];
+  const dy = end[1] - start[1];
+  const lengthSq = dx * dx + dy * dy;
+  if (lengthSq === 0) return pointDistanceSq(point, start);
+
+  const t = Math.max(
+    0,
+    Math.min(1, ((point[0] - start[0]) * dx + (point[1] - start[1]) * dy) / lengthSq)
+  );
+  return pointDistanceSq(point, [start[0] + t * dx, start[1] + t * dy]);
+}
+
+function sampleStroke(stroke: TracePoint[], spacing = 8): TracePoint[] {
+  if (stroke.length === 0) return [];
+  if (stroke.length === 1) return [stroke[0]];
+
+  const samples: TracePoint[] = [];
+  for (let i = 1; i < stroke.length; i++) {
+    const start = stroke[i - 1];
+    const end = stroke[i];
+    const length = Math.hypot(end[0] - start[0], end[1] - start[1]);
+    const steps = Math.max(1, Math.ceil(length / spacing));
+    for (let step = 0; step < steps; step++) {
+      const t = step / steps;
+      samples.push([
+        start[0] + (end[0] - start[0]) * t,
+        start[1] + (end[1] - start[1]) * t,
+      ]);
+    }
+  }
+  samples.push(stroke[stroke.length - 1]);
+  return samples;
+}
+
+function polylineLength(points: TracePoint[]): number {
+  let length = 0;
+  for (let i = 1; i < points.length; i++) {
+    length += Math.hypot(points[i][0] - points[i - 1][0], points[i][1] - points[i - 1][1]);
+  }
+  return length;
+}
+
 /**
- * Verifies whether painted pointer samples actually follow the letter guide strokes
- * rather than triggering on a single stray tap.
+ * Checks that the child covered every separate guide stroke, not just part of
+ * the letter. Painted points are compared with the full segments between them,
+ * so a fast finger movement with sparse events is not penalized.
  */
+export function evaluateStrokeTraceFromStrokes(
+  guideStrokes: Array<Array<[number, number]>>,
+  paintedStrokes: Array<Array<[number, number]>>,
+  hitRadius = 14
+): StrokeTraceEvaluation {
+  const paintedPointCount = paintedStrokes.reduce((count, stroke) => count + stroke.length, 0);
+  if (paintedPointCount < 6) {
+    return { complete: false, coverage: 0, minStrokeCoverage: 0, inkRatio: 0 };
+  }
+
+  const perStrokeCoverage: number[] = [];
+  let covered = 0;
+  let total = 0;
+  let guideLength = 0;
+  const rSq = hitRadius * hitRadius;
+
+  for (const stroke of guideStrokes) {
+    const samples = sampleStroke(stroke);
+    if (samples.length === 0) continue;
+    guideLength += polylineLength(stroke);
+
+    let strokeCovered = 0;
+    for (const sample of samples) {
+      let hit = false;
+      for (const paintedStroke of paintedStrokes) {
+        if (paintedStroke.length === 1) {
+          hit = distanceSqToSegment(sample, paintedStroke[0], paintedStroke[0]) <= rSq;
+        } else {
+          for (let i = 1; i < paintedStroke.length; i++) {
+            if (distanceSqToSegment(sample, paintedStroke[i - 1], paintedStroke[i]) <= rSq) {
+              hit = true;
+              break;
+            }
+          }
+        }
+        if (hit) break;
+      }
+      if (hit) strokeCovered += 1;
+    }
+
+    perStrokeCoverage.push(strokeCovered / samples.length);
+    covered += strokeCovered;
+    total += samples.length;
+  }
+
+  const coverage = total > 0 ? covered / total : 0;
+  const minStrokeCoverage =
+    perStrokeCoverage.length > 0 ? Math.min(...perStrokeCoverage) : 0;
+  const paintedLength = paintedStrokes.reduce(
+    (length, stroke) => length + polylineLength(stroke),
+    0
+  );
+  const inkRatio = guideLength > 0 ? paintedLength / guideLength : 1;
+
+  return {
+    complete:
+      inkRatio >= 0.5 &&
+      coverage >= 0.78 &&
+      minStrokeCoverage >= 0.65,
+    coverage,
+    minStrokeCoverage,
+    inkRatio,
+  };
+}
+
+/** Flat-point wrapper for legacy lesson screens and tests. */
+export function evaluateStrokeTrace(
+  strokes: Array<Array<[number, number]>>,
+  paintedPoints: Array<[number, number]>,
+  hitRadius = 14
+): StrokeTraceEvaluation {
+  return evaluateStrokeTraceFromStrokes(
+    strokes,
+    paintedPoints.length > 0 ? [paintedPoints] : [],
+    hitRadius
+  );
+}
+
+/** Boolean wrapper kept for existing lesson screens. */
 export function evaluateStrokeTraceCoverage(
   strokes: Array<Array<[number, number]>>,
   paintedPoints: Array<[number, number]>,
-  hitRadius = 26
+  hitRadius = 14
 ): boolean {
-  if (paintedPoints.length < 4) return false;
-
-  const checkpoints: Array<[number, number]> = [];
-  for (const stroke of strokes) {
-    for (let i = 0; i < stroke.length; i++) {
-      checkpoints.push(stroke[i]);
-      if (i + 1 < stroke.length) {
-        const midX = (stroke[i][0] + stroke[i + 1][0]) / 2;
-        const midY = (stroke[i][1] + stroke[i + 1][1]) / 2;
-        checkpoints.push([midX, midY]);
-      }
-    }
-  }
-
-  if (checkpoints.length === 0) return true;
-
-  const rSq = hitRadius * hitRadius;
-  let covered = 0;
-  for (const [cx, cy] of checkpoints) {
-    const hit = paintedPoints.some(([px, py]) => {
-      const dx = px - cx;
-      const dy = py - cy;
-      return dx * dx + dy * dy <= rSq;
-    });
-    if (hit) covered++;
-  }
-
-  return covered / checkpoints.length >= 0.6;
+  return evaluateStrokeTrace(strokes, paintedPoints, hitRadius).complete;
 }
 
 /**

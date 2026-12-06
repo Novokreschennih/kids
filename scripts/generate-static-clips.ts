@@ -23,6 +23,7 @@ import {
   SOUND_DOMINO_ROUNDS,
   STORY_CLAIMS,
 } from '../src/engine/lessons';
+import { PRIMER_PROMPTS } from '../src/engine/primerPrompts';
 import {
   PILOT_LETTER_IDS,
   pilotLetter,
@@ -302,6 +303,11 @@ function buildClipSpecs(): StaticClipSpec[] {
   register(CHILD_GREETING_TEMPLATE, 'sentence', 0.9, 'greet');
   for (const template of Object.values(CHILD_LEVEL_INTRO_TEMPLATES)) {
     register(template, 'sentence', 0.9, 'intro');
+  }
+
+  // Standard primer instructions. Each one is a bundled Aoede clip.
+  for (const prompt of Object.values(PRIMER_PROMPTS)) {
+    register(prompt, 'sentence', 0.9, 'prompt');
   }
 
   const specs: StaticClipSpec[] = [];

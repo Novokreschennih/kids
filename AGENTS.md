@@ -351,6 +351,12 @@ IndexedDB `slogomir-speech-v1`. Клиентский запрос к `/api/tts` 
 фразы должны лежать в `public/audio/speech/clips` и не ходить в рантайм-TTS:
 генерация — `npm run speech:generate:clips:gemini`.
 
+Инструкции будущих уроков-букваря лежат в `src/engine/primerPrompts.ts` и
+озвучиваются только клипами Aoede (`prompt_*`). Компонент
+`PrimerInstruction` показывает текст и кнопку повтора; для новых инструкций
+сначала добавьте фразу в `PRIMER_PROMPTS`, затем сгенерируйте клип
+`npm run speech:generate:clips:gemini -- --only prompt_`.
+
 ## 10. Админка и CRM
 
 Сделать отдельный `/admin` (отдельный Vite entry, `noindex`, без PWA):

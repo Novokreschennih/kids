@@ -26,6 +26,7 @@ import {
   pilotTaskText,
   pilotTransitionText,
 } from '../engine/letterPilot';
+import { PRIMER_PROMPTS } from '../engine/primerPrompts';
 import { LOCAL_PHRASE_CLIPS } from './localSpeechManifest';
 import {
   clearSpeechCacheMemoryForTests,
@@ -478,6 +479,12 @@ test('all repeated curriculum prompts, words, sentences, stories, and UI feedbac
     assert.ok(
       getLocalSpeechClipPath(template, 'sentence'),
       `Missing fixed level intro template clip: ${template}`
+    );
+  }
+  for (const prompt of Object.values(PRIMER_PROMPTS)) {
+    assert.ok(
+      getLocalSpeechClipPath(prompt, 'sentence'),
+      `Missing primer instruction clip: ${prompt}`
     );
   }
   for (const odd of ODD_ONE_OUT_TASKS) {

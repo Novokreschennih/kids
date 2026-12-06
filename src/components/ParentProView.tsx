@@ -2,7 +2,6 @@ import React, { useState } from 'react';
 import { ArrowRight, BookOpen, CheckCircle2, FileText, Handshake, Mic, Printer, ShieldCheck, Sparkles, Star, Wand2 } from 'lucide-react';
 import { loadAiStories } from '../utils/storyLibrary';
 import { ParentAccountCard } from './ParentAccountCard';
-import { PwaInstallCard } from './PwaInstallCard';
 
 interface ParentProViewProps {
   childName: string;
@@ -361,7 +360,6 @@ export const ParentProView: React.FC<ParentProViewProps> = ({
         </div>
       </section>
 
-      <PwaInstallCard />
     </div>
   );
 };

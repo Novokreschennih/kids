@@ -84,6 +84,8 @@ AI-разбор для родителя, TTS и PRO-лицензии.
 - PWA: `public/manifest.webmanifest`, `public/sw.js`, иконки в `public/icons/`.
   Установка на домашний экран, офлайн-оболочка и локальные звуки; AI/TTS и
   аккаунт требуют интернет. Service worker регистрируется только в production.
+  Глобальный `InstallPrompt` слушает `beforeinstallprompt` и показывает док
+  установки на всех экранах; на iOS — инструкция «Поделиться → На экран Домой».
 - Netlify Functions:
   - `netlify/functions/ai-story.ts` — AI-история;
   - `netlify/functions/parent-insights.ts` — AI-разбор прогресса;

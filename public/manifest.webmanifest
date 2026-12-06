@@ -4,6 +4,7 @@
   "description": "Обучение чтению с нуля: звуки, слоги, короткие слова и кабинет родителя.",
   "lang": "ru",
   "dir": "ltr",
+  "id": "/",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

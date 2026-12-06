@@ -2,6 +2,7 @@ import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { BookOpen, Lock, Map, Play, Volume2 } from 'lucide-react';
 import { CompanionPet } from './components/CompanionPet';
 import { ConfettiBurst, triggerCelebration } from './components/ConfettiBurst';
+import { InstallPrompt } from './components/InstallPrompt';
 import { JourneyMapView } from './components/JourneyMapView';
 import { LessonRunnerView } from './components/LessonRunnerView';
 import { ParentGateModal } from './components/ParentGateModal';
@@ -676,6 +677,7 @@ export default function App() {
       </footer>
 
       <ThemePicker />
+      <InstallPrompt />
 
       {showParentGate && (
         <ParentGateModal

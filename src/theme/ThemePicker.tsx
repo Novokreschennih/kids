@@ -17,6 +17,7 @@ function ThemePreview({ entry }: { entry: ThemeIndexEntry }) {
       src={entry.preview}
       alt=""
       aria-hidden="true"
+      referrerPolicy="no-referrer"
       loading="lazy"
       decoding="async"
       onError={() => setFailed(true)}
@@ -59,7 +60,11 @@ export const ThemePicker: React.FC = () => {
       aria-modal="true"
       aria-labelledby="theme-picker-title"
     >
-      <div className="max-h-[calc(100dvh-2rem)] w-full max-w-3xl overflow-y-auto rounded-3xl border-2 border-amber-200 bg-[#FFFDF9] p-6 shadow-[0_24px_60px_rgba(88,63,28,0.28)] sm:p-8">
+      <div
+        className={`max-h-[calc(100dvh-2rem)] w-full ${
+          themes.length >= 3 ? 'max-w-4xl' : 'max-w-3xl'
+        } overflow-y-auto rounded-3xl border-2 border-amber-200 bg-[#FFFDF9] p-6 shadow-[0_24px_60px_rgba(88,63,28,0.28)] sm:p-8`}
+      >
         <div className="flex items-start justify-between gap-4">
           <div className="flex items-center gap-3">
             <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-violet-100 text-violet-700">
@@ -88,7 +93,11 @@ export const ThemePicker: React.FC = () => {
           </button>
         </div>
 
-        <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <div
+          className={`mt-5 grid grid-cols-1 gap-3.5 ${
+            themes.length >= 3 ? 'sm:grid-cols-3' : 'sm:grid-cols-2'
+          }`}
+        >
           {themes.map((entry) => {
             const isActive = entry.id === theme.id;
             return (

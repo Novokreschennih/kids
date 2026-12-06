@@ -252,10 +252,10 @@ export const LessonRunnerView: React.FC<LessonRunnerViewProps> = ({
           </span>
           <span className="text-[#D8BC91]" aria-hidden="true">·</span>
           <span
-            className="inline-flex items-center gap-1 text-xs font-extrabold text-amber-900"
+            className="inline-flex items-center gap-1 rounded-xl border border-amber-200 bg-amber-50/95 px-2 py-0.5 text-xs sm:text-sm font-black text-amber-950"
             data-testid="lesson-firefly-badge"
           >
-            <FireflyIcon className="w-4 h-4 shrink-0" />
+            <FireflyIcon className="w-5 h-5 sm:w-6 sm:h-6 shrink-0" />
             <span className="font-mono-num">{state.experience}</span>
           </span>
         </div>

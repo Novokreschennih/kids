@@ -14,19 +14,49 @@ interface TutorHintProps {
   quiet?: boolean;
 }
 
-const WingPointer: React.FC = () => (
-  <svg viewBox="0 0 84 84" className="tutor-hint-wing-svg" aria-hidden="true">
+const HandPointer: React.FC = () => (
+  <svg viewBox="0 0 64 72" className="tutor-hint-wing-svg" aria-hidden="true">
+    {/* Soft magic sparkle beside fingertip */}
     <path
-      d="M16 54 C 7 40 12 20 30 12 C 45 5 64 12 70 29 C 75 43 65 56 51 60 L 39 64 L 32 78 L 25 76 L 30 61 C 24 60 19 58 16 54 Z"
-      fill="#FFF9EF"
-      stroke="#6D28D9"
-      strokeWidth="4"
+      d="M11 6 L12.6 10.4 L17 12 L12.6 13.6 L11 18 L9.4 13.6 L5 12 L9.4 10.4 Z"
+      fill="#FACC15"
+      stroke="#D97706"
+      strokeWidth="1.2"
       strokeLinejoin="round"
     />
-    <path d="M29 28 C 35 24 44 23 51 27" stroke="#A78BFA" strokeWidth="3" strokeLinecap="round" fill="none" />
-    <path d="M27 38 C 35 33 47 32 56 36" stroke="#A78BFA" strokeWidth="3" strokeLinecap="round" fill="none" />
-    <path d="M27 48 C 35 44 45 43 53 46" stroke="#C4B5FD" strokeWidth="3" strokeLinecap="round" fill="none" />
-    <circle cx="29" cy="63" r="6" fill="#FBBF24" stroke="#B45309" strokeWidth="1.5" />
+    {/* Classic friendly cartoon hand pointing upward onto the letter card */}
+    <g transform="rotate(-10 26 16)">
+      {/* Glove / hand body */}
+      <path
+        d="M21 10 C21 6.5 23.8 4 27 4 C30.2 4 33 6.5 33 10 V27 C34.6 25.4 37.2 25.4 39 27 C40.5 28.4 41.2 29.8 41.4 31 C43 29.6 45.6 29.8 47.4 31.4 C49.1 33 49.6 34.8 49.6 36.8 C51.2 35.8 53.6 36.4 54.8 38.4 C55.6 39.8 55.8 42.2 55.4 45.2 C54.7 50.6 51.8 55 46.5 56.8 L24 56.8 C19.5 55.2 17 51.2 16 46 L11.5 36.5 C10 33.4 11 30.2 13.6 29 C16 27.9 18.8 29 20.4 31.8 L21 33 Z"
+        fill="#FFFDF9"
+        stroke="#5B21B6"
+        strokeWidth="3"
+        strokeLinejoin="round"
+        strokeLinecap="round"
+      />
+      {/* Curled finger creases */}
+      <path
+        d="M33 27 V36 M41.4 31 V38 M49.6 36.8 V42"
+        fill="none"
+        stroke="#7C3AED"
+        strokeWidth="2.3"
+        strokeLinecap="round"
+      />
+      {/* Subtle fingertip highlight */}
+      <rect x="24" y="7" width="6" height="5" rx="2.5" fill="#FDE68A" opacity="0.85" />
+      {/* Storybook sleeve cuff */}
+      <rect
+        x="21"
+        y="56"
+        width="28"
+        height="10"
+        rx="4.5"
+        fill="#DDD6FE"
+        stroke="#5B21B6"
+        strokeWidth="2.8"
+      />
+    </g>
   </svg>
 );
 
@@ -42,6 +72,7 @@ export const TutorHint: React.FC<TutorHintProps> = ({
 
   const from = start || end || { x: 0, y: 0 };
   const to = end || start || from;
+  const trailWidth = Math.max(0, Math.round(to.x - from.x));
 
   return (
     <div
@@ -64,15 +95,26 @@ export const TutorHint: React.FC<TutorHintProps> = ({
         <>
           <span className="tutor-hint-start-ring" aria-hidden="true" />
           <span className="tutor-hint-end-ring" aria-hidden="true" />
+          {trailWidth > 16 && (
+            <span
+              aria-hidden="true"
+              className="tutor-hint-trail"
+              style={{
+                left: `${from.x + 18}px`,
+                top: `${from.y}px`,
+                width: `${Math.max(0, trailWidth - 36)}px`,
+              }}
+            />
+          )}
           <span className="tutor-hint-wing" aria-hidden="true">
-            <WingPointer />
+            <HandPointer />
           </span>
         </>
       ) : (
         <>
           <span className="tutor-hint-tap-ring" aria-hidden="true" />
           <span className="tutor-hint-wing tutor-hint-wing-tap" aria-hidden="true">
-            <WingPointer />
+            <HandPointer />
           </span>
         </>
       )}

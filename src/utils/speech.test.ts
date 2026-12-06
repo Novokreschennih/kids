@@ -603,3 +603,105 @@ test('prefetchRussianSpeech warms cache and deduplicates concurrent requests', a
     globalThis.fetch = originalFetch;
   }
 });
+
+test('speakRussian backs off and uses browser fallback when /api/tts returns 401 or browser-fallback payload', async () => {
+  __resetAudioForTests();
+  const mock = setupMockBrowserAudio('running', { withSpeechSynthesis: true });
+
+  let fetchCalls = 0;
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = (async () => {
+    fetchCalls += 1;
+    return {
+      ok: false,
+      status: 401,
+      json: async () => ({ error: 'Unauthorized' }),
+    };
+  }) as unknown as typeof fetch;
+
+  try {
+    speakRussian('Незнакомое предложение один.', true);
+    await new Promise((r) => setTimeout(r, 30));
+    speakRussian('Незнакомое предложение два.', true);
+    await new Promise((r) => setTimeout(r, 30));
+
+    assert.equal(fetchCalls, 1);
+    assert.deepEqual(mock.getSpokenTexts(), [
+      'Незнакомое предложение один.',
+      'Незнакомое предложение два.',
+    ]);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+
+  __resetAudioForTests();
+  const mock2 = setupMockBrowserAudio('running', { withSpeechSynthesis: true });
+  let fallbackFetchCalls = 0;
+  globalThis.fetch = (async () => {
+    fallbackFetchCalls += 1;
+    return {
+      ok: true,
+      status: 200,
+      json: async () => ({
+        audioBase64: null,
+        fallback: 'browser',
+        reason: 'tts_auth_unavailable',
+      }),
+    };
+  }) as unknown as typeof fetch;
+
+  try {
+    speakRussian('Незнакомое предложение три.', true);
+    await new Promise((r) => setTimeout(r, 30));
+    speakRussian('Незнакомое предложение четыре.', true);
+    await new Promise((r) => setTimeout(r, 30));
+
+    assert.equal(fallbackFetchCalls, 1);
+    assert.deepEqual(mock2.getSpokenTexts(), [
+      'Незнакомое предложение три.',
+      'Незнакомое предложение четыре.',
+    ]);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test('Polza API key helpers reject placeholders and temporarily cool down invalidated keys', async () => {
+  const {
+    getPolzaApiKey,
+    isConfiguredPolzaApiKey,
+    isPolzaKeyTemporarilyInvalid,
+    markPolzaKeyInvalid,
+  } = await import('../../netlify/lib/polza');
+
+  const prevKey = process.env.POLZA_AI_API_KEY;
+  try {
+    process.env.POLZA_AI_API_KEY = '';
+    assert.equal(isConfiguredPolzaApiKey(), false);
+
+    process.env.POLZA_AI_API_KEY = 'MY_POLZA_AI_API_KEY';
+    assert.equal(isConfiguredPolzaApiKey(), false);
+    assert.throws(() => getPolzaApiKey());
+
+    process.env.POLZA_AI_API_KEY = 'test-invalid-polza-key';
+    assert.equal(isConfiguredPolzaApiKey(), true);
+    assert.equal(isPolzaKeyTemporarilyInvalid(), false);
+    assert.equal(getPolzaApiKey(), 'test-invalid-polza-key');
+
+    markPolzaKeyInvalid();
+    assert.equal(isPolzaKeyTemporarilyInvalid(), true);
+    assert.throws(() => getPolzaApiKey());
+
+    // Changing the key clears the temporary invalidation immediately
+    process.env.POLZA_AI_API_KEY = 'test-fresh-polza-key';
+    assert.equal(isPolzaKeyTemporarilyInvalid(), false);
+    assert.equal(getPolzaApiKey(), 'test-fresh-polza-key');
+  } finally {
+    if (prevKey === undefined) {
+      delete process.env.POLZA_AI_API_KEY;
+    } else {
+      process.env.POLZA_AI_API_KEY = prevKey;
+    }
+  }
+});
+

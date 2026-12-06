@@ -1,0 +1,68 @@
+{
+  "id": "kingdom",
+  "label": "Сказочное королевство",
+  "tagline": "Замок, цветочный сад и добрый дракончик",
+  "version": 1,
+  "preview": "/themes/kingdom/preview.webp",
+  "palette": {
+    "accent": "#be185d",
+    "accentSoft": "#fce7f3",
+    "surface": "#fffdf9",
+    "ink": "#0f172a"
+  },
+  "picker": {
+    "desktop": "/themes/kingdom/picker.webp"
+  },
+  "map": {
+    "desktop": "/themes/kingdom/map.webp"
+  },
+  "scenes": {
+    "meadow": {
+      "desktop": "/themes/kingdom/scenes/meadow.webp"
+    },
+    "forest": {
+      "desktop": "/themes/kingdom/scenes/forest.webp"
+    },
+    "town": {
+      "desktop": "/themes/kingdom/scenes/town.webp"
+    },
+    "castle": {
+      "desktop": "/themes/kingdom/scenes/castle.webp"
+    },
+    "parent": {
+      "desktop": "/themes/kingdom/scenes/parent.webp"
+    }
+  },
+  "stations": {
+    "warmup": {
+      "src": "/themes/kingdom/stations/warmup.webp",
+      "scaleClass": "scale-[1.12]"
+    },
+    "level_0": "/themes/kingdom/stations/level_0.webp",
+    "level_1": "/themes/kingdom/stations/level_1.webp",
+    "level_2": "/themes/kingdom/stations/level_2.webp",
+    "level_3": "/themes/kingdom/stations/level_3.webp",
+    "level_4": "/themes/kingdom/stations/level_4.webp",
+    "level_5": "/themes/kingdom/stations/level_5.webp"
+  },
+  "lessons": {
+    "l0_1": "/themes/kingdom/stations/level_0.webp",
+    "l0_2": "/themes/kingdom/stations/level_3.webp",
+    "l0_3": "/themes/kingdom/stations/warmup.webp",
+    "l1_1": "/themes/kingdom/stations/level_1.webp",
+    "l1_2": "/themes/kingdom/stations/level_2.webp",
+    "l1_3": "/themes/kingdom/stations/level_4.webp",
+    "l2_1": "/themes/kingdom/stations/level_2.webp",
+    "l2_2": "/themes/kingdom/stations/level_0.webp",
+    "l2_3": "/themes/kingdom/stations/warmup.webp",
+    "l3_1": "/themes/kingdom/stations/level_3.webp",
+    "l3_2": "/themes/kingdom/stations/level_5.webp",
+    "l3_3": "/themes/kingdom/stations/level_1.webp",
+    "l4_1": "/themes/kingdom/stations/level_4.webp",
+    "l4_2": "/themes/kingdom/stations/level_0.webp",
+    "l4_3": "/themes/kingdom/stations/level_3.webp",
+    "l5_1": "/themes/kingdom/stations/level_5.webp",
+    "l5_2": "/themes/kingdom/stations/level_3.webp",
+    "l5_3": "/themes/kingdom/stations/warmup.webp"
+  }
+}

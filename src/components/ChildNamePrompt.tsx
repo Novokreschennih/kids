@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Sparkles, Volume2 } from 'lucide-react';
 import { UmkaAvatar } from './UmkaAvatar';
 import { CHILD_GREETING_TEMPLATE } from '../engine/lessons';
-import { speakSpeechSequence } from '../utils/speech';
+import { getLocalSpeechClipPath, speakRussian, speakSpeechSequence } from '../utils/speech';
 
 interface ChildNamePromptProps {
   initialName: string;
@@ -35,13 +35,18 @@ export const ChildNamePrompt: React.FC<ChildNamePromptProps> = ({
 
   const preview = () => {
     const childName = trimmed || 'дружок';
+    const fullGreeting = `Привет, ${childName}! Давай поиграем со звуками!`;
+    if (getLocalSpeechClipPath(fullGreeting, 'sentence')) {
+      speakRussian(fullGreeting, soundEnabled, 0.9, 'sentence');
+      return;
+    }
     speakSpeechSequence(
       [
         { text: childName, kind: 'child', rate: 0.9 },
         { text: CHILD_GREETING_TEMPLATE, kind: 'sentence', rate: 0.9 },
       ],
       soundEnabled,
-      `Привет, ${childName}! Давай поиграем со звуками!`,
+      fullGreeting,
       0.9,
       'child'
     );

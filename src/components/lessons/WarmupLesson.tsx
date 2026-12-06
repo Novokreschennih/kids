@@ -516,7 +516,7 @@ export const WarmupLesson: React.FC<WarmupLessonProps> = ({
           <div className="animate-card-pop rounded-2xl bg-emerald-50 border-2 border-emerald-300 p-3.5 sm:p-4 flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2 text-emerald-950 font-bold">
               <CheckCircle2 className="w-5 h-5 text-emerald-700 shrink-0" />
-              <FireflyIcon className="w-5 h-5 shrink-0" />
+              <FireflyIcon className="w-6 h-6 sm:w-7 sm:h-7 shrink-0" />
               <span>Молодец! +5 светлячков для Умки!</span>
             </div>
             <button

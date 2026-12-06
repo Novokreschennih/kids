@@ -2,7 +2,12 @@ import React, { useEffect, useRef, useState } from 'react';
 import { CHILD_GREETING_TEMPLATE } from '../engine/lessons';
 import { LearnerState } from '../engine/mastery';
 import { formatFireflies, getPetProgress } from '../engine/gamification';
-import { playSoftChime, speakSpeechSequence } from '../utils/speech';
+import {
+  getLocalSpeechClipPath,
+  playSoftChime,
+  speakRussian,
+  speakSpeechSequence,
+} from '../utils/speech';
 import { FireflyIcon } from './FireflyIcon';
 import { UmkaAvatar } from './UmkaAvatar';
 
@@ -57,13 +62,18 @@ export const CompanionPet: React.FC<CompanionPetProps> = ({
     setTapBounceTick((t) => t + 1);
     playSoftChime('celebrate', state.settings.soundEnabled);
     const name = state.childName.trim() || 'Малыш';
+    const fullGreeting = `Привет, ${name}! Давай поиграем со звуками!`;
+    if (getLocalSpeechClipPath(fullGreeting, 'sentence')) {
+      speakRussian(fullGreeting, state.settings.soundEnabled, 0.9, 'sentence');
+      return;
+    }
     speakSpeechSequence(
       [
         { text: name, kind: 'child', rate: 0.9 },
         { text: CHILD_GREETING_TEMPLATE, kind: 'sentence', rate: 0.9 },
       ],
       state.settings.soundEnabled,
-      `Привет, ${name}! Давай поиграем со звуками!`,
+      fullGreeting,
       0.9,
       'child'
     );
@@ -101,24 +111,24 @@ export const CompanionPet: React.FC<CompanionPetProps> = ({
               {xpDelta !== null && (
                 <span
                   data-testid="firefly-delta-badge"
-                  className="animate-card-pop inline-flex items-center gap-1 text-xs font-black text-emerald-700"
+                  className="animate-card-pop inline-flex items-center gap-1 rounded-full bg-emerald-50 border border-emerald-200 px-2 py-0.5 text-xs sm:text-sm font-black text-emerald-700 shadow-2xs"
                 >
                   +{xpDelta}
-                  <FireflyIcon className="w-4 h-4" />
+                  <FireflyIcon className="w-5 h-5" />
                 </span>
               )}
               <p
                 data-testid="firefly-count"
-                className="hc-muted whitespace-nowrap inline-flex items-center gap-1 text-xs sm:text-sm font-extrabold text-amber-900"
+                className="hc-muted whitespace-nowrap inline-flex items-center gap-1.5 rounded-2xl border border-amber-300/90 bg-gradient-to-r from-amber-50 via-yellow-50 to-amber-100/90 px-2.5 sm:px-3 py-0.5 sm:py-1 text-xs sm:text-base font-black text-amber-950 shadow-2xs"
               >
-                <FireflyIcon className="w-4 h-4 sm:w-5 sm:h-5 shrink-0" />
+                <FireflyIcon className="w-6 h-6 sm:w-7 sm:h-7 shrink-0 drop-shadow-[0_2px_6px_rgba(245,158,11,0.45)]" />
                 <span className="font-mono-num">{formatFireflies(progress.experience)}</span>
               </p>
             </div>
           </div>
 
           <div
-            className={`${compact ? 'mt-0' : 'mt-1.5'} relative h-3 overflow-hidden rounded-full border border-amber-200/90 bg-amber-100/90`}
+            className={`${compact ? 'mt-0' : 'mt-1.5'} relative h-3.5 sm:h-4 overflow-hidden rounded-full border border-amber-200/90 bg-amber-100/90`}
             role="progressbar"
             aria-label="Светлячки до подарка Умке"
             aria-valuemin={0}
@@ -135,7 +145,7 @@ export const CompanionPet: React.FC<CompanionPetProps> = ({
               {progress.experience > 0 && (
                 <span
                   aria-hidden="true"
-                  className="absolute right-0.5 top-1/2 -translate-y-1/2 h-2 w-2 rounded-full bg-amber-50 shadow-[0_0_8px_2px_rgba(253,224,71,0.95)]"
+                  className="absolute right-0.5 top-1/2 -translate-y-1/2 h-2.5 w-2.5 sm:h-3 sm:w-3 rounded-full bg-amber-50 shadow-[0_0_10px_3px_rgba(253,224,71,0.95)]"
                 />
               )}
             </div>

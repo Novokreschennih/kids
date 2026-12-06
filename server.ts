@@ -59,10 +59,42 @@ class PolzaApiError extends Error {
   }
 }
 
+const PLACEHOLDER_POLZA_KEYS = new Set(['MY_POLZA_AI_API_KEY', 'YOUR_POLZA_AI_API_KEY']);
+const POLZA_AUTH_COOLDOWN_MS = 5 * 60 * 1000;
+let invalidatedPolzaKey: { key: string; until: number } | null = null;
+
+function isConfiguredPolzaApiKey(rawKey = process.env.POLZA_AI_API_KEY): boolean {
+  const trimmed = rawKey?.trim() ?? '';
+  return Boolean(trimmed && !PLACEHOLDER_POLZA_KEYS.has(trimmed) && !trimmed.startsWith('MY_'));
+}
+
+function isPolzaKeyTemporarilyInvalid(rawKey = process.env.POLZA_AI_API_KEY): boolean {
+  const trimmed = rawKey?.trim() ?? '';
+  if (!trimmed || !invalidatedPolzaKey) return false;
+  if (invalidatedPolzaKey.key !== trimmed) {
+    invalidatedPolzaKey = null;
+    return false;
+  }
+  if (Date.now() >= invalidatedPolzaKey.until) {
+    invalidatedPolzaKey = null;
+    return false;
+  }
+  return true;
+}
+
+function markPolzaKeyInvalid(rawKey = process.env.POLZA_AI_API_KEY): void {
+  const trimmed = rawKey?.trim() ?? '';
+  if (!trimmed) return;
+  invalidatedPolzaKey = { key: trimmed, until: Date.now() + POLZA_AUTH_COOLDOWN_MS };
+}
+
 function getPolzaApiKey(): string {
-  const apiKey = process.env.POLZA_AI_API_KEY;
-  if (!apiKey) {
+  const apiKey = process.env.POLZA_AI_API_KEY?.trim() ?? '';
+  if (!isConfiguredPolzaApiKey(apiKey)) {
     throw new PolzaApiError(503, 'Polza.ai API key is not configured on the server.');
+  }
+  if (isPolzaKeyTemporarilyInvalid(apiKey)) {
+    throw new PolzaApiError(503, 'Polza.ai API key authentication failed recently.');
   }
   return apiKey;
 }
@@ -207,8 +239,21 @@ async function startServer() {
       return;
     }
 
-    if (!process.env.POLZA_AI_API_KEY) {
-      res.status(503).json({ error: 'Сервис озвучивания пока не настроен.' });
+    if (!isConfiguredPolzaApiKey()) {
+      res.status(200).json({
+        audioBase64: null,
+        fallback: 'browser',
+        reason: 'tts_unconfigured',
+      });
+      return;
+    }
+
+    if (isPolzaKeyTemporarilyInvalid()) {
+      res.status(200).json({
+        audioBase64: null,
+        fallback: 'browser',
+        reason: 'tts_auth_unavailable',
+      });
       return;
     }
 
@@ -246,6 +291,10 @@ async function startServer() {
           });
           if (!response.ok) {
             const err = await polzaResponseError(response, 'TTS');
+            if (err.status === 401 || err.status === 403) {
+              markPolzaKeyInvalid();
+              throw err;
+            }
             lastError = err;
             if (err.status === 503 || err.status === 502 || err.status === 429 || err.status === 404) {
               continue;
@@ -282,14 +331,22 @@ async function startServer() {
     } catch (err) {
       const status = extractErrorStatus(err);
       const detail = err instanceof Error ? err.message : '';
-      const message =
-        status === 429
-          ? 'Сервис озвучивания временно перегружен. Попробуйте немного позже.'
-          : status === 503
-            ? 'Сервис озвучивания временно недоступен. Попробуйте немного позже.'
-            : 'Не удалось озвучить текст. Попробуйте ещё раз.';
-      console.error('TTS error:', status, detail);
-      res.status(status).json({ error: message, detail: detail.slice(0, 300) });
+      const isAuthFailure = status === 401 || status === 403;
+      const reason = isAuthFailure
+        ? 'tts_auth_unavailable'
+        : status === 429
+          ? 'rate_limited'
+          : 'tts_unavailable';
+      if (isAuthFailure) {
+        console.warn('TTS upstream auth failed; using browser speech fallback.');
+      } else {
+        console.warn('TTS fallback to browser speech:', status, detail.slice(0, 200));
+      }
+      res.status(200).json({
+        audioBase64: null,
+        fallback: 'browser',
+        reason,
+      });
     }
   });
 
@@ -373,8 +430,7 @@ async function startServer() {
   }
 
   app.post('/api/ai/story', async (req, res) => {
-    const apiKey = process.env.POLZA_AI_API_KEY;
-    if (!apiKey) {
+    if (!isConfiguredPolzaApiKey() || isPolzaKeyTemporarilyInvalid()) {
       res.status(503).json({ error: 'Сервер генерации историй пока не настроен.' });
       return;
     }
@@ -492,11 +548,17 @@ async function startServer() {
       });
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Story generation failed';
-      const status = extractErrorStatus(err);
-      console.error('AI story error:', status, message.slice(0, 260));
+      const rawStatus = extractErrorStatus(err);
+      const isAuthFailure = rawStatus === 401 || rawStatus === 403;
+      if (isAuthFailure) {
+        markPolzaKeyInvalid();
+      }
+      const status = isAuthFailure ? 503 : rawStatus;
+      console.warn('AI story unavailable:', status, message.slice(0, 260));
       res.status(status).json({
-        error:
-          status === 429
+        error: isAuthFailure
+          ? 'Сервис ИИ временно недоступен: проверьте учётные данные на сервере.'
+          : rawStatus === 429
             ? 'Достигнут лимит запросов к ИИ. Попробуйте немного позже.'
             : 'Не удалось составить историю. Попробуйте ещё раз.',
         detail: message.slice(0, 180),
@@ -505,8 +567,7 @@ async function startServer() {
   });
 
   app.post('/api/ai/parent-insights', async (req, res) => {
-    const apiKey = process.env.POLZA_AI_API_KEY;
-    if (!apiKey) {
+    if (!isConfiguredPolzaApiKey() || isPolzaKeyTemporarilyInvalid()) {
       res.status(503).json({ error: 'Сервер ИИ-разбора пока не настроен.' });
       return;
     }
@@ -598,11 +659,17 @@ async function startServer() {
       });
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Insights generation failed';
-      const status = extractErrorStatus(err);
-      console.error('AI parent insights error:', status, message.slice(0, 260));
+      const rawStatus = extractErrorStatus(err);
+      const isAuthFailure = rawStatus === 401 || rawStatus === 403;
+      if (isAuthFailure) {
+        markPolzaKeyInvalid();
+      }
+      const status = isAuthFailure ? 503 : rawStatus;
+      console.warn('AI parent insights unavailable:', status, message.slice(0, 260));
       res.status(status).json({
-        error:
-          status === 429
+        error: isAuthFailure
+          ? 'Сервис ИИ временно недоступен: проверьте учётные данные на сервере.'
+          : rawStatus === 429
             ? 'Достигнут лимит запросов к ИИ. Попробуйте немного позже.'
             : 'Не удалось получить разбор от методиста. Попробуйте ещё раз.',
         detail: message.slice(0, 180),

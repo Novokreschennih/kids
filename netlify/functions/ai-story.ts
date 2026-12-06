@@ -3,6 +3,7 @@ import {
   generateJsonWithRetry,
   getPolzaApiKey,
   jsonResponse,
+  markPolzaKeyInvalid,
 } from '../lib/polza';
 
 export default async (req: Request): Promise<Response> => {
@@ -133,12 +134,18 @@ export default async (req: Request): Promise<Response> => {
     });
   } catch (err) {
     const message = err instanceof Error ? err.message : 'Story generation failed';
-    const status = extractErrorStatus(err);
-    console.error('AI story error:', status, message.slice(0, 260));
+    const rawStatus = extractErrorStatus(err);
+    const isAuthFailure = rawStatus === 401 || rawStatus === 403;
+    if (isAuthFailure) {
+      markPolzaKeyInvalid();
+    }
+    const status = isAuthFailure ? 503 : rawStatus;
+    console.warn('AI story unavailable:', status, message.slice(0, 260));
     return jsonResponse(
       {
-        error:
-          status === 429
+        error: isAuthFailure
+          ? 'Сервис ИИ временно недоступен: проверьте учётные данные на сервере.'
+          : rawStatus === 429
             ? 'Достигнут лимит запросов к ИИ. Попробуйте немного позже.'
             : 'Не удалось составить историю. Попробуйте ещё раз.',
         detail: message.slice(0, 180),

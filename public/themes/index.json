@@ -14,6 +14,13 @@
       "tagline": "Крыши, плащи и большие буквы",
       "preview": "/themes/heroes/preview.webp",
       "manifest": "/themes/heroes/theme.json"
+    },
+    {
+      "id": "kingdom",
+      "label": "Сказочное королевство",
+      "tagline": "Замок, цветочный сад и добрый дракончик",
+      "preview": "/themes/kingdom/preview.webp",
+      "manifest": "/themes/kingdom/theme.json"
     }
   ]
 }

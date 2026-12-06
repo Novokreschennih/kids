@@ -56,7 +56,10 @@
     "l5_2": "/themes/heroes/stations/level_3.webp",
     "l5_3": "/themes/heroes/stations/warmup.webp"
   },
+  "picker": {
+    "desktop": "/themes/heroes/scenes/town.webp"
+  },
   "map": {
-    "desktop": "/themes/heroes/scenes/forest.webp"
+    "desktop": "/themes/heroes/map.webp"
   }
 }

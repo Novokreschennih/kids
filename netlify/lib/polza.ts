@@ -48,10 +48,42 @@ export function resolveTtsVoice(model: string, configuredVoice?: string): string
   return 'nova';
 }
 
+const PLACEHOLDER_KEYS = new Set(['MY_POLZA_AI_API_KEY', 'YOUR_POLZA_AI_API_KEY']);
+const AUTH_COOLDOWN_MS = 5 * 60 * 1000;
+let invalidatedPolzaKey: { key: string; until: number } | null = null;
+
+export function isConfiguredPolzaApiKey(rawKey = process.env.POLZA_AI_API_KEY): boolean {
+  const trimmed = rawKey?.trim() ?? '';
+  return Boolean(trimmed && !PLACEHOLDER_KEYS.has(trimmed) && !trimmed.startsWith('MY_'));
+}
+
+export function isPolzaKeyTemporarilyInvalid(rawKey = process.env.POLZA_AI_API_KEY): boolean {
+  const trimmed = rawKey?.trim() ?? '';
+  if (!trimmed || !invalidatedPolzaKey) return false;
+  if (invalidatedPolzaKey.key !== trimmed) {
+    invalidatedPolzaKey = null;
+    return false;
+  }
+  if (Date.now() >= invalidatedPolzaKey.until) {
+    invalidatedPolzaKey = null;
+    return false;
+  }
+  return true;
+}
+
+export function markPolzaKeyInvalid(rawKey = process.env.POLZA_AI_API_KEY): void {
+  const trimmed = rawKey?.trim() ?? '';
+  if (!trimmed) return;
+  invalidatedPolzaKey = { key: trimmed, until: Date.now() + AUTH_COOLDOWN_MS };
+}
+
 export function getPolzaApiKey(): string {
-  const apiKey = process.env.POLZA_AI_API_KEY;
-  if (!apiKey) {
+  const apiKey = process.env.POLZA_AI_API_KEY?.trim() ?? '';
+  if (!isConfiguredPolzaApiKey(apiKey)) {
     throw new PolzaApiError(503, 'Polza.ai API key is not configured on the server.');
+  }
+  if (isPolzaKeyTemporarilyInvalid(apiKey)) {
+    throw new PolzaApiError(503, 'Polza.ai API key authentication failed recently.');
   }
   return apiKey;
 }

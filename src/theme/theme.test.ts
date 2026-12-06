@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { DEFAULT_THEME_ID, DEFAULT_THEME_INDEX, FOREST_THEME } from './defaultTheme';
@@ -115,24 +115,72 @@ test('lesson picker background comes from the active theme, not a hardcoded scen
   assert.match(source, /activeTheme\.scenes\[pickerScene\]/);
 });
 
-test('every theme listed in public index has a valid manifest', () => {
-  const publicDir = fileURLToPath(new URL('../../public', import.meta.url));
+test('every theme listed in public index has a valid manifest and existing assets', () => {
+  const rootDir = fileURLToPath(new URL('../..', import.meta.url));
+  const publicDir = path.join(rootDir, 'public');
   const indexRaw = JSON.parse(
     readFileSync(path.join(publicDir, 'themes/index.json'), 'utf8')
   ) as unknown;
   const index = normalizeThemeIndex(indexRaw);
 
+  assert.deepEqual(
+    index.themes.map((entry) => entry.id),
+    ['forest', 'heroes', 'kingdom']
+  );
+
+  const checkAssetPath = (assetUrl: string | undefined, label: string) => {
+    if (!assetUrl || /^https?:\/\//i.test(assetUrl)) return;
+    const rel = assetUrl.replace(/^\//, '');
+    const candidate = rel.startsWith('src/')
+      ? path.join(rootDir, rel)
+      : path.join(publicDir, rel);
+    assert.ok(existsSync(candidate), `Missing theme asset for ${label}: ${assetUrl}`);
+  };
+
   for (const entry of index.themes) {
+    checkAssetPath(entry.preview, `${entry.id}.index.preview`);
     const manifestPath = path.join(publicDir, entry.manifest.replace(/^\//, ''));
     const manifestRaw = JSON.parse(readFileSync(manifestPath, 'utf8')) as unknown;
     const theme = normalizeThemeManifest(manifestRaw, entry);
     assert.equal(theme.id, entry.id);
-    assert.ok(theme.scenes.meadow.desktop);
-    assert.ok(theme.scenes.forest.desktop);
-    assert.ok(theme.scenes.town.desktop);
-    assert.ok(theme.scenes.castle.desktop);
-    assert.ok(theme.scenes.parent.desktop);
-    if (theme.map) assert.ok(theme.map.desktop);
-    if (theme.picker) assert.ok(theme.picker.desktop);
+    checkAssetPath(theme.preview, `${entry.id}.preview`);
+    for (const [sceneName, sceneAsset] of Object.entries(theme.scenes)) {
+      assert.ok(sceneAsset.desktop);
+      checkAssetPath(sceneAsset.desktop, `${entry.id}.scenes.${sceneName}.desktop`);
+      checkAssetPath(sceneAsset.mobile, `${entry.id}.scenes.${sceneName}.mobile`);
+    }
+    if (theme.map) {
+      assert.ok(theme.map.desktop);
+      checkAssetPath(theme.map.desktop, `${entry.id}.map.desktop`);
+      checkAssetPath(theme.map.mobile, `${entry.id}.map.mobile`);
+    }
+    if (theme.picker) {
+      assert.ok(theme.picker.desktop);
+      checkAssetPath(theme.picker.desktop, `${entry.id}.picker.desktop`);
+      checkAssetPath(theme.picker.mobile, `${entry.id}.picker.mobile`);
+    }
+    if (theme.stations) {
+      for (const [stationId, stationAsset] of Object.entries(theme.stations)) {
+        checkAssetPath(stationAsset?.src, `${entry.id}.stations.${stationId}`);
+      }
+    }
+    if (theme.lessons) {
+      for (const [lessonId, lessonAsset] of Object.entries(theme.lessons)) {
+        checkAssetPath(lessonAsset?.src, `${entry.id}.lessons.${lessonId}`);
+      }
+    }
+    if (entry.id === 'heroes') {
+      assert.equal(theme.map?.desktop, '/themes/heroes/map.webp');
+    }
+    if (entry.id === 'kingdom') {
+      assert.ok(theme.stations?.warmup?.src.endsWith('.webp'));
+      assert.ok(theme.stations?.level_0?.src.endsWith('.webp'));
+      assert.ok(theme.stations?.level_1?.src.endsWith('.webp'));
+      assert.ok(theme.stations?.level_2?.src.endsWith('.webp'));
+      assert.ok(theme.stations?.level_3?.src.endsWith('.webp'));
+      assert.ok(theme.stations?.level_4?.src.endsWith('.webp'));
+      assert.ok(theme.stations?.level_5?.src.endsWith('.webp'));
+      assert.equal(theme.map?.desktop, '/themes/kingdom/map.webp');
+    }
   }
 });

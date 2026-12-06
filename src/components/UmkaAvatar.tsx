@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Glasses, GraduationCap, Sparkles, Star } from 'lucide-react';
 import umkaPortraitImg from '../assets/images/companion_owl_umka_1796011483290.jpg';
+import { FireflyIcon } from './FireflyIcon';
 
 interface UmkaAvatarProps {
   size?: 'sm' | 'md' | 'lg';
@@ -12,10 +13,10 @@ interface UmkaAvatarProps {
 }
 
 const FIREFLY_ORBS = [
-  { threshold: 1, posClass: '-top-1 -left-1.5', delay: '0s', sizeClass: 'w-2.5 h-2.5' },
-  { threshold: 30, posClass: 'top-1 -right-2', delay: '0.7s', sizeClass: 'w-2 h-2' },
-  { threshold: 90, posClass: '-bottom-1 left-2', delay: '1.3s', sizeClass: 'w-2.5 h-2.5' },
-  { threshold: 180, posClass: 'bottom-1.5 -right-1.5', delay: '1.9s', sizeClass: 'w-2 h-2' },
+  { threshold: 1, posClass: '-top-2 -left-2.5', delay: '0s', sizeClass: 'w-5 h-5 sm:w-6 sm:h-6' },
+  { threshold: 25, posClass: 'top-0 -right-3', delay: '0.6s', sizeClass: 'w-5 h-5 sm:w-6 sm:h-6' },
+  { threshold: 75, posClass: '-bottom-2 left-1', delay: '1.2s', sizeClass: 'w-5 h-5 sm:w-6 sm:h-6' },
+  { threshold: 150, posClass: 'bottom-0 -right-2.5', delay: '1.8s', sizeClass: 'w-5 h-5 sm:w-6 sm:h-6' },
 ];
 
 export const UmkaAvatar: React.FC<UmkaAvatarProps> = ({
@@ -85,8 +86,10 @@ export const UmkaAvatar: React.FC<UmkaAvatarProps> = ({
           key={idx}
           aria-hidden="true"
           style={{ animationDelay: orb.delay }}
-          className={`umka-firefly pointer-events-none absolute z-20 rounded-full ${orb.sizeClass} ${orb.posClass}`}
-        />
+          className={`umka-firefly-sprite pointer-events-none absolute z-20 ${orb.sizeClass} ${orb.posClass}`}
+        >
+          <FireflyIcon className="w-full h-full drop-shadow-[0_2px_6px_rgba(245,158,11,0.65)]" />
+        </span>
       ))}
 
       <span className="absolute inset-0 z-10 overflow-visible pointer-events-none" aria-hidden="true">

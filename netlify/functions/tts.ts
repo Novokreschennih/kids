@@ -6,7 +6,10 @@ import {
   TTS_INSTRUCTIONS,
   extractErrorStatus,
   getPolzaApiKey,
+  isConfiguredPolzaApiKey,
+  isPolzaKeyTemporarilyInvalid,
   jsonResponse,
+  markPolzaKeyInvalid,
   polzaFetch,
   polzaResponseError,
   repairWavBase64Header,
@@ -165,10 +168,30 @@ export default async (req: Request): Promise<Response> => {
     }
   }
 
+  if (!isConfiguredPolzaApiKey()) {
+    return jsonResponse({
+      audioBase64: null,
+      fallback: 'browser',
+      reason: 'tts_unconfigured',
+    });
+  }
+
+  if (isPolzaKeyTemporarilyInvalid()) {
+    return jsonResponse({
+      audioBase64: null,
+      fallback: 'browser',
+      reason: 'tts_auth_unavailable',
+    });
+  }
+
   try {
     getPolzaApiKey();
   } catch {
-    return jsonResponse({ error: 'Сервис озвучивания пока не настроен.' }, 503);
+    return jsonResponse({
+      audioBase64: null,
+      fallback: 'browser',
+      reason: 'tts_unconfigured',
+    });
   }
 
   try {
@@ -207,6 +230,10 @@ export default async (req: Request): Promise<Response> => {
         });
         if (!response.ok) {
           const err = await polzaResponseError(response, 'TTS');
+          if (err.status === 401 || err.status === 403) {
+            markPolzaKeyInvalid();
+            throw err;
+          }
           lastError = err;
           if ([503, 502, 429, 404].includes(err.status)) {
             continue;
@@ -262,13 +289,21 @@ export default async (req: Request): Promise<Response> => {
   } catch (err) {
     const status = extractErrorStatus(err);
     const detail = err instanceof Error ? err.message : '';
-    const message =
-      status === 429
-        ? 'Сервис озвучивания временно перегружен. Попробуйте немного позже.'
-        : status === 503
-          ? 'Сервис озвучивания временно недоступен. Попробуйте немного позже.'
-          : 'Не удалось озвучить текст. Попробуйте ещё раз.';
-    console.error('TTS error:', status, detail);
-    return jsonResponse({ error: message, detail: detail.slice(0, 300) }, status);
+    const isAuthFailure = status === 401 || status === 403;
+    const reason = isAuthFailure
+      ? 'tts_auth_unavailable'
+      : status === 429
+        ? 'rate_limited'
+        : 'tts_unavailable';
+    if (isAuthFailure) {
+      console.warn('TTS upstream auth failed; using browser speech fallback.');
+    } else {
+      console.warn('TTS fallback to browser speech:', status, detail.slice(0, 200));
+    }
+    return jsonResponse({
+      audioBase64: null,
+      fallback: 'browser',
+      reason,
+    });
   }
 };

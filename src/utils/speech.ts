@@ -518,13 +518,26 @@ async function fetchSpeechWavBuffer(
         body: JSON.stringify({ text: trimmed, speed: rate, kind }),
         signal: remoteSignal,
       }).then(async (res) => {
-        if (res.status === 429 || res.status === 503) {
+        if (res.status === 401 || res.status === 403) {
+          ttsCooldownUntil = Date.now() + 5 * 60_000;
+          return null;
+        }
+        if (res.status === 429 || res.status === 503 || !res.ok) {
           ttsCooldownUntil = Date.now() + 30_000;
           return null;
         }
-        if (!res.ok) return null;
-        const data = (await res.json()) as { audioBase64?: string };
-        return data.audioBase64 ? base64ToArrayBuffer(data.audioBase64) : null;
+        const data = (await res.json()) as {
+          audioBase64?: string | null;
+          fallback?: string;
+          reason?: string;
+        };
+        if (!data.audioBase64 || data.fallback === 'browser') {
+          const isAuthOrConfigIssue =
+            data.reason === 'tts_unconfigured' || data.reason === 'tts_auth_unavailable';
+          ttsCooldownUntil = Date.now() + (isAuthOrConfigIssue ? 5 * 60_000 : 30_000);
+          return null;
+        }
+        return base64ToArrayBuffer(data.audioBase64);
       });
 
   const promise = request

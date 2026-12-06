@@ -229,6 +229,24 @@ export const Level2Syllables: React.FC<Level2SyllablesProps> = ({
     return () => window.clearTimeout(timer);
   }, [activeLesson, lessonFinished, current.id, merged, state.settings.showHints, hintCycle]);
 
+  useEffect(() => {
+    if (!showHint || merged) return;
+    const syncHint = () => {
+      const points = measureHint();
+      if (points) setHintPoints(points);
+    };
+    const stage = stageRef.current;
+    const observer = typeof ResizeObserver !== 'undefined' && stage
+      ? new ResizeObserver(syncHint)
+      : null;
+    if (observer && stage) observer.observe(stage);
+    window.addEventListener('resize', syncHint);
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener('resize', syncHint);
+    };
+  }, [showHint, merged, current.id]);
+
   const distractors = orderedSyllables.filter((s) => s.id !== current.id).slice(0, 2);
   const quizChoices = [current, ...distractors].sort((a, b) => a.syllable.localeCompare(b.syllable, 'ru'));
 
@@ -547,19 +565,8 @@ export const Level2Syllables: React.FC<Level2SyllablesProps> = ({
             data-testid="syllable-merge-track"
             data-merged={merged ? 'true' : 'false'}
             onPointerDown={hideHint}
-            className="relative bg-gradient-to-b from-[#EAF7FF] via-[#F2FBF4] to-[#DCF3D4] border-2 border-[#D4E3B8] rounded-3xl py-5 sm:py-9 lg:py-11 px-4 sm:px-6 flex flex-col items-center justify-center gap-3 overflow-hidden select-none shadow-xs"
+            className="relative bg-gradient-to-b from-[#EAF7FF] via-[#F2FBF4] to-[#DCF3D4] border-2 border-[#D4E3B8] rounded-3xl pt-6 pb-20 sm:pt-8 sm:pb-22 lg:pt-10 lg:pb-24 px-4 sm:px-6 flex flex-col items-center justify-center gap-3 overflow-hidden select-none shadow-xs"
           >
-            {/* Subtle meadow railway sleepers */}
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-x-8 bottom-9 sm:bottom-11 h-3 flex items-center justify-between opacity-55"
-            >
-              <div className="absolute inset-x-0 top-1/2 -translate-y-1/2 h-1 rounded-full bg-[#C89D6C]" />
-              {Array.from({ length: 9 }).map((_, sleeperIdx) => (
-                <span key={sleeperIdx} className="relative h-3 w-1.5 rounded-xs bg-[#B08352]" />
-              ))}
-            </div>
-
             {hintPoints && (
               <TutorHint
                 show={showHint && !merged}
@@ -572,6 +579,16 @@ export const Level2Syllables: React.FC<Level2SyllablesProps> = ({
             )}
 
             <div className="relative z-10 flex items-center justify-center gap-8">
+              {/* Subtle meadow railway sleepers aligned directly beneath letter tiles */}
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute -inset-x-8 -bottom-3.5 h-3 flex items-center justify-between opacity-55"
+              >
+                <div className="absolute inset-x-0 top-1/2 -translate-y-1/2 h-1 rounded-full bg-[#C89D6C]" />
+                {Array.from({ length: 9 }).map((_, sleeperIdx) => (
+                  <span key={sleeperIdx} className="relative h-3 w-1.5 rounded-xs bg-[#B08352]" />
+                ))}
+              </div>
               <div
                 ref={consonantRef}
                 role="slider"
@@ -598,7 +615,7 @@ export const Level2Syllables: React.FC<Level2SyllablesProps> = ({
                     ? { transform: `translateX(${Math.round(dragProgress * 32)}px)` }
                     : undefined
                 }
-                className={`w-20 h-20 sm:w-24 sm:h-24 rounded-3xl bg-sky-500 border-2 border-b-4 border-sky-700 text-white flex items-center justify-center shadow-sm touch-none ${
+                className={`relative z-10 w-20 h-20 sm:w-24 sm:h-24 rounded-3xl bg-sky-500 border-2 border-b-4 border-sky-700 text-white flex items-center justify-center shadow-sm touch-none ${
                   isDragging
                     ? 'scale-105 cursor-grabbing ring-4 ring-sky-300/60'
                     : merged
@@ -609,7 +626,7 @@ export const Level2Syllables: React.FC<Level2SyllablesProps> = ({
                 <span className="font-display text-4xl font-black leading-none sm:text-5xl">{current.consonant}</span>
               </div>
 
-              {!merged && (
+              {!merged && !showHint && (
                 <span
                   className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 font-display text-3xl font-black text-amber-500 select-none transition-opacity"
                   style={{ opacity: Math.max(0.25, 1 - dragProgress) }}

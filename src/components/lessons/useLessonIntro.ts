@@ -1,10 +1,9 @@
 import { useEffect, useMemo } from 'react';
 import { buildLessonIntroTemplate, buildLessonIntroText } from '../../engine/lessons';
-import { speakSpeechSequence } from '../../utils/speech';
+import { speakRussian } from '../../utils/speech';
 
 interface UseLessonIntroOptions {
   levelId: number;
-  childName: string;
   soundEnabled: boolean;
   autoPlay: boolean;
   completed?: boolean;
@@ -16,36 +15,22 @@ interface UseLessonIntroOptions {
  */
 export function useLessonIntro({
   levelId,
-  childName,
   soundEnabled,
   autoPlay,
   completed = false,
 }: UseLessonIntroOptions) {
-  const introText = useMemo(
-    () => buildLessonIntroText(levelId, childName),
-    [levelId, childName]
-  );
+  const introText = useMemo(() => buildLessonIntroText(levelId), [levelId]);
+  const introTemplate = useMemo(() => buildLessonIntroTemplate(levelId), [levelId]);
 
   const playIntro = () => {
-    const name = childName.trim() || 'Малыш';
-    const template = buildLessonIntroTemplate(levelId);
-    speakSpeechSequence(
-      [
-        { text: name, kind: 'child', rate: 0.9 },
-        { text: template, kind: 'sentence', rate: 0.9 },
-      ],
-      soundEnabled,
-      buildLessonIntroText(levelId, name),
-      0.9,
-      'child'
-    );
+    speakRussian(introTemplate, soundEnabled, 0.9, 'sentence');
   };
 
   useEffect(() => {
     if (!introText || !soundEnabled || !autoPlay || completed) return;
     const timer = window.setTimeout(playIntro, 350);
     return () => window.clearTimeout(timer);
-  }, [introText, soundEnabled, autoPlay, completed, levelId, childName]);
+  }, [introText, soundEnabled, autoPlay, completed, introTemplate]);
 
   return {
     introText,

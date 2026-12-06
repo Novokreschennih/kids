@@ -41,7 +41,6 @@ import {
   playSoftChime,
   prefetchRussianSpeech,
   speakRussian,
-  speakSpeechSequence,
   subscribeSpeechStatus,
 } from './speech';
 
@@ -232,43 +231,6 @@ test('speakRussian reuses a persisted phrase without another network request', a
     speakRussian(text, true, 0.9, 'child');
     await new Promise((r) => setTimeout(r, 30));
     assert.equal(fetchCalls, 0);
-  } finally {
-    globalThis.fetch = originalFetch;
-  }
-});
-
-test('speech sequence uses one TTS request for the name and a bundled template clip', async () => {
-  __resetAudioForTests();
-  const mock = setupMockBrowserAudio('running', { withSpeechSynthesis: true, withDecode: true });
-  const urls: string[] = [];
-  const originalFetch = globalThis.fetch;
-  globalThis.fetch = (async (input: RequestInfo | URL) => {
-    const url = String(input);
-    urls.push(url);
-    if (url === '/api/tts') {
-      return {
-        ok: true,
-        json: async () => ({ audioBase64: btoa('RIFFname'), mimeType: 'audio/wav' }),
-      };
-    }
-    return {
-      ok: true,
-      arrayBuffer: async () => new TextEncoder().encode('RIFFtemplate').buffer,
-    };
-  }) as unknown as typeof fetch;
-
-  try {
-    speakSpeechSequence(
-      [
-        { text: 'Алиса', kind: 'child', rate: 0.9 },
-        { text: CHILD_GREETING_TEMPLATE, kind: 'sentence', rate: 0.9 },
-      ],
-      true
-    );
-    await new Promise((r) => setTimeout(r, 40));
-
-    assert.deepEqual(urls, ['/api/tts', getLocalSpeechClipPath(CHILD_GREETING_TEMPLATE, 'sentence')]);
-    assert.equal(mock.getStartedBuffers().length, 2);
   } finally {
     globalThis.fetch = originalFetch;
   }

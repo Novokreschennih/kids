@@ -24,10 +24,6 @@ export default async (req: Request): Promise<Response> => {
     return jsonResponse({ error: 'Invalid JSON body' }, 400);
   }
 
-  const childName =
-    typeof body.childName === 'string' && body.childName.trim()
-      ? body.childName.trim().slice(0, 24)
-      : 'Малыш';
   const unlockedWords: string[] = Array.isArray(body.unlockedWords)
     ? body.unlockedWords.filter((w): w is string => typeof w === 'string').slice(0, 12)
     : [];
@@ -41,7 +37,7 @@ export default async (req: Request): Promise<Response> => {
 
   try {
     const prompt = [
-      `Составь короткую добрую микроисторию для ребёнка по имени ${childName}, который учится читать по слогам с нуля (возраст 5–8 лет).`,
+      'Составь короткую добрую микроисторию для ребёнка, который учится читать по слогам с нуля (возраст 5–8 лет).',
       unlockedWords.length > 0
         ? `Обязательно используй знакомые ребёнку слова: ${unlockedWords.join(', ')}.`
         : 'Используй самые простые 1–2-сложные русские слова (мама, дом, кот, луна, рама).',

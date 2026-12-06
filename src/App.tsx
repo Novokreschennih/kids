@@ -1,6 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { BookOpen, Lock, Map, Play, Volume2 } from 'lucide-react';
-import { ChildNamePrompt } from './components/ChildNamePrompt';
 import { CompanionPet } from './components/CompanionPet';
 import { ConfettiBurst, triggerCelebration } from './components/ConfettiBurst';
 import { JourneyMapView } from './components/JourneyMapView';
@@ -26,14 +25,16 @@ import {
   initAudioOnUserGesture,
   isAudioInitialized,
   playSoftChime,
-  prefetchRussianSpeech,
   subscribeAudioInit,
   subscribeSpeechStatus,
 } from './utils/speech';
 import { scrollPageToTop } from './utils/scroll';
 import { ThemePicker } from './theme/ThemePicker';
 import { ThemeProvider, useThemeController } from './theme/ThemeContext';
+import { clearSpeechCache } from './utils/speechCache';
 import { loadLearnerState, saveLearnerState } from './utils/storage';
+
+const NAME_AUDIO_CACHE_CLEARED_KEY = 'slogomir_name_audio_cache_cleared_v1';
 
 const ParentCabinetView = lazy(() =>
   import('./components/ParentCabinetView').then((module) => ({
@@ -49,27 +50,8 @@ const PartnerProgramView = lazy(() =>
 
 type ActiveTab = 'map' | 'lesson' | 'album' | 'parent';
 
-const CHILD_NAME_CONFIRMED_KEY = 'slogomir_child_name_confirmed_v1';
-
-function shouldAskChildName(): boolean {
-  if (typeof window === 'undefined') return false;
-  try {
-    if (window.localStorage.getItem(CHILD_NAME_CONFIRMED_KEY)) return false;
-    const loaded = loadLearnerState();
-    const customName = loaded.childName.trim();
-    if (customName && customName !== 'Миша' && customName !== 'Малыш') {
-      window.localStorage.setItem(CHILD_NAME_CONFIRMED_KEY, '1');
-      return false;
-    }
-  } catch {
-    // localStorage may be unavailable; fall through to the prompt.
-  }
-  return true;
-}
-
 export default function App() {
   const [state, setState] = useState<LearnerState>(() => loadLearnerState());
-  const [showChildNamePrompt, setShowChildNamePrompt] = useState(() => shouldAskChildName());
   const [showPartnerProgram] = useState(() => {
     if (typeof window === 'undefined') return false;
     return (
@@ -127,35 +109,35 @@ export default function App() {
   const themeController = useThemeController(state.settings.themeId, handleThemeChange);
   const { theme, themes, openPicker } = themeController;
 
-  // Warm only the child's name. Greeting and level intros use bundled
-  // templates, so one short name clip is enough for every intro.
-  const prefetchChildAudio = useCallback(
-    (name: string) => {
-      if (!state.settings.soundEnabled) return;
-      const childName = name.trim() || 'Малыш';
-      prefetchRussianSpeech([childName], true, false, 'child', 0.9);
-    },
-    [state.settings.soundEnabled]
-  );
-
   useEffect(() => {
     saveLearnerState(state);
   }, [state]);
 
-  // Only ask a child who already has a name and only when there are worlds to choose.
+  // The app no longer generates name audio. Remove the old IndexedDB cache once.
   useEffect(() => {
-    if (showChildNamePrompt || showParentGate || purchaseIntent) return;
+    if (typeof window === 'undefined') return;
+    try {
+      if (window.localStorage.getItem(NAME_AUDIO_CACHE_CLEARED_KEY)) return;
+    } catch {
+      // If storage is unavailable, skip the one-time migration.
+      return;
+    }
+    void clearSpeechCache().finally(() => {
+      try {
+        window.localStorage.setItem(NAME_AUDIO_CACHE_CLEARED_KEY, '1');
+      } catch {
+        // Ignore storage errors.
+      }
+    });
+  }, []);
+
+  // Offer the world picker on first launch once there is more than one world.
+  useEffect(() => {
+    if (showParentGate || purchaseIntent) return;
     if (themes.length < 2) return;
     if (state.settings.themeId) return;
     openPicker();
-  }, [
-    showChildNamePrompt,
-    showParentGate,
-    purchaseIntent,
-    themes.length,
-    state.settings.themeId,
-    openPicker,
-  ]);
+  }, [showParentGate, purchaseIntent, themes.length, state.settings.themeId, openPicker]);
 
   useEffect(() => {
     scrollPageToTop();
@@ -584,17 +566,7 @@ export default function App() {
               hasLocalAudioClips={hasLocalAudioClips}
               initialTab={parentInitialTab}
               onUpdateChildName={(name) => {
-                const nextName = name || 'Малыш';
-                setState((prev) => ({
-                  ...prev,
-                  childName: nextName,
-                }));
-                prefetchChildAudio(nextName);
-                try {
-                  window.localStorage.setItem(CHILD_NAME_CONFIRMED_KEY, '1');
-                } catch {
-                  // Ignore storage errors; the name is still in React state.
-                }
+                setState((prev) => ({ ...prev, childName: name }));
               }}
               onUpdateDailyLimit={(minutes) =>
                 setState((prev) => ({
@@ -704,38 +676,6 @@ export default function App() {
       </footer>
 
       <ThemePicker />
-
-      {showChildNamePrompt && !showPartnerProgram && !purchaseIntent && (
-        <ChildNamePrompt
-          initialName={state.childName}
-          soundEnabled={state.settings.soundEnabled}
-          onSave={(name) => {
-            setState((prev) => ({ ...prev, childName: name }));
-            prefetchChildAudio(name);
-            try {
-              window.localStorage.setItem(CHILD_NAME_CONFIRMED_KEY, '1');
-            } catch {
-              // Ignore storage errors; the name is still in React state.
-            }
-            setShowChildNamePrompt(false);
-          }}
-          onSkip={() => {
-            const nextName =
-              !state.childName.trim() || state.childName === 'Миша' ? 'Малыш' : state.childName;
-            setState((prev) => ({
-              ...prev,
-              childName: nextName,
-            }));
-            prefetchChildAudio(nextName);
-            try {
-              window.localStorage.setItem(CHILD_NAME_CONFIRMED_KEY, '1');
-            } catch {
-              // Ignore storage errors; the name is still in React state.
-            }
-            setShowChildNamePrompt(false);
-          }}
-        />
-      )}
 
       {showParentGate && (
         <ParentGateModal

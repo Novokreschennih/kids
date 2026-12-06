@@ -400,7 +400,6 @@ export const Level1Letters: React.FC<Level1LettersProps> = ({
     <div className="space-y-6" data-testid="level-1-stage">
       <LessonSubNav
         levelId={1}
-        childName={state.childName}
         activeLesson={activeLesson}
         completedLessons={completedLessons}
         accent="rose"

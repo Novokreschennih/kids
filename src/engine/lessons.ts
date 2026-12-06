@@ -41,9 +41,9 @@ export function buildLessonIntroTemplate(levelId: number): string {
 }
 
 /** Warm, child-facing level intro. Never speaks the target letter or word. */
-export function buildLessonIntroText(levelId: number, childName: string): string {
-  const name = childName.trim() || 'Дружок';
-  return `${name}, ${buildLessonIntroTemplate(levelId)}`;
+export function buildLessonIntroText(levelId: number): string {
+  const template = buildLessonIntroTemplate(levelId);
+  return `${template.charAt(0).toUpperCase()}${template.slice(1)}`;
 }
 
 export const LEVEL_LESSONS: Record<number, [LessonDefinition, LessonDefinition, LessonDefinition]> = {

@@ -19,7 +19,6 @@ import {
   SOUND_DOMINO_ROUNDS,
   STORY_CLAIMS,
 } from './lessons';
-import { pilotGreetingText } from './letterPilot';
 import {
   awardStepXp,
   buildAiContextFromState,
@@ -328,7 +327,6 @@ test('buildAiContextFromState extracts mastered letters, struggling items, and 7
   const seeded = createSeededLearnerState(now);
   const ctx = buildAiContextFromState(seeded, now);
 
-  assert.equal(ctx.childName, 'Миша');
   assert.ok(ctx.masteredLetters.includes('А'));
   assert.ok(ctx.masteredLetters.includes('М'));
   assert.ok(ctx.strugglingItems.includes('Р'));
@@ -514,30 +512,14 @@ test('formatFireflies formats Russian singular, paucal, and plural forms accurat
   assert.equal(formatFireflies(50), '50 светлячков');
 });
 
-test('child-facing lesson intros use the child name and stay warm', () => {
-  const intro = buildLessonIntroText(1, 'Алиса');
-  assert.ok(intro.includes('Алиса'));
+test('child-facing lesson intros stay warm without using a child name', () => {
+  const intro = buildLessonIntroText(1);
   assert.ok(!intro.startsWith('Уровень 1.'));
   assert.ok(intro.toLowerCase().includes('букв'));
 
-  const fallback = buildLessonIntroText(2, '   ');
-  assert.ok(fallback.includes('Дружок'));
+  const fallback = buildLessonIntroText(2);
   assert.ok(fallback.toLowerCase().includes('слог'));
-});
-
-test('pilot greeting addresses any child by name', () => {
-  assert.equal(
-    pilotGreetingText('Алиса'),
-    'Привет, Алиса! Давай поиграем со звуками!'
-  );
-  assert.equal(
-    pilotGreetingText('  Миша  '),
-    'Привет, Миша! Давай поиграем со звуками!'
-  );
-  assert.equal(
-    pilotGreetingText('   '),
-    'Привет! Давай поиграем со звуками!'
-  );
+  assert.ok(!fallback.includes('Дружок'));
 });
 
 test('theme choice defaults to empty and survives state normalization', () => {

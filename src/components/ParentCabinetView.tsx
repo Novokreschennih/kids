@@ -24,6 +24,7 @@ import {
   YAxis,
 } from 'recharts';
 import { OFFLINE_ACTIVITIES, PHONEMES, SYLLABLES } from '../engine/curriculum';
+import { CHILD_GREETING_TEMPLATE } from '../engine/lessons';
 import { speakRussian } from '../utils/speech';
 import { useTheme } from '../theme/ThemeContext';
 import {
@@ -78,6 +79,7 @@ export const ParentCabinetView: React.FC<ParentCabinetViewProps> = ({
   onReturnToChild,
 }) => {
   const { theme, themes, openPicker } = useTheme();
+  const childLabel = state.childName.trim() || 'Малыш';
   const [activeTab, setActiveTab] = useState<ParentCabinetTab>(initialTab);
   const [chartDays, setChartDays] = useState<7 | 14>(7);
   const [voiceClearedMsg, setVoiceClearedMsg] = useState(false);
@@ -144,7 +146,7 @@ export const ParentCabinetView: React.FC<ParentCabinetViewProps> = ({
       <div className="no-print flex flex-wrap items-end justify-between gap-4 border-b border-slate-200 pb-5">
         <div>
           <div className="text-sm text-slate-500">
-            Прозрачная диагностика · Профиль: {state.childName}
+            Прозрачная диагностика · Профиль: {childLabel}
           </div>
           <h1 className="font-display text-3xl font-bold text-slate-900 mt-1">
             Родительский кабинет
@@ -282,7 +284,7 @@ export const ParentCabinetView: React.FC<ParentCabinetViewProps> = ({
               >
                 <div className="space-y-1.5">
                   <div className="text-xs font-semibold text-sky-800">
-                    ИИ-разбор по данным {state.childName}
+                    ИИ-разбор по данным {childLabel}
                   </div>
                   <p className="text-sm text-slate-800 leading-relaxed">{aiInsights.summary}</p>
                 </div>
@@ -612,7 +614,7 @@ export const ParentCabinetView: React.FC<ParentCabinetViewProps> = ({
 
       {activeTab === 'pro' && (
         <ParentProView
-          childName={state.childName}
+          childName={childLabel}
           reportGeneratedAt={reportGeneratedAt}
           onOpenAnalytics={() => setActiveTab('analytics')}
           onOpenPrintables={() => setActiveTab('printables')}
@@ -654,7 +656,7 @@ export const ParentCabinetView: React.FC<ParentCabinetViewProps> = ({
 
             <div className="border-t border-slate-200 pt-4 space-y-2">
               <label htmlFor="child-name-input" className="block text-sm font-semibold text-slate-800">
-                Имя ребёнка в профиле:
+                Имя ребёнка (необязательно):
               </label>
               <div className="flex flex-wrap items-center gap-2">
                 <input
@@ -670,20 +672,21 @@ export const ParentCabinetView: React.FC<ParentCabinetViewProps> = ({
                   type="button"
                   onClick={() =>
                     speakRussian(
-                      `Привет, ${state.childName.trim() || 'дружок'}! Давай поиграем со звуками!`,
+                      CHILD_GREETING_TEMPLATE,
                       state.settings.soundEnabled,
                       0.9,
-                      'child'
+                      'sentence'
                     )
                   }
                   className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-sky-200 bg-sky-50 px-3 py-2 text-xs font-extrabold text-sky-800 hover:bg-sky-100 cursor-pointer"
                 >
                   <Volume2 className="h-4 w-4" />
-                  Послушать
+                  Послушать приветствие
                 </button>
               </div>
               <p className="text-xs text-slate-500">
-                Так Умка будет обращаться к ребёнку в начале урока. Имя хранится в профиле на этом устройстве; для озвучки передаётся в сервис синтеза речи.
+                Имя необязательно. Оно хранится только на этом устройстве и используется для
+                подписи в кабинете; в озвучку и AI-запросы не передаётся.
               </p>
             </div>
 

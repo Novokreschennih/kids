@@ -9,7 +9,6 @@ import {
   buildDominoChoices,
   buildLetterQuizChoices,
   pilotContent,
-  pilotGreetingText,
   pilotLetter,
   pilotTaskText,
   pilotTransitionText,
@@ -20,7 +19,6 @@ import {
   playLocalSpeechSequence,
   playSoftChime,
   speakRussian,
-  speakSpeechSequence,
   stopActiveSpeech,
 } from '../../utils/speech';
 import { StoryIllustration } from '../StoryIllustration';
@@ -128,34 +126,16 @@ export const Level1LetterPilot: React.FC<Level1LetterPilotProps> = ({
 
   useEffect(() => {
     if (!autoPlayIntro || !soundEnabled || !letter || !taskPath || overlay) return;
-    const greetingText = pilotGreetingText(state.childName);
-    const greetingPath = getLocalSpeechClipPath(greetingText, 'sentence');
+    const greetingPath = getLocalSpeechClipPath(CHILD_GREETING_TEMPLATE, 'sentence');
     const transitionPath = getLocalSpeechClipPath(pilotTransitionText(letter, safeLetterIndex), 'sentence');
-    const needsDynamicGreeting = stage === 1 && safeLetterIndex === 0 && !greetingPath;
     const introPath = safeLetterIndex === 0 ? greetingPath : transitionPath;
     const paths = stage === 1
       ? [introPath, taskPath].filter((path): path is string => Boolean(path))
       : [taskPath];
-    if (!needsDynamicGreeting && paths.length === 0) return;
+    if (paths.length === 0) return;
     if (introTimerRef.current !== null) window.clearTimeout(introTimerRef.current);
     introTimerRef.current = window.setTimeout(() => {
       introTimerRef.current = null;
-      if (needsDynamicGreeting) {
-        // Only the name needs fresh TTS; the greeting and task are bundled.
-        const name = state.childName.trim() || 'Малыш';
-        speakSpeechSequence(
-          [
-            { text: name, kind: 'child', rate: 0.9 },
-            { text: CHILD_GREETING_TEMPLATE, kind: 'sentence', rate: 0.9 },
-            { text: taskText, kind: 'sentence', rate: 0.85 },
-          ],
-          soundEnabled,
-          `${greetingText} ${taskText}`,
-          0.9,
-          'child'
-        );
-        return;
-      }
       void playLocalSpeechSequence(paths, soundEnabled);
     }, 350);
     return () => {
@@ -164,7 +144,7 @@ export const Level1LetterPilot: React.FC<Level1LetterPilotProps> = ({
         introTimerRef.current = null;
       }
     };
-  }, [letter?.id, stage, overlay, autoPlayIntro, soundEnabled, state.childName, safeLetterIndex, taskPath, taskText]);
+  }, [letter?.id, stage, overlay, autoPlayIntro, soundEnabled, safeLetterIndex, taskPath, taskText]);
 
   if (!letter || !content) {
     return (

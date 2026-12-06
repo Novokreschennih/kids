@@ -31,7 +31,7 @@ export default async (req: Request): Promise<Response> => {
 
   try {
     const prompt = [
-      `Проанализируй учебный прогресс ребёнка (${String(ctx.childName || 'Малыш')}) в приложении для обучения чтению с нуля по звуковому методу:`,
+      'Проанализируй учебный прогресс ребёнка в приложении для обучения чтению с нуля по звуковому методу:',
       `- Текущий уровень: ${Number(ctx.currentLevel ?? 0)} из 5`,
       `- Освоенные звуки/буквы: ${(Array.isArray(ctx.masteredLetters) ? ctx.masteredLetters : []).join(', ') || 'пока осваиваются'}`,
       `- Освоенные слоги: ${(Array.isArray(ctx.masteredSyllables) ? ctx.masteredSyllables : []).join(', ') || 'пока осваиваются'}`,

@@ -92,13 +92,6 @@ export function pilotContent(letterId: string): PilotLetterContent | null {
   return CONTENT[letterId] ?? null;
 }
 
-export function pilotGreetingText(childName: string): string {
-  const name = childName.trim();
-  return name
-    ? `Привет, ${name}! Давай поиграем со звуками!`
-    : 'Привет! Давай поиграем со звуками!';
-}
-
 export function pilotTransitionText(letter: PhonemeUnit, letterIndex: number): string {
   return letterIndex === 0
     ? `Начинаем с буквы ${letter.letter}.`

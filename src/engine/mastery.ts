@@ -791,7 +791,6 @@ export function getErrorSummaries(state: LearnerState): ErrorRecord[] {
 }
 
 export interface LearnerAiContext {
-  childName: string;
   currentLevel: number;
   masteredLetters: string[];
   masteredSyllables: string[];
@@ -826,7 +825,6 @@ export function buildAiContextFromState(state: LearnerState, now = Date.now()): 
   }));
 
   return {
-    childName: state.childName || 'Малыш',
     currentLevel: state.currentLevel,
     masteredLetters,
     masteredSyllables,

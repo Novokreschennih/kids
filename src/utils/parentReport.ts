@@ -14,10 +14,11 @@ export interface SavedParentReport {
   insights: ParentInsights;
 }
 
-const STORAGE_PREFIX = 'slogomir_parent_report_v1';
+const STORAGE_KEY = 'slogomir_parent_report_v2';
+const LEGACY_PREFIX = 'slogomir_parent_report_v1';
 
-function storageKey(childName: string): string {
-  return `${STORAGE_PREFIX}:${childName.trim().toLowerCase() || 'child'}`;
+function legacyStorageKey(childName: string): string {
+  return `${LEGACY_PREFIX}:${childName.trim().toLowerCase() || 'child'}`;
 }
 
 function isInsights(value: unknown): value is ParentInsights {
@@ -36,23 +37,26 @@ function isInsights(value: unknown): value is ParentInsights {
 
 export function loadParentReport(childName: string): SavedParentReport | null {
   if (typeof window === 'undefined') return null;
-  try {
-    const raw = window.localStorage.getItem(storageKey(childName));
-    if (!raw) return null;
-    const parsed = JSON.parse(raw) as Partial<SavedParentReport>;
-    if (
-      typeof parsed.generatedAt === 'string' &&
-      typeof parsed.childName === 'string' &&
-      isInsights(parsed.insights)
-    ) {
-      return {
-        childName: parsed.childName,
-        generatedAt: parsed.generatedAt,
-        insights: parsed.insights,
-      };
+  const keys = [STORAGE_KEY, legacyStorageKey(childName)];
+  for (const key of keys) {
+    try {
+      const raw = window.localStorage.getItem(key);
+      if (!raw) continue;
+      const parsed = JSON.parse(raw) as Partial<SavedParentReport>;
+      if (
+        typeof parsed.generatedAt === 'string' &&
+        typeof parsed.childName === 'string' &&
+        isInsights(parsed.insights)
+      ) {
+        return {
+          childName: parsed.childName,
+          generatedAt: parsed.generatedAt,
+          insights: parsed.insights,
+        };
+      }
+    } catch {
+      // Try the next storage key.
     }
-  } catch {
-    // Ignore malformed or unavailable storage.
   }
   return null;
 }
@@ -68,7 +72,8 @@ export function saveParentReport(
   };
   if (typeof window !== 'undefined') {
     try {
-      window.localStorage.setItem(storageKey(childName), JSON.stringify(report));
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(report));
+      window.localStorage.removeItem(legacyStorageKey(childName));
     } catch {
       // The report is still visible in the current session.
     }
@@ -79,7 +84,8 @@ export function saveParentReport(
 export function clearParentReport(childName: string): void {
   if (typeof window === 'undefined') return;
   try {
-    window.localStorage.removeItem(storageKey(childName));
+    window.localStorage.removeItem(STORAGE_KEY);
+    window.localStorage.removeItem(legacyStorageKey(childName));
   } catch {
     // Ignore storage errors.
   }

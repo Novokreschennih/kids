@@ -347,7 +347,6 @@ export const Level5Fluency: React.FC<Level5FluencyProps> = ({
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          childName: ctx.childName,
           masteredLetters: ctx.masteredLetters,
           masteredSyllables: ctx.masteredSyllables,
           unlockedWords: ctx.unlockedWords,
@@ -448,7 +447,6 @@ export const Level5Fluency: React.FC<Level5FluencyProps> = ({
       {!hideSubNav && (
         <LessonSubNav
           levelId={5}
-          childName={state.childName}
           activeLesson={activeLesson}
           completedLessons={completedLessons}
           accent="violet"
@@ -567,9 +565,7 @@ export const Level5Fluency: React.FC<Level5FluencyProps> = ({
                 </div>
                 <div className="space-y-1">
                   {story.isAiGenerated && (
-                    <div className="text-xs font-bold text-violet-700">
-                      Для {state.childName}
-                    </div>
+                    <div className="text-xs font-bold text-violet-700">Твоя история</div>
                   )}
                   <h2 className="font-display text-2xl sm:text-3xl font-black text-slate-900">{story.title}</h2>
                 </div>

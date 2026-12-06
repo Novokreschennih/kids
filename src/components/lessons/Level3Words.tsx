@@ -249,7 +249,6 @@ export const Level3Words: React.FC<Level3WordsProps> = ({
       {!hideSubNav && (
         <LessonSubNav
           levelId={3}
-          childName={state.childName}
           activeLesson={activeLesson}
           completedLessons={completedLessons}
           accent="emerald"

@@ -134,3 +134,23 @@ export async function setCachedSpeechAudio(key: string, buffer: ArrayBuffer): Pr
 export function clearSpeechCacheMemoryForTests(): void {
   memoryCache.clear();
 }
+
+/** Removes all cached TTS audio, including old child-name clips. */
+export async function clearSpeechCache(): Promise<void> {
+  memoryCache.clear();
+  if (typeof indexedDB === 'undefined') return;
+
+  try {
+    const db = await openDatabase();
+    db?.close();
+    dbPromise = null;
+    await new Promise<void>((resolve) => {
+      const request = indexedDB.deleteDatabase(DB_NAME);
+      request.onsuccess = () => resolve();
+      request.onerror = () => resolve();
+      request.onblocked = () => resolve();
+    });
+  } catch {
+    // Best effort: the cache is optional.
+  }
+}

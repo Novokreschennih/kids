@@ -6,7 +6,6 @@ import { useLessonIntro } from './useLessonIntro';
 
 interface LessonSubNavProps {
   levelId: number;
-  childName: string;
   activeLesson: LessonNumber;
   completedLessons?: LessonNumber[];
   accent?: 'sky' | 'rose' | 'indigo' | 'emerald' | 'amber' | 'violet';
@@ -35,7 +34,6 @@ const ACCENT_IDLE: Record<NonNullable<LessonSubNavProps['accent']>, string> = {
 
 export const LessonSubNav: React.FC<LessonSubNavProps> = ({
   levelId,
-  childName,
   activeLesson,
   completedLessons = [],
   accent = 'sky',
@@ -47,7 +45,6 @@ export const LessonSubNav: React.FC<LessonSubNavProps> = ({
   const isActiveLessonCompleted = completedLessons.includes(activeLesson);
   const { introText, replayIntro } = useLessonIntro({
     levelId,
-    childName,
     soundEnabled,
     autoPlay: autoPlayIntro,
     completed: isActiveLessonCompleted,

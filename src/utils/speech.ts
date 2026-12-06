@@ -566,12 +566,11 @@ export function prefetchRussianSpeech(
   texts: string[],
   enabled: boolean,
   slow = true,
-  kind: RussianSpeechKind = 'default',
-  rateOverride?: number
+  kind: RussianSpeechKind = 'default'
 ): void {
   if (!enabled || typeof window === 'undefined' || typeof fetch !== 'function') return;
   const unique = Array.from(new Set(texts.map((t) => t.trim()).filter(Boolean)));
-  const rate = rateOverride ?? (slow ? 0.72 : 0.85);
+  const rate = slow ? 0.72 : 0.85;
   void (async () => {
     for (const trimmed of unique) {
       const cacheKey = getSpeechCacheKey(trimmed, rate, kind);
@@ -657,70 +656,6 @@ export function speakRussian(
   } else {
     speakViaBrowserTts(trimmed, rate, playbackSeq);
   }
-}
-
-export interface SpeechSequencePart {
-  text: string;
-  kind?: RussianSpeechKind;
-  rate?: number;
-}
-
-/**
- * Plays several short fragments as one utterance. Used for «имя + шаблон
- * вступления»: the name is cached TTS, the template is a bundled clip.
- */
-export function speakSpeechSequence(
-  parts: SpeechSequencePart[],
-  enabled: boolean,
-  fallbackText?: string,
-  fallbackRate = 0.9,
-  fallbackKind: RussianSpeechKind = 'sentence'
-): void {
-  if (!enabled || typeof window === 'undefined') return;
-
-  const cleaned = parts
-    .map((part) => ({ ...part, text: part.text.trim() }))
-    .filter((part) => part.text.length > 0);
-  if (cleaned.length === 0) return;
-
-  if (!isAudioInitialized()) {
-    void initAudioOnUserGesture();
-  }
-
-  stopActiveSpeech();
-  const playbackSeq = ++currentPlaybackSeq;
-  const joinedText = cleaned.map((part) => part.text).join(' ');
-  notifyListeners(joinedText);
-
-  void (async () => {
-    for (const part of cleaned) {
-      if (playbackSeq !== currentPlaybackSeq) return;
-
-      const buffer = await fetchSpeechWavBuffer(
-        part.text,
-        part.rate ?? 0.9,
-        part.kind ?? 'sentence'
-      );
-      if (!buffer) {
-        if (playbackSeq === currentPlaybackSeq) {
-          speakViaBrowserTts(fallbackText ?? joinedText, fallbackRate, playbackSeq);
-        }
-        return;
-      }
-
-      const played = await playWavBuffer(buffer, playbackSeq);
-      if (!played) {
-        if (playbackSeq === currentPlaybackSeq) {
-          speakViaBrowserTts(fallbackText ?? joinedText, fallbackRate, playbackSeq);
-        }
-        return;
-      }
-    }
-
-    if (playbackSeq === currentPlaybackSeq) {
-      notifyListeners(null);
-    }
-  })();
 }
 
 export interface SpeechRecognitionHandle {

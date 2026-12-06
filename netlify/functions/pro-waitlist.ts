@@ -4,7 +4,6 @@ import { jsonResponse } from '../lib/polza';
 interface WaitlistEntry {
   email: string;
   plan: string;
-  childName: string;
   createdAt: string;
   source: 'slogomir';
 }
@@ -37,15 +36,11 @@ export default async (req: Request): Promise<Response> => {
     typeof payload.plan === 'string' && payload.plan.trim()
       ? payload.plan.trim().slice(0, 40)
       : 'PRO';
-  const childName =
-    typeof payload.childName === 'string' ? payload.childName.trim().slice(0, 40) : '';
-
   try {
     const store = getStore('pro-waitlist');
     const entry: WaitlistEntry = {
       email,
       plan,
-      childName,
       createdAt: new Date().toISOString(),
       source: 'slogomir',
     };

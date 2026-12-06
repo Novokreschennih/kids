@@ -19,10 +19,14 @@ All resources live in the separate folder `slogomir`:
 | Function bundle bucket | `slogomir-function` |
 | App URL | `https://app.slogomir.ru` |
 | Landing | `https://slogomir.ru` |
-| Lockbox secret | `e6qdbns1p34c07ijn2vt` (`slogomir-secrets`) |
+| Lockbox secret | `e6qdbns1p34c07ijn2vt` (`slogomir-secrets`: `LICENSE_KEY_SECRET`, `SESSION_SECRET`, `ADMIN_TOKEN`, `MONECLE_SECRET`) |
 
 Do not use the Tachiscope YDB, functions or secrets. This backend is a separate
 folder and a separate set of service accounts.
+
+Lockbox charges for every stored secret version (about 19.7 ₽ per version per
+month). Keep one active version; after rotating a secret, schedule destruction
+of the previous version. The function should reference the current version.
 
 ## Endpoints
 
@@ -97,7 +101,7 @@ yc serverless function version create \
   --secret id=e6qdbns1p34c07ijn2vt,key=LICENSE_KEY_SECRET,environment-variable=LICENSE_KEY_SECRET \
   --secret id=e6qdbns1p34c07ijn2vt,key=SESSION_SECRET,environment-variable=SESSION_SECRET \
   --secret id=e6qdbns1p34c07ijn2vt,key=ADMIN_TOKEN,environment-variable=ADMIN_TOKEN \
-  --secret id=e6qhore02a0qoqfup0ac,key=MONECLE_SECRET,environment-variable=MONECLE_SECRET \
+  --secret id=e6qdbns1p34c07ijn2vt,key=MONECLE_SECRET,environment-variable=MONECLE_SECRET \
   --folder-id b1gui2u4i86j79b6supq
 ```
 
@@ -182,8 +186,8 @@ does not upload product images; covers must be added in the Monecle cabinet.
 
 Required environment variables:
 
-- `MONECLE_SECRET` — stored in a separate Lockbox secret `MONECLE_SECRET`
-  (`e6qhore02a0qoqfup0ac`);
+- `MONECLE_SECRET` — stored in `slogomir-secrets`
+  (`e6qdbns1p34c07ijn2vt`) вместе с остальными секретами функции;
 - `MONECLE_USER_ID` — `24533`;
 - `MONECLE_PRO_PRODUCT_ID` — `101729`;
 - `MONECLE_FAMILY_PRODUCT_ID` — `101730`;

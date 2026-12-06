@@ -107,7 +107,8 @@ AI-разбор для родителя, TTS и PRO-лицензии.
   - Подробности, ID ресурсов и деплой — `backend/README.md`.
 - Monecle checkout, webhook и polling реализованы в `backend/src/monecle.js`:
   продукты `101729` (PRO) и `101730` (Семья), тестовый `101731`, seller ID
-  `24533`, секрет — отдельный Lockbox `MONECLE_SECRET`.
+  `24533`, секрет — ключ `MONECLE_SECRET` в общем Lockbox `slogomir-secrets`
+  (`e6qdbns1p34c07ijn2vt`).
   Автоматическая выдача бессрочной лицензии после оплаты и отзыв при возврате работают. Основной канал — polling `GetOrders` раз в минуту; общий callback Monecle не используется.
 - Партнёрская программа Monecle: один уровень 40%; блок в родительском
   кабинете и публичная страница `/partners`.

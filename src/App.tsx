@@ -6,6 +6,7 @@ import { InstallPrompt } from './components/InstallPrompt';
 import { JourneyMapView } from './components/JourneyMapView';
 import { LessonRunnerView } from './components/LessonRunnerView';
 import { ParentGateModal } from './components/ParentGateModal';
+import { PrimerCourseView } from './components/PrimerCourseView';
 import { StorybookBackdrop, type StoryScene } from './components/StorybookBackdrop';
 import { WordAlbumView } from './components/WordAlbumView';
 import { WORDS } from './engine/curriculum';
@@ -13,6 +14,7 @@ import { LessonNumber } from './engine/lessons';
 import {
   awardStepXp,
   completeLearnerLevel,
+  completePrimerLesson,
   createInitialLearnerState,
   createSeededLearnerState,
   ErrorPatternId,
@@ -49,7 +51,7 @@ const PartnerProgramView = lazy(() =>
   }))
 );
 
-type ActiveTab = 'map' | 'lesson' | 'album' | 'parent';
+type ActiveTab = 'map' | 'primer' | 'lesson' | 'album' | 'parent';
 
 export default function App() {
   const [state, setState] = useState<LearnerState>(() => loadLearnerState());
@@ -63,11 +65,19 @@ export default function App() {
   const [activeTab, setActiveTab] = useState<ActiveTab>(() => {
     if (typeof window !== 'undefined') {
       const params = new URLSearchParams(window.location.search);
+      if (params.get('autostart') === 'primer') {
+        return 'primer';
+      }
       if (params.get('autostart') === '1') {
         return 'lesson';
       }
     }
     return 'map';
+  });
+  const [primerInitialLesson, setPrimerInitialLesson] = useState<number | null>(() => {
+    if (typeof window === 'undefined') return null;
+    const raw = Number(new URLSearchParams(window.location.search).get('primerLesson'));
+    return Number.isInteger(raw) && raw >= 1 && raw <= 8 ? raw : null;
   });
   const [activeLevel, setActiveLevel] = useState<number>(() => loadLearnerState().currentLevel);
   const [lessonStep, setLessonStep] = useState<'picker' | 'active'>(() => {
@@ -274,6 +284,21 @@ export default function App() {
     });
   };
 
+  const handleOpenPrimerCourse = (lessonNumber: number | null = null) => {
+    if (!isAudioInitialized()) {
+      void initAudioOnUserGesture();
+    }
+    setPrimerInitialLesson(lessonNumber);
+    scrollPageToTop();
+    setActiveTab('primer');
+  };
+
+  const handleCompletePrimerLesson = (lessonNumber: number) => {
+    triggerCelebration();
+    setCelebrationTick((t) => t + 1);
+    setState((prev) => completePrimerLesson(prev, lessonNumber));
+  };
+
   const handleCompleteSession = (params: {
     hadAttempts: boolean;
     levelId: number;
@@ -393,6 +418,20 @@ export default function App() {
 
             <button
               type="button"
+              onClick={() => handleOpenPrimerCourse(null)}
+              data-testid="nav-primer-btn"
+              className={`inline-flex items-center gap-1 sm:gap-1.5 text-[11px] sm:text-sm font-bold transition-colors whitespace-nowrap shrink-0 cursor-pointer py-2 border-b-2 ${
+                activeTab === 'primer'
+                  ? 'text-sky-800 border-sky-500'
+                  : 'text-slate-600 border-transparent hover:text-sky-700'
+              }`}
+            >
+              <BookOpen className="w-3.5 h-3.5 sm:w-4 sm:h-4 hidden sm:inline" />
+              Букварь
+            </button>
+
+            <button
+              type="button"
               onClick={() => {
                 scrollPageToTop();
                 if (!isWarmupMode) {
@@ -489,7 +528,7 @@ export default function App() {
           <div
             role="status"
             data-testid="speech-active-indicator"
-            className={activeTab === 'lesson'
+            className={activeTab === 'lesson' || activeTab === 'primer'
               ? 'sr-only'
               : 'mb-4 inline-flex items-center gap-2 rounded-xl border border-sky-200 bg-sky-50 px-4 py-2 text-xs font-semibold text-sky-900'}
           >
@@ -511,6 +550,21 @@ export default function App() {
             state={state}
             onStartLevel={handleStartLevel}
             onStartWarmup={handleStartWarmup}
+            onOpenPrimerCourse={() => handleOpenPrimerCourse(null)}
+          />
+        )}
+
+        {activeTab === 'primer' && (
+          <PrimerCourseView
+            state={state}
+            initialLessonNumber={primerInitialLesson}
+            onAttempt={handleAttempt}
+            onCompleteLesson={handleCompletePrimerLesson}
+            onBackToMap={() => {
+              setPrimerInitialLesson(null);
+              scrollPageToTop();
+              setActiveTab('map');
+            }}
           />
         )}
 

@@ -205,7 +205,7 @@ export const LessonRunnerView: React.FC<LessonRunnerViewProps> = ({
             setSessionCorrectAttempts(0);
             setShowConfetti(false);
             setWarmupFinished(false);
-            if (activeLevel === 1 && state.letterPilot.stage !== lessonNum) {
+            if (activeLevel === 1 && (lessonNum === 1 || lessonNum === 2 || lessonNum === 3) && state.letterPilot.stage !== lessonNum) {
               onUpdateLetterPilot({
                 ...state.letterPilot,
                 stage: lessonNum,

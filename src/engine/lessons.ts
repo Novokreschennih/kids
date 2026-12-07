@@ -14,7 +14,7 @@ import {
   WordUnit,
 } from './curriculum';
 
-export type LessonNumber = 1 | 2 | 3;
+export type LessonNumber = number;
 
 export interface LessonDefinition {
   levelId: number;
@@ -46,7 +46,7 @@ export function buildLessonIntroText(levelId: number): string {
   return `${template.charAt(0).toUpperCase()}${template.slice(1)}`;
 }
 
-export const LEVEL_LESSONS: Record<number, [LessonDefinition, LessonDefinition, LessonDefinition]> = {
+export const LEVEL_LESSONS: Record<number, LessonDefinition[]> = {
   0: [
     {
       levelId: 0,

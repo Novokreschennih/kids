@@ -93,16 +93,17 @@ export const LessonPickerView: React.FC<LessonPickerViewProps> = ({
     PILOT_LETTER_IDS.length - 1
   );
   const currentPilotLetter = pilotLetter(PILOT_LETTER_IDS[pilotLetterIdx]);
+  const lessonNums: LessonNumber[] =
+    lessonMeta.length > 0 ? lessonMeta.map((l) => l.lessonNumber) : [1, 2, 3];
+
   const effectiveCompleted: LessonNumber[] =
     levelId === 1
-      ? state.letterPilot.completedStages.filter(
-          (n): n is LessonNumber => n === 1 || n === 2 || n === 3
-        )
+      ? state.letterPilot.completedStages.filter((n) => lessonNums.includes(n))
       : completedLessons;
   const effectiveActive: LessonNumber =
     levelId === 1 ? state.letterPilot.stage : activeLesson;
 
-  const allCompleted = ([1, 2, 3] as const).every((n) => effectiveCompleted.includes(n));
+  const allCompleted = lessonNums.every((n) => effectiveCompleted.includes(n));
 
   const { replayIntro } = useLessonIntro({
     levelId,
@@ -110,8 +111,6 @@ export const LessonPickerView: React.FC<LessonPickerViewProps> = ({
     autoPlay: state.settings.autoPlayLessonIntro,
     completed: allCompleted,
   });
-
-  const lessonNums: readonly LessonNumber[] = [1, 2, 3];
 
   const renderLessonNode = (lessonNum: LessonNumber, size: 'mobile' | 'desktop') => {
     const artId = `l${levelId}_${lessonNum}` as LessonArtId;

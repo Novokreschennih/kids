@@ -18,12 +18,24 @@ import {
   ODD_ONE_OUT_TASKS,
   SOUND_DOMINO_ROUNDS,
   STORY_CLAIMS,
+  LessonNumber,
 } from './lessons';
+import {
+  buildPilotLessonContent,
+  findUndecodableLetters,
+  getPrimerLesson,
+  isTextDecodable,
+  PRIMER_LETTER_SEQUENCE,
+  PRIMER_LESSONS,
+  PRIMER_STAGES,
+} from './primerCourse';
+import { PRIMER_PROMPTS } from './primerPrompts';
 import {
   awardStepXp,
   buildAiContextFromState,
   buildDailyWarmupQueue,
   completeLearnerLevel,
+  completePrimerLesson,
   createInitialLearnerState,
   createSeededLearnerState,
   evaluateAsrAttempt,
@@ -39,6 +51,7 @@ import {
   LearnerState,
   normalizeLearnerStateForToday,
   orderItemsBySrs,
+  PRIMER_LESSON_COMPLETION_XP,
   recordPracticeAttempt,
   STEP_XP,
 } from './mastery';
@@ -575,4 +588,132 @@ test('theme choice defaults to empty and survives state normalization', () => {
     1_000
   );
   assert.equal(normalized.settings.themeId, 'heroes');
+});
+
+test('primer course defines 40 sequential lessons across 7 stages and all 33 letters in methodological order', () => {
+  assert.equal(PRIMER_STAGES.length, 7);
+  assert.equal(PRIMER_LESSONS.length, 40);
+
+  const expectedSequence = [
+    'А', 'О', 'У', 'И', 'Ы', 'Э',
+    'М', 'П', 'Б', 'Н', 'Т', 'В', 'Д', 'Я', 'С',
+    'Е', 'К', 'Ф', 'Г', 'Х', 'З', 'Ш', 'Ж', 'Л', 'Р',
+    'Ё', 'Й', 'Ч', 'Щ', 'Ц', 'Ю', 'Ь', 'Ъ',
+  ];
+  assert.deepEqual([...PRIMER_LETTER_SEQUENCE], expectedSequence);
+
+  const introducedLetters = PRIMER_LESSONS.map((l) => l.targetLetter).filter(
+    (l): l is string => l !== null
+  );
+  assert.deepEqual(introducedLetters, expectedSequence);
+
+  for (let i = 0; i < PRIMER_LESSONS.length; i++) {
+    const lesson = PRIMER_LESSONS[i];
+    assert.equal(lesson.lessonNumber, i + 1);
+    assert.ok(lesson.title.trim().length > 0);
+    assert.ok(lesson.goal.trim().length > 0);
+    assert.ok(lesson.verificationCheck.trim().length > 0);
+    assert.equal(lesson.isPilotPlayable, lesson.lessonNumber <= 8);
+
+    if (lesson.targetLetter) {
+      assert.ok(lesson.phonemeId, `Missing phonemeId for ${lesson.targetLetter}`);
+      assert.ok(
+        PHONEMES.some((p) => p.id === lesson.phonemeId && p.letter === lesson.targetLetter),
+        `Invalid phoneme mapping for ${lesson.targetLetter}`
+      );
+    }
+
+    if (i > 0) {
+      const prevUnlocked = PRIMER_LESSONS[i - 1].unlockedLetters;
+      assert.ok(lesson.unlockedLetters.length >= prevUnlocked.length);
+      for (const ch of prevUnlocked) {
+        assert.ok(lesson.unlockedLetters.includes(ch));
+      }
+    }
+  }
+
+  assert.equal(getPrimerLesson(40)?.unlockedLetters.length, 33);
+  const arbitraryLesson: LessonNumber = 40;
+  assert.equal(arbitraryLesson, 40);
+});
+
+test('every syllable, word, and sentence across all 40 primer lessons is 100% decodable from unlocked letters', () => {
+  for (const lesson of PRIMER_LESSONS) {
+    const checkItems = (kind: string, items: string[]) => {
+      for (const item of items) {
+        const missing = findUndecodableLetters(item, lesson.unlockedLetters);
+        assert.deepEqual(
+          missing,
+          [],
+          `Lesson ${lesson.lessonNumber} (${lesson.title}) ${kind} "${item}" uses undecodable letters [${missing.join(', ')}]`
+        );
+        assert.equal(isTextDecodable(item, lesson.unlockedLetters), true);
+      }
+    };
+
+    checkItems('syllable', lesson.syllables);
+    checkItems('word', lesson.words);
+    checkItems('sentence', lesson.sentences);
+  }
+});
+
+test('pilot lessons 1-8 expose complete interactive steps with valid PRIMER_PROMPTS and decodable reading text', () => {
+  for (let n = 1; n <= 8; n++) {
+    const pilot = buildPilotLessonContent(n);
+    assert.ok(pilot, `Expected pilot content for lesson ${n}`);
+    assert.equal(pilot.lessonNumber, n);
+    assert.ok(pilot.warmup.promptId in PRIMER_PROMPTS);
+    assert.ok(pilot.letterStep.promptId in PRIMER_PROMPTS);
+    assert.ok(pilot.letterStep.findPromptId in PRIMER_PROMPTS);
+    assert.ok(pilot.syllableStep.promptId in PRIMER_PROMPTS);
+    assert.ok(pilot.wordStep.promptId in PRIMER_PROMPTS);
+    assert.ok(pilot.sentenceStep.promptId in PRIMER_PROMPTS);
+    assert.ok(pilot.comprehensionStep.promptId in PRIMER_PROMPTS);
+    assert.ok(pilot.reviewStep.promptId in PRIMER_PROMPTS);
+
+    assert.equal(pilot.warmup.options.filter((o) => o.isCorrect).length, 1);
+    assert.equal(pilot.wordStep.options.filter((o) => o.isCorrect).length, 1);
+    assert.equal(pilot.comprehensionStep.options.filter((o) => o.isCorrect).length, 1);
+
+    if (n >= 2) {
+      assert.ok(pilot.targetPhoneme, `Pilot lesson ${n} should link a PhonemeUnit`);
+      for (const word of pilot.wordStep.displayWords) {
+        assert.deepEqual(
+          findUndecodableLetters(word, pilot.spec.unlockedLetters),
+          [],
+          `Pilot lesson ${n} word "${word}" must be decodable`
+        );
+      }
+      assert.deepEqual(
+        findUndecodableLetters(pilot.sentenceStep.text, pilot.spec.unlockedLetters),
+        [],
+        `Pilot lesson ${n} sentence "${pilot.sentenceStep.text}" must be decodable`
+      );
+    }
+  }
+
+  assert.equal(buildPilotLessonContent(9), null);
+});
+
+test('primerCourse state backfills safely for legacy states and completes lessons idempotently', () => {
+  const fresh = createInitialLearnerState(10_000);
+  assert.equal(fresh.primerCourse.courseVersion, 1);
+  assert.equal(fresh.primerCourse.currentLessonNumber, 1);
+  assert.deepEqual(fresh.primerCourse.completedLessonNumbers, []);
+
+  const legacy = JSON.parse(JSON.stringify(fresh)) as Partial<LearnerState>;
+  delete legacy.primerCourse;
+  const migrated = normalizeLearnerStateForToday(legacy as LearnerState, 20_000);
+  assert.equal(migrated.primerCourse.currentLessonNumber, 1);
+  assert.deepEqual(migrated.primerCourse.completedLessonNumbers, []);
+
+  const afterLesson1 = completePrimerLesson(migrated, 1);
+  assert.equal(afterLesson1.primerCourse.currentLessonNumber, 2);
+  assert.deepEqual(afterLesson1.primerCourse.completedLessonNumbers, [1]);
+  assert.equal(afterLesson1.experience, PRIMER_LESSON_COMPLETION_XP);
+  assert.equal(afterLesson1.totalSessionsCompleted, 1);
+
+  const afterRepeat = completePrimerLesson(afterLesson1, 1);
+  assert.equal(afterRepeat.experience, PRIMER_LESSON_COMPLETION_XP);
+  assert.equal(afterRepeat.totalSessionsCompleted, 1);
 });

@@ -86,6 +86,22 @@ export interface DailyExercisePoint {
 export const LEVEL_COMPLETION_XP = 50;
 export const STEP_XP = 5;
 
+export interface PrimerCourseProgress {
+  courseVersion: number;
+  currentLessonNumber: number;
+  completedLessonNumbers: number[];
+  currentStepIndex: number;
+}
+
+const DEFAULT_PRIMER_COURSE: PrimerCourseProgress = {
+  courseVersion: 1,
+  currentLessonNumber: 1,
+  completedLessonNumbers: [],
+  currentStepIndex: 0,
+};
+
+export const PRIMER_LESSON_COMPLETION_XP = 15;
+
 export interface LearnerState {
   childName: string;
   currentLevel: number;
@@ -103,6 +119,7 @@ export interface LearnerState {
   startedAt: number;
   settings: LearnerSettings;
   letterPilot: LetterPilotProgress;
+  primerCourse: PrimerCourseProgress;
 }
 
 const ONE_DAY_MS = 24 * 60 * 60 * 1000;
@@ -250,6 +267,10 @@ export function createInitialLearnerState(now = Date.now()): LearnerState {
       completedStages: [],
       masteredLetters: [],
     },
+    primerCourse: {
+      ...DEFAULT_PRIMER_COURSE,
+      completedLessonNumbers: [],
+    },
   };
 }
 
@@ -267,7 +288,31 @@ export function normalizeLearnerStateForToday(state: LearnerState, now = Date.no
       : buildFallbackDailyActivityFromItems(mergedItems);
 
   const pilot = state.letterPilot;
+  const rawPrimer = (state as Partial<LearnerState>).primerCourse;
   const mergedSettings = { ...DEFAULT_SETTINGS, ...state.settings };
+  const completedLessonNumbers = Array.isArray(rawPrimer?.completedLessonNumbers)
+    ? Array.from(
+        new Set(
+          rawPrimer.completedLessonNumbers.filter(
+            (n) => Number.isInteger(n) && n >= 1 && n <= 40
+          )
+        )
+      ).sort((a, b) => a - b)
+    : [];
+  const currentLessonNumber =
+    typeof rawPrimer?.currentLessonNumber === 'number' &&
+    Number.isInteger(rawPrimer.currentLessonNumber) &&
+    rawPrimer.currentLessonNumber >= 1 &&
+    rawPrimer.currentLessonNumber <= 40
+      ? rawPrimer.currentLessonNumber
+      : 1;
+  const currentStepIndex =
+    typeof rawPrimer?.currentStepIndex === 'number' &&
+    Number.isInteger(rawPrimer.currentStepIndex) &&
+    rawPrimer.currentStepIndex >= 0
+      ? rawPrimer.currentStepIndex
+      : 0;
+
   const normalizedBase = {
     ...state,
     items: mergedItems,
@@ -283,6 +328,15 @@ export function normalizeLearnerStateForToday(state: LearnerState, now = Date.no
         ? pilot.completedStages.filter((stage) => [1, 2, 3].includes(stage))
         : [],
       masteredLetters: Array.isArray(pilot?.masteredLetters) ? pilot.masteredLetters : [],
+    },
+    primerCourse: {
+      courseVersion:
+        typeof rawPrimer?.courseVersion === 'number' && rawPrimer.courseVersion >= 1
+          ? rawPrimer.courseVersion
+          : DEFAULT_PRIMER_COURSE.courseVersion,
+      currentLessonNumber,
+      completedLessonNumbers,
+      currentStepIndex,
     },
   };
   const storedCompletedLevels = Array.isArray(state.completedLevelIds)
@@ -518,6 +572,42 @@ export function completeLearnerLevel(state: LearnerState, levelId: number): Lear
     ...state,
     experience: state.experience + LEVEL_COMPLETION_XP,
     completedLevelIds: [...state.completedLevelIds, levelId].sort((a, b) => a - b),
+  };
+}
+
+/**
+ * Marks a primer lesson complete idempotently, advances the current lesson pointer
+ * up to lesson 40, and awards firefly XP once per completed lesson.
+ */
+export function completePrimerLesson(
+  state: LearnerState,
+  lessonNumber: number,
+  bonusXp = PRIMER_LESSON_COMPLETION_XP,
+  now = Date.now()
+): LearnerState {
+  if (!Number.isInteger(lessonNumber) || lessonNumber < 1 || lessonNumber > 40) {
+    return state;
+  }
+  const prevPrimer = state.primerCourse ?? DEFAULT_PRIMER_COURSE;
+  const alreadyCompleted = prevPrimer.completedLessonNumbers.includes(lessonNumber);
+  const nextCompleted = alreadyCompleted
+    ? prevPrimer.completedLessonNumbers
+    : [...prevPrimer.completedLessonNumbers, lessonNumber].sort((a, b) => a - b);
+
+  const nextLessonNumber = Math.min(40, Math.max(prevPrimer.currentLessonNumber, lessonNumber + 1));
+  const safeBonus = !alreadyCompleted && Number.isFinite(bonusXp) && bonusXp > 0 ? Math.floor(bonusXp) : 0;
+
+  return {
+    ...state,
+    experience: (Number.isFinite(state.experience) ? Math.max(0, state.experience) : 0) + safeBonus,
+    totalSessionsCompleted: state.totalSessionsCompleted + (alreadyCompleted ? 0 : 1),
+    lastPracticeDate: getTodayDateKey(now),
+    primerCourse: {
+      ...prevPrimer,
+      currentLessonNumber: nextLessonNumber,
+      completedLessonNumbers: nextCompleted,
+      currentStepIndex: 0,
+    },
   };
 }
 

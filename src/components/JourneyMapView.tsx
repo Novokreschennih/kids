@@ -1,5 +1,5 @@
 import React from 'react';
-import { Check, Palette, Star } from 'lucide-react';
+import { BookOpen, Check, Palette, Star } from 'lucide-react';
 import umkaPortraitImg from '../assets/images/companion_owl_umka_1796011483290.jpg';
 import fairytaleMapWorldImg from '../assets/images/fairytale_map_world_1796470295543.jpg';
 import { LEVELS } from '../engine/curriculum';
@@ -13,6 +13,7 @@ interface JourneyMapViewProps {
   state: LearnerState;
   onStartLevel: (levelId: number) => void;
   onStartWarmup: () => void;
+  onOpenPrimerCourse?: () => void;
 }
 
 interface TrailStation {
@@ -89,6 +90,7 @@ export const JourneyMapView: React.FC<JourneyMapViewProps> = ({
   state,
   onStartLevel,
   onStartWarmup,
+  onOpenPrimerCourse,
 }) => {
   const { theme, themes, openPicker } = useTheme();
   const companion = getCurrentCompanionStatus(state);
@@ -263,6 +265,32 @@ export const JourneyMapView: React.FC<JourneyMapViewProps> = ({
           <div className="font-display text-sm font-extrabold text-amber-950">
             Умка советует отдохнуть! Сегодня уже {state.minutesPracticedToday} мин занятий.
           </div>
+        </div>
+      )}
+
+      {onOpenPrimerCourse && (
+        <div className="rounded-2xl border-2 border-[#D4B47A] bg-[#FFFDF8]/95 px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 shadow-xs">
+          <div className="flex items-center gap-3 min-w-0">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-amber-300 bg-amber-50 text-amber-800">
+              <BookOpen className="h-5 w-5" />
+            </span>
+            <div className="min-w-0">
+              <div className="font-display text-sm sm:text-base font-black text-slate-900">
+                Букварь по шагам · 40 уроков
+              </div>
+              <div className="text-xs font-semibold text-slate-600 truncate">
+                Все 33 буквы по методике · пройдено {state.primerCourse.completedLessonNumbers.length} из 40 (пилот 1–8 открыт)
+              </div>
+            </div>
+          </div>
+          <button
+            type="button"
+            data-testid="open-primer-course-btn"
+            onClick={onOpenPrimerCourse}
+            className="btn-toy inline-flex min-h-10 items-center gap-1.5 rounded-xl bg-amber-500 px-4 py-2 font-display text-xs sm:text-sm font-extrabold text-white border-b-2 border-amber-700 hover:bg-amber-600 cursor-pointer shrink-0"
+          >
+            Открыть букварь
+          </button>
         </div>
       )}
 

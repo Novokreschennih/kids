@@ -130,8 +130,12 @@ export const LessonStepCompleteCard: React.FC<LessonStepCompleteCardProps> = ({
 }) => {
   const lessons = LEVEL_LESSONS[levelId] ?? [];
   const currentMeta = lessons.find((l) => l.lessonNumber === lessonNumber);
-  const nextNumber = lessonNumber < 3 ? ((lessonNumber + 1) as LessonNumber) : null;
-  const nextMeta = nextNumber ? lessons.find((l) => l.lessonNumber === nextNumber) : null;
+  const currentIndex = lessons.findIndex((l) => l.lessonNumber === lessonNumber);
+  const nextMeta =
+    currentIndex >= 0 && currentIndex + 1 < lessons.length
+      ? lessons[currentIndex + 1]
+      : lessons.find((l) => l.lessonNumber === lessonNumber + 1) ?? null;
+  const nextNumber = nextMeta?.lessonNumber ?? null;
 
   return (
     <div
@@ -157,7 +161,7 @@ export const LessonStepCompleteCard: React.FC<LessonStepCompleteCardProps> = ({
         <p className="text-sm text-slate-600">
           {nextMeta
             ? `Дальше — Урок ${nextMeta.lessonNumber}: «${nextMeta.title}».`
-            : 'Все три урока этого уровня пройдены!'}
+            : 'Все уроки этого уровня пройдены!'}
         </p>
       </div>
 

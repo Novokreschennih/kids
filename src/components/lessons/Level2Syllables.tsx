@@ -247,7 +247,13 @@ export const Level2Syllables: React.FC<Level2SyllablesProps> = ({
     };
   }, [showHint, merged, current.id]);
 
-  const distractors = orderedSyllables.filter((s) => s.id !== current.id).slice(0, 2);
+  const confusableDistractors = orderedSyllables.filter(
+    (s) => s.id !== current.id && (s.consonant === current.consonant || s.vowel === current.vowel)
+  );
+  const fallbackDistractors = orderedSyllables.filter(
+    (s) => s.id !== current.id && s.consonant !== current.consonant && s.vowel !== current.vowel
+  );
+  const distractors = [...confusableDistractors, ...fallbackDistractors].slice(0, 2);
   const quizChoices = [current, ...distractors].sort((a, b) => a.syllable.localeCompare(b.syllable, 'ru'));
 
   const handleMerge = () => {
@@ -784,7 +790,17 @@ export const Level2Syllables: React.FC<Level2SyllablesProps> = ({
             <h2 className="font-display text-xl sm:text-3xl font-black text-slate-900">
               Соедини: {closedUnit.parts.join(' + ')}
             </h2>
-            <p className="text-xs sm:text-sm text-slate-600">{closedUnit.hint}</p>
+            <div className="inline-flex items-center justify-center gap-2">
+              <p className="text-xs sm:text-sm text-slate-600">{closedUnit.hint}</p>
+              <button
+                type="button"
+                onClick={() => speakRussian(closedUnit.hint, soundEnabled, 0.88, 'sentence')}
+                aria-label="Послушать подсказку"
+                className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-sky-200 bg-sky-50 text-sky-700 hover:bg-sky-100 cursor-pointer"
+              >
+                <Volume2 className="h-3.5 w-3.5" />
+              </button>
+            </div>
           </div>
 
           <div className="bg-gradient-to-b from-[#FFF8EB] to-[#EAF7FF] border-2 border-[#E6D3AF] rounded-3xl p-4 sm:p-6 flex flex-col items-center gap-4">
@@ -905,9 +921,19 @@ export const Level2Syllables: React.FC<Level2SyllablesProps> = ({
             </button>
           </div>
 
-          <h2 className="font-display text-xl sm:text-3xl font-black text-slate-900 text-center">
-            Послушай и поймай нужный слог!
-          </h2>
+          <div className="flex items-center justify-center gap-2.5">
+            <h2 className="font-display text-xl sm:text-3xl font-black text-slate-900 text-center">
+              Послушай и поймай нужный слог!
+            </h2>
+            <button
+              type="button"
+              onClick={() => speakRussian('Послушай и поймай нужный слог!', soundEnabled, 0.88, 'sentence')}
+              aria-label="Послушать задание"
+              className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-sky-200 bg-sky-50 text-sky-700 hover:bg-sky-100 cursor-pointer"
+            >
+              <Volume2 className="h-4 w-4" />
+            </button>
+          </div>
 
           <div className="grid grid-cols-2 gap-3 sm:gap-4 max-w-lg mx-auto">
             {catchChoices.map((choice) => {

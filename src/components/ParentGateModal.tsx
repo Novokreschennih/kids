@@ -1,5 +1,6 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { Shield, X } from 'lucide-react';
+import { generateParentGateChallenge, verifyParentGateAnswer } from '../engine/parentGate';
 
 interface ParentGateModalProps {
   onUnlock: () => void;
@@ -7,15 +8,13 @@ interface ParentGateModalProps {
 }
 
 export const ParentGateModal: React.FC<ParentGateModalProps> = ({ onUnlock, onCancel }) => {
+  const challenge = useMemo(() => generateParentGateChallenge(), []);
   const [answer, setAnswer] = useState('');
   const [error, setError] = useState(false);
 
-  // Simple deterministic check for adult access (8 + 7 = 15)
-  const expected = 15;
-
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (Number(answer.trim()) === expected) {
+    if (verifyParentGateAnswer(challenge, answer)) {
       setError(false);
       onUnlock();
     } else {
@@ -56,7 +55,10 @@ export const ParentGateModal: React.FC<ParentGateModalProps> = ({ onUnlock, onCa
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="space-y-2">
             <label htmlFor="parent-gate-input" className="block text-sm font-semibold text-slate-800">
-              Решите пример, чтобы открыть аналитику и настройки: 8 + 7 = ?
+              Решите пример, чтобы открыть аналитику и настройки:{' '}
+              <span data-testid="parent-gate-challenge" className="font-mono-num">
+                {challenge.prompt}
+              </span>
             </label>
             <input
               id="parent-gate-input"
@@ -73,7 +75,7 @@ export const ParentGateModal: React.FC<ParentGateModalProps> = ({ onUnlock, onCa
             />
             {error && (
               <p className="text-sm text-red-600 font-medium">
-                Проверьте сумму: 8 + 7 должно получиться двузначное число.
+                Ответ не подходит. Попробуйте решить пример ещё раз.
               </p>
             )}
           </div>

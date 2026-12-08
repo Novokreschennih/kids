@@ -26,6 +26,7 @@ import {
   pilotTaskText,
   pilotTransitionText,
 } from '../engine/letterPilot';
+import { buildPilotLessonContent } from '../engine/primerCourse';
 import { PRIMER_PROMPTS } from '../engine/primerPrompts';
 import { LOCAL_PHRASE_CLIPS } from './localSpeechManifest';
 import {
@@ -542,6 +543,81 @@ test('all pilot task and transition clips are present', () => {
     const transitionFile = fileURLToPath(new URL(`../../public${transitionPath}`, import.meta.url));
     assert.ok(existsSync(transitionFile), `Missing pilot transition file: ${transitionFile}`);
   }
+});
+
+test('all playable primer course lessons (1-8) and extra UI prompts resolve to bundled clips on disk', () => {
+  const assertClipExists = (text: string, kind: 'phoneme' | 'syllable' | 'word' | 'sentence', ctx: string) => {
+    const clipPath = getLocalSpeechClipPath(text, kind);
+    assert.ok(clipPath, `Missing local clip for ${ctx} (${kind}): "${text}"`);
+    const filePath = fileURLToPath(new URL(`../../public${clipPath}`, import.meta.url));
+    assert.ok(existsSync(filePath), `Missing audio file on disk for ${ctx}: ${filePath}`);
+  };
+
+  for (let lessonNum = 1; lessonNum <= 8; lessonNum++) {
+    const pilot = buildPilotLessonContent(lessonNum);
+    assert.ok(pilot, `Expected pilot lesson ${lessonNum}`);
+
+    assertClipExists(pilot.warmup.questionText, 'sentence', `L${lessonNum}.warmup.questionText`);
+    for (const opt of pilot.warmup.options) {
+      assertClipExists(opt.audioText, 'word', `L${lessonNum}.warmup.${opt.id}`);
+    }
+
+    assertClipExists(pilot.letterStep.instructionText, 'sentence', `L${lessonNum}.letterStep.instruction`);
+    if (pilot.targetPhoneme) {
+      assertClipExists(pilot.targetPhoneme.soundCue, 'phoneme', `L${lessonNum}.targetPhoneme`);
+    }
+    if (pilot.letterStep.letterChoiceMedia) {
+      for (const opt of pilot.letterStep.letterChoiceMedia) {
+        assertClipExists(opt.audioText, 'word', `L${lessonNum}.letterStep.${opt.id}`);
+      }
+    }
+
+    assertClipExists(
+      `${pilot.syllableStep.title}. ${pilot.syllableStep.quizPrompt}`,
+      'sentence',
+      `L${lessonNum}.syllableStep.spoken`
+    );
+    assertClipExists(pilot.syllableStep.quizPrompt, 'sentence', `L${lessonNum}.syllableStep.quizPrompt`);
+    for (const card of pilot.syllableStep.cards) {
+      assertClipExists(card.spokenText, 'syllable', `L${lessonNum}.syllableStep.card.${card.label}`);
+    }
+
+    assertClipExists(pilot.wordStep.title, 'sentence', `L${lessonNum}.wordStep.title`);
+    for (const w of pilot.wordStep.displayWords) {
+      assertClipExists(w.toLowerCase(), 'word', `L${lessonNum}.wordStep.display.${w}`);
+    }
+    for (const opt of pilot.wordStep.options) {
+      assertClipExists(opt.audioText, 'word', `L${lessonNum}.wordStep.${opt.id}`);
+    }
+
+    assertClipExists(
+      `${pilot.sentenceStep.title}. ${pilot.sentenceStep.hint}`,
+      'sentence',
+      `L${lessonNum}.sentenceStep.spoken`
+    );
+    assertClipExists(pilot.sentenceStep.text, 'sentence', `L${lessonNum}.sentenceStep.text`);
+
+    assertClipExists(pilot.comprehensionStep.question, 'sentence', `L${lessonNum}.comp.question`);
+    for (const opt of pilot.comprehensionStep.options) {
+      assertClipExists(opt.text.toLowerCase(), 'word', `L${lessonNum}.comp.${opt.id}`);
+    }
+
+    assertClipExists(pilot.reviewStep.challengeQuestion, 'sentence', `L${lessonNum}.review.challenge`);
+    for (const item of pilot.reviewStep.items) {
+      assertClipExists(item.toLowerCase(), 'syllable', `L${lessonNum}.review.item.${item}`);
+    }
+    if (pilot.reviewStep.choiceMedia) {
+      for (const opt of pilot.reviewStep.choiceMedia) {
+        assertClipExists(opt.audioText, 'word', `L${lessonNum}.review.${opt.id}`);
+      }
+    }
+  }
+
+  for (const closed of CLOSED_SYLLABLES) {
+    assertClipExists(closed.hint, 'sentence', `closed.hint.${closed.id}`);
+  }
+  assertClipExists('Послушай и поймай нужный слог!', 'sentence', 'catch-syllable-prompt');
+  assertClipExists('Выбери мир, в котором будем играть.', 'sentence', 'theme-picker-prompt');
 });
 
 test('prefetchRussianSpeech warms cache and deduplicates concurrent requests', async () => {

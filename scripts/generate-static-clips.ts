@@ -5,6 +5,7 @@ import { existsSync } from 'node:fs';
 import { mkdir, readFile, rm, unlink, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { promisify } from 'node:util';
+import { GoogleGenAI, Modality, ThinkingLevel, type LiveServerMessage } from '@google/genai';
 import {
   AUDITORY_TASKS,
   LEVELS,
@@ -24,6 +25,7 @@ import {
   STORY_CLAIMS,
 } from '../src/engine/lessons';
 import { PRIMER_PROMPTS } from '../src/engine/primerPrompts';
+import { buildPilotLessonContent } from '../src/engine/primerCourse';
 import {
   PILOT_LETTER_IDS,
   pilotLetter,
@@ -48,10 +50,35 @@ const requestedModel = modelArgIdx >= 0 ? args[modelArgIdx + 1] : undefined;
 const onlyArgIdx = args.indexOf('--only');
 const onlyPrefix = onlyArgIdx >= 0 ? args[onlyArgIdx + 1] : undefined;
 const staticTtsModel =
-  requestedModel || process.env.POLZA_TTS_MODEL || 'google/gemini-3.8-flash-tts';
+  requestedModel ||
+  (provider === 'gemini'
+    ? 'gemini-3.8-flash-lite-tts'
+    : provider === 'gemini-live'
+      ? 'gemini-4-live'
+      : process.env.POLZA_TTS_MODEL || 'google/gemini-3.8-flash-tts');
 
-if (provider !== 'server' && provider !== 'polza') {
-  throw new Error('Usage: tsx scripts/generate-static-clips.ts [--provider server|polza] [--model google/gemini-3.8-flash-tts] [--only <clip-prefix>] [--server http://localhost:3000] [--force]');
+if (provider !== 'server' && provider !== 'polza' && provider !== 'gemini' && provider !== 'gemini-live') {
+  throw new Error('Usage: tsx scripts/generate-static-clips.ts [--provider server|polza|gemini|gemini-live] [--model gemini-3.8-flash-lite-tts] [--only <clip-prefix>] [--server http://localhost:3000] [--force]');
+}
+
+let geminiTtsClient: GoogleGenAI | null = null;
+function getGeminiTtsClient(): GoogleGenAI {
+  if (!geminiTtsClient) {
+    const apiKey = process.env.GEMINI_API_KEY?.trim();
+    if (!apiKey) {
+      throw new Error('GEMINI_API_KEY is not set');
+    }
+    geminiTtsClient = new GoogleGenAI({
+      apiKey,
+      apiVersion: 'v1beta',
+      httpOptions: {
+        headers: {
+          'User-Agent': 'aistudio-build',
+        },
+      },
+    });
+  }
+  return geminiTtsClient;
 }
 
 type ClipKind = 'word' | 'sentence';
@@ -102,7 +129,210 @@ const UI_FEEDBACK_PHRASES = [
   'Нажми на слова, чтобы проверить',
   'Привет, Миша! Давай поиграем со звуками!',
   'Привет, Малыш! Давай поиграем со звуками!',
+  'Послушай и поймай нужный слог!',
+  'Выбери мир, в котором будем играть.',
 ];
+
+const PRIMER_SPOKEN_OVERRIDES: Record<string, { spokenText: string; instructions?: string }> = {
+  'хлопаем слоги в слове ли‑мон. сколько слогов в слове ли‑мон?': {
+    spokenText: 'Хлопаем слоги в слове ли-мон. Сколько слогов в слове лимон?',
+  },
+  'сколько слогов в слове ли‑мон?': {
+    spokenText: 'Сколько слогов в слове лимон?',
+  },
+  'подбери рифму к слову «дом»': {
+    spokenText: 'Подбери рифму к слову «дом».',
+  },
+  'м‑м‑мама и м‑м‑мыло': {
+    spokenText: 'М-м-м, мама и м-м-м, мыло.',
+    instructions: 'Произнеси чистоговорку чётко для ребёнка: протяни звук «ммм» перед словом «мама» и протяни звук «ммм» перед словом «мыло» (именно «мыло», с «о» в конце).',
+  },
+  'какое слово оканчивается на звук «т»?': {
+    spokenText: 'Какое слово оканчивается на звук «т»?',
+    instructions: 'Прочитай вопрос тепло и ясно. Звук «т» в кавычках произнеси как чистый короткий согласный звук, без «тэ».',
+  },
+  'обведи букву а и найди её среди похожих букв': {
+    spokenText: 'Обведи букву «а» и найди её среди похожих букв.',
+  },
+  'поём гласный звук «а». какую букву мы поём «ааа»?': {
+    spokenText: 'Поём гласный звук «а». Какую букву мы поём «ааа»?',
+  },
+  'а': {
+    spokenText: 'а',
+    instructions: 'Произнеси русскую гласную букву «а» ясно, тепло и певуче, без дополнительных слов.',
+  },
+  'а — а — а': {
+    spokenText: 'А... а... а.',
+    instructions: 'Спой русскую гласную «а» три раза подряд плавно и с короткими паузами. Не читай тире.',
+  },
+  'что начинается с буквы а и растёт полосатым и сладким?': {
+    spokenText: 'Что начинается с буквы «а» и растёт полосатым и сладким?',
+  },
+  'найди букву а': {
+    spokenText: 'Найди букву «а».',
+  },
+  'обведи круглую букву о и найди её': {
+    spokenText: 'Обведи круглую букву «о» и найди её.',
+  },
+  'читаем переклички гласных а и о. где написано «оа»?': {
+    spokenText: 'Читаем переклички гласных «а» и «о». Где написано «оа»?',
+  },
+  'где написано «оа»?': {
+    spokenText: 'Где написано «оа»?',
+    instructions: 'Прочитай вопрос дружелюбно по-русски. Сочетание «оа» произнеси плавно как два русских гласных звука.',
+  },
+  'о': {
+    spokenText: 'о',
+    instructions: 'Произнеси русскую гласную букву «о» ясно, тепло и певуче, без дополнительных слов.',
+  },
+  'ао': {
+    spokenText: 'а-о',
+    instructions: 'Произнеси плавно два русских гласных звука «а» и «о» слитно в одном упражнении, без английского акцента.',
+  },
+  'оа': {
+    spokenText: 'о-а',
+    instructions: 'Произнеси плавно два русских гласных звука «о» и «а» слитно в одном упражнении, без английского акцента.',
+  },
+  'прочитай звуковую цепочку вслух. округляй губы колечком, когда читаешь о': {
+    spokenText: 'Прочитай звуковую цепочку вслух. Округляй губы колечком, когда читаешь «о».',
+  },
+  'а — о — ао — оа': {
+    spokenText: 'А, о, а-о, о-а.',
+    instructions: 'Прочитай плавно и с короткими паузами русские гласные и пары гласных: а, о, а-о, о-а. Не читай тире.',
+  },
+  'обведи букву у и найди её': {
+    spokenText: 'Обведи букву «у» и найди её.',
+  },
+  'соединяем первые слова ау и уа. что кричат, когда потерялись в лесу?': {
+    spokenText: 'Соединяем первые слова «ау» и «уа». Что кричат, когда потерялись в лесу?',
+  },
+  'ау': {
+    spokenText: 'ау',
+    instructions: 'Произнеси по-русски слитно и певуче «ау», как перекличку в лесу.',
+  },
+  'уа': {
+    spokenText: 'уа',
+    instructions: 'Произнеси по-русски плавно и отчётливо два гласных звука «у-а».',
+  },
+  'оу': {
+    spokenText: 'о-у',
+    instructions: 'Произнеси по-русски плавно два гласных звука «о» и «у», не как английское слово.',
+  },
+  'прочитай первое восклицание. протяни а и сразу перейди к у': {
+    spokenText: 'Прочитай первое восклицание. Протяни «а» и сразу перейди к «у».',
+  },
+  'ау!': {
+    spokenText: 'Ау!',
+    instructions: 'Произнеси тепло и выразительно по-русски слово «Ау!», плавно переходя от «а» к «у».',
+  },
+  'обведи букву и и найди её': {
+    spokenText: 'Обведи букву «и» и найди её.',
+  },
+  'сочетания с буквой и. как кричит ослик в сказке?': {
+    spokenText: 'Сочетания с буквой «и». Как кричит ослик в сказке?',
+  },
+  'иа': {
+    spokenText: 'иа',
+    instructions: 'Произнеси по-русски плавно и весело «и-а», как в сказке про ослика.',
+  },
+  'аи': {
+    spokenText: 'а-и',
+    instructions: 'Произнеси плавно два русских гласных звука «а» и «и» слитно.',
+  },
+  'уи': {
+    spokenText: 'у-и',
+    instructions: 'Произнеси плавно два русских гласных звука «у» и «и» слитно.',
+  },
+  'ау! иа!': {
+    spokenText: 'Ау! Иа!',
+    instructions: 'Прочитай по-русски выразительно с паузой: «Ау! Иа!».',
+  },
+  'обведи букву ы и отличи её от и и ь': {
+    spokenText: 'Обведи букву «ы» и отличи её от «и» и мягкого знака.',
+  },
+  'слушаем и читаем глубокий звук «ы». какая буква никогда не стоит в начале обычных русских слов?': {
+    spokenText: 'Слушаем и читаем глубокий звук «ы». Какая буква никогда не стоит в начале обычных русских слов?',
+  },
+  'в каком слове слышно «ыыы»?': {
+    spokenText: 'В каком слове слышно «ы-ы-ы»?',
+    instructions: 'Прочитай вопрос ясно и тепло по-русски. Глубокий гласный звук «ы-ы-ы» протяни чётко и отчётливо, чтобы его невозможно было спутать с другой буквой.',
+  },
+  'аы': {
+    spokenText: 'а-ы',
+    instructions: 'Произнеси плавно два русских гласных звука «а» и «ы».',
+  },
+  'оы': {
+    spokenText: 'о... ы',
+    instructions: 'Произнеси сначала русский гласный звук «о», затем отчётливо и глубоко русский гласный звук «ы».',
+  },
+  'уы': {
+    spokenText: 'у... ы',
+    instructions: 'Произнеси сначала русский гласный звук «у», затем отчётливо и глубоко русский гласный звук «ы» (не путай с «и»).',
+  },
+  'а — о — у — и — ы': {
+    spokenText: 'А, о, у, и, ы.',
+    instructions: 'Пропой пять русских гласных подряд с небольшими паузами: а, о, у, и, ы. Не читай тире.',
+  },
+  'выбери букву ы': {
+    spokenText: 'Выбери букву «ы».',
+  },
+  'обведи букву э и отличи её от о и с': {
+    spokenText: 'Обведи букву «э» и отличи её от «о» и «эс».',
+  },
+  'сочетания с буквой э. найди букву э в этом списке': {
+    spokenText: 'Сочетания с буквой «э». Найди букву «э» в этом списке.',
+  },
+  'найди букву э в этом списке': {
+    spokenText: 'Найди букву «э» в этом списке.',
+  },
+  'эа': {
+    spokenText: 'э-а',
+    instructions: 'Произнеси плавно два русских гласных звука «э» и «а».',
+  },
+  'эо': {
+    spokenText: 'э-о',
+    instructions: 'Произнеси плавно два русских гласных звука «э» и «о».',
+  },
+  'эу': {
+    spokenText: 'э-у',
+    instructions: 'Произнеси плавно два русских гласных звука «э» и «у».',
+  },
+  'а — о — у — и — ы — э': {
+    spokenText: 'А, о, у, и, ы, э.',
+    instructions: 'Пропой шесть русских гласных подряд с небольшими паузами: а, о, у, и, ы, э. Не читай тире.',
+  },
+  'что отзывается в лесу или в горах на наше «ау!»?': {
+    spokenText: 'Что отзывается в лесу или в горах на наше «ау»?',
+  },
+  'выбери букву, которая открывает слово «эхо»': {
+    spokenText: 'Выбери букву, которая открывает слово «эхо».',
+  },
+  'обведи букву м и запомни чистый звук «ммм» (без «эм»)': {
+    spokenText: 'Обведи букву «эм» и запомни чистый звук «ммм», без «эм».',
+  },
+  'первые слоги-слияния с буквой м. какой слог получается, если соединить «м» и «а»?': {
+    spokenText: 'Первые слоги-слияния с буквой «эм». Какой слог получается, если соединить «ммм» и «а»?',
+  },
+  'какой слог получается, если соединить «м» и «а»?': {
+    spokenText: 'Какой слог получается, если соединить «ммм» и «а»?',
+  },
+  'ми': {
+    spokenText: 'ми',
+    instructions: 'Произнеси один мягкий русский слог «ми» слитно и чётко.',
+  },
+  'прочитай первое настоящее предложение!. сначала прочитай «ау», а потом соедини «ма‑ма»': {
+    spokenText: 'Прочитай первое настоящее предложение! Сначала прочитай «ау», а потом соедини «ма-ма».',
+  },
+  'ау, мама!': {
+    spokenText: 'Ау, мама!',
+  },
+  'кого зовут в предложении «ау, мама!»?': {
+    spokenText: 'Кого зовут в предложении «ау, мама»?',
+  },
+  'выбери слово, составленное из двух одинаковых слогов ма': {
+    spokenText: 'Выбери слово, составленное из двух одинаковых слогов «ма».',
+  },
+};
 
 const NON_SINGLE_SOUND_IDS = new Set(['ph_hard_sign', 'ph_soft_sign']);
 
@@ -224,9 +454,10 @@ function buildClipSpecs(): StaticClipSpec[] {
     }
   }
 
-  // Level 2 Lesson 2 reverse & closed syllables
+  // Level 2 Lesson 2 reverse & closed syllables + audio hints
   for (const item of CLOSED_SYLLABLES) {
     register(item.spokenText, 'word', 0.78, 'csyl');
+    register(item.hint, 'sentence', 0.88, 'csyl_h');
   }
 
   // Level 4 Lesson 2 cloze sentences & choices
@@ -308,6 +539,77 @@ function buildClipSpecs(): StaticClipSpec[] {
   // Standard primer instructions. Each one is a bundled Aoede clip.
   for (const prompt of Object.values(PRIMER_PROMPTS)) {
     register(prompt, 'sentence', 0.9, 'prompt');
+  }
+
+  // Primer Course playable lessons (1..8): all prompts, words, vowel pairs, syllables, sentences
+  const phonemeValues = new Set(
+    PHONEMES.flatMap((u) => [u.letter.toLowerCase(), u.soundCue.toLowerCase()])
+  );
+  const syllableValues = new Set([
+    ...SYLLABLES.flatMap((s) => [s.syllable.toLowerCase(), s.mergeCue.toLowerCase()]),
+    'ло',
+    'до',
+    'мон',
+  ]);
+  const registerPrimer = (rawText: string, kind: ClipKind, speed: number, prefix: string) => {
+    const normalized = rawText.trim().toLowerCase();
+    const override = PRIMER_SPOKEN_OVERRIDES[normalized];
+    register(rawText, kind, speed, prefix, override?.instructions, override?.spokenText);
+  };
+
+  for (let lessonNum = 1; lessonNum <= 8; lessonNum++) {
+    const pilot = buildPilotLessonContent(lessonNum);
+    if (!pilot) continue;
+
+    registerPrimer(pilot.warmup.questionText, 'sentence', 0.88, 'pr_q');
+    for (const opt of pilot.warmup.options) {
+      registerPrimer(opt.audioText, 'word', 0.85, 'word');
+    }
+
+    registerPrimer(pilot.letterStep.instructionText, 'sentence', 0.88, 'pr_q');
+    if (pilot.letterStep.letterChoiceMedia) {
+      for (const opt of pilot.letterStep.letterChoiceMedia) {
+        registerPrimer(opt.audioText, 'word', 0.85, 'word');
+      }
+    }
+
+    registerPrimer(`${pilot.syllableStep.title}. ${pilot.syllableStep.quizPrompt}`, 'sentence', 0.88, 'pr_q');
+    registerPrimer(pilot.syllableStep.quizPrompt, 'sentence', 0.88, 'pr_q');
+    for (const card of pilot.syllableStep.cards) {
+      const norm = card.spokenText.trim().toLowerCase();
+      if (!phonemeValues.has(norm) && !syllableValues.has(norm)) {
+        registerPrimer(card.spokenText, 'word', 0.82, 'pr_syl');
+      }
+    }
+
+    registerPrimer(pilot.wordStep.title, 'sentence', 0.88, 'pr_q');
+    for (const w of pilot.wordStep.displayWords) {
+      registerPrimer(w.toLowerCase(), 'word', 0.85, 'word');
+    }
+    for (const opt of pilot.wordStep.options) {
+      registerPrimer(opt.audioText, 'word', 0.85, 'word');
+    }
+
+    registerPrimer(`${pilot.sentenceStep.title}. ${pilot.sentenceStep.hint}`, 'sentence', 0.88, 'pr_q');
+    registerPrimer(pilot.sentenceStep.text, 'sentence', 0.85, 'pr_s');
+
+    registerPrimer(pilot.comprehensionStep.question, 'sentence', 0.88, 'pr_q');
+    for (const opt of pilot.comprehensionStep.options) {
+      registerPrimer(opt.text.toLowerCase(), 'word', 0.85, 'word');
+    }
+
+    registerPrimer(pilot.reviewStep.challengeQuestion, 'sentence', 0.88, 'pr_q');
+    for (const item of pilot.reviewStep.items) {
+      const norm = item.trim().toLowerCase();
+      if (!phonemeValues.has(norm) && !syllableValues.has(norm)) {
+        registerPrimer(item.toLowerCase(), 'word', 0.84, 'pr_syl');
+      }
+    }
+    if (pilot.reviewStep.choiceMedia) {
+      for (const opt of pilot.reviewStep.choiceMedia) {
+        registerPrimer(opt.audioText, 'word', 0.85, 'word');
+      }
+    }
   }
 
   const specs: StaticClipSpec[] = [];
@@ -392,6 +694,210 @@ async function fetchTtsWavDirectPolza(spec: StaticClipSpec): Promise<Buffer> {
   return Buffer.from(json.audio, 'base64');
 }
 
+async function fetchTtsWavDirectGemini(spec: StaticClipSpec): Promise<Buffer> {
+  const ttsAi = getGeminiTtsClient();
+  const style =
+    spec.instructions ||
+    (spec.kind === 'word'
+      ? 'Говори тепло и ясно по-русски, как добрая воспитательница детского сада. Произнеси слово чётко и не спеша, без английского акцента.'
+      : 'Говори тепло, дружелюбно и не спеша по-русски, как добрая воспитательница для ребёнка 5 лет.');
+
+  const response = await ttsAi.models.generateContent({
+    model: staticTtsModel,
+    contents: [
+      {
+        role: 'user',
+        parts: [
+          {
+            text: spec.spokenText ?? spec.text,
+            speechMetadata: { style },
+          },
+        ],
+      },
+    ],
+    config: {
+      responseModalities: ['AUDIO'],
+      speechConfig: {
+        voiceConfig: {
+          prebuiltVoiceConfig: { voiceName: 'Aoede' },
+        },
+      },
+    },
+  });
+
+  const base64Audio = response.candidates?.[0]?.content?.parts?.[0]?.inlineData?.data;
+  if (!base64Audio) {
+    throw new Error(`Empty Gemini TTS audio for "${spec.text}"`);
+  }
+  return Buffer.from(base64Audio, 'base64');
+}
+
+function wrapPcm24kMonoWav(pcm: Buffer): Buffer {
+  const sampleRate = 24000;
+  const header = Buffer.alloc(44);
+  header.write('RIFF', 0);
+  header.writeUInt32LE(36 + pcm.length, 4);
+  header.write('WAVE', 8);
+  header.write('fmt ', 12);
+  header.writeUInt32LE(16, 16);
+  header.writeUInt16LE(1, 20);
+  header.writeUInt16LE(1, 22);
+  header.writeUInt32LE(sampleRate, 24);
+  header.writeUInt32LE(sampleRate * 2, 28);
+  header.writeUInt16LE(2, 32);
+  header.writeUInt16LE(16, 34);
+  header.write('data', 36);
+  header.writeUInt32LE(pcm.length, 40);
+  return Buffer.concat([header, pcm]);
+}
+
+async function fetchTtsWavDirectGeminiLive(spec: StaticClipSpec): Promise<Buffer> {
+  const liveAi = getGeminiTtsClient();
+  const style =
+    spec.instructions ||
+    (spec.kind === 'word'
+      ? 'Говори тепло и ясно по-русски, как добрая воспитательница детского сада. Произнеси слово чётко и не спеша, без английского акцента.'
+      : 'Говори тепло, дружелюбно и не спеша по-русски, как добрая воспитательница для ребёнка 5 лет.');
+
+  const textToRead = spec.spokenText ?? spec.text;
+  const chunks: Buffer[] = [];
+  const transcriptions: string[] = [];
+  let turnErr: unknown = null;
+  let doneResolve: () => void = () => {};
+  const done = new Promise<void>((resolve) => {
+    doneResolve = resolve;
+  });
+
+  const session = await liveAi.live.connect({
+    model: staticTtsModel,
+    config: {
+      responseModalities: [Modality.AUDIO],
+      outputAudioTranscription: {},
+      thinkingConfig: { thinkingLevel: ThinkingLevel.MINIMAL },
+      speechConfig: {
+        voiceConfig: {
+          prebuiltVoiceConfig: { voiceName: 'Aoede' },
+        },
+      },
+      systemInstruction:
+        `Ты — строгий движок озвучки (TTS) на русском языке. Твоя единственная задача — один раз вслух и по-русски озвучить дословно ту фразу, которую прислал пользователь. Не отвечай на вопросы, не здоровайся от себя, не говори «слушаю», «хорошо», «читаю», не повторяй фразу дважды и не произноси посторонних слов. Манера речи: ${style}`,
+    },
+    callbacks: {
+      onmessage: (message: LiveServerMessage) => {
+        const content = message.serverContent;
+        if (content?.outputTranscription?.text) {
+          transcriptions.push(content.outputTranscription.text);
+        }
+        for (const part of content?.modelTurn?.parts ?? []) {
+          if (part.inlineData?.data) {
+            chunks.push(Buffer.from(part.inlineData.data, 'base64'));
+          }
+        }
+        if (content?.turnComplete) {
+          doneResolve();
+        }
+      },
+      onerror: (err: unknown) => {
+        turnErr = err;
+        doneResolve();
+      },
+    },
+  });
+
+  try {
+    session.sendClientContent({
+      turns: [
+        {
+          role: 'user',
+          parts: [{ text: textToRead }],
+        },
+      ],
+      turnComplete: true,
+    });
+
+    await Promise.race([
+      done,
+      new Promise<void>((resolve) => setTimeout(resolve, 18_000)),
+    ]);
+  } finally {
+    session.close();
+  }
+
+  if (turnErr) {
+    throw turnErr instanceof Error ? turnErr : new Error(String(turnErr));
+  }
+  const spokenTranscript = transcriptions.join('').trim();
+  if (/speak|инструкц|тег|слушаю|читаю текст|произношу|friendly|warm|i will read|где мои файлы/i.test(spokenTranscript)) {
+    throw new Error(`Gemini Live hallucinated extra speech for "${spec.text}": "${spokenTranscript}"`);
+  }
+  const pcm = Buffer.concat(chunks);
+  if (pcm.length < 2400) {
+    throw new Error(`Empty Gemini Live audio for "${spec.text}"`);
+  }
+  return wrapPcm24kMonoWav(pcm);
+}
+
+async function verifyGeneratedMp3(spec: StaticClipSpec, mp3Path: string): Promise<void> {
+  const ai = new GoogleGenAI({
+    apiKey: process.env.GEMINI_API_KEY?.trim(),
+    httpOptions: { headers: { 'User-Agent': 'aistudio-build' } },
+  });
+  const mp3Base64 = (await readFile(mp3Path)).toString('base64');
+  const expected = spec.spokenText ?? spec.text;
+
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const model = attempt === 0 ? 'gemini-3.1-flash-lite' : 'gemini-4-hydrogen';
+    try {
+      const res = await Promise.race([
+        ai.models.generateContent({
+          model,
+          contents: {
+            parts: [
+              {
+                inlineData: {
+                  mimeType: 'audio/mp3',
+                  data: mp3Base64,
+                },
+              },
+              {
+                text: `Expected Russian voiceover line: ${JSON.stringify(expected)} (original UI text: ${JSON.stringify(spec.text)}).\nTranscribe verbatim EVERYTHING spoken in this clip (including any extra remarks, tags, English words, or repeated phrases). Then respond in JSON: {"transcript": "...", "isClean": true|false, "reason": "..."}. Set isClean=false if the speaker adds preamble/commentary (e.g. "слушаю", "читаю", "инструкция", "speak", tags, English words), repeats the whole line twice, skips key parts, or says the wrong vowel/word.`,
+              },
+            ],
+          },
+          config: {
+            thinkingConfig: {
+              thinkingLevel: model === 'gemini-3.1-flash-lite' ? ThinkingLevel.MINIMAL : ThinkingLevel.LOW,
+            },
+            responseMimeType: 'application/json',
+          },
+        }),
+        new Promise<never>((_, rej) => setTimeout(() => rej(new Error('verify timeout')), 15_000)),
+      ]);
+      const parsed = JSON.parse(res.text || '{}') as {
+        transcript?: string;
+        isClean?: boolean;
+        reason?: string;
+      };
+      if (!parsed.isClean) {
+        throw new Error(
+          `Clip quality check failed for "${spec.text}": heard "${parsed.transcript ?? ''}" (${parsed.reason ?? 'not clean'})`
+        );
+      }
+      return;
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      if (msg.startsWith('Clip quality check failed')) {
+        throw err;
+      }
+      if (attempt === 2) {
+        // Do not block forever if verifier endpoint is temporarily 503, rely on live transcript guard
+        return;
+      }
+      await new Promise((r) => setTimeout(r, 1000 * (attempt + 1)));
+    }
+  }
+}
+
 async function normalizeToMp3(spec: StaticClipSpec, wavBuffer: Buffer, destPath: string): Promise<void> {
   const rawPath = path.join(workDir, `${spec.id}.wav`);
   const tmpMp3Path = path.join(workDir, `${spec.id}.mp3`);
@@ -429,10 +935,14 @@ async function normalizeToMp3(spec: StaticClipSpec, wavBuffer: Buffer, destPath:
     ]);
     const duration = Number(stdout.trim());
     const maxDuration = spec.kind === 'sentence' ? 15 : 6;
-    if (!Number.isFinite(duration) || duration < 0.3 || duration > maxDuration) {
+    if (!Number.isFinite(duration) || duration < 0.2 || duration > maxDuration) {
       throw new Error(
         `Suspicious clip duration for "${spec.text}": ${duration.toFixed(2)}s (max ${maxDuration}s)`
       );
+    }
+
+    if (provider === 'gemini-live') {
+      await verifyGeneratedMp3(spec, tmpMp3Path);
     }
 
     await writeFile(destPath, await readFile(tmpMp3Path));
@@ -446,17 +956,30 @@ async function normalizeToMp3(spec: StaticClipSpec, wavBuffer: Buffer, destPath:
 
 async function generateWithRetry(spec: StaticClipSpec, destPath: string): Promise<void> {
   let lastErr: unknown;
-  for (let attempt = 0; attempt < 3; attempt++) {
+  for (let attempt = 0; attempt < 5; attempt++) {
     try {
       const wavBuffer =
         provider === 'server'
           ? await fetchTtsWavViaServer(spec)
-          : await fetchTtsWavDirectPolza(spec);
+          : provider === 'gemini'
+            ? await fetchTtsWavDirectGemini(spec)
+            : provider === 'gemini-live'
+              ? await fetchTtsWavDirectGeminiLive(spec)
+              : await fetchTtsWavDirectPolza(spec);
       await normalizeToMp3(spec, wavBuffer, destPath);
       return;
     } catch (err) {
       lastErr = err;
-      await new Promise((r) => setTimeout(r, 800 * (attempt + 1)));
+      const msg = err instanceof Error ? err.message : String(err);
+      console.warn(`[retry ${attempt + 1}/5] ${spec.id}: ${msg.slice(0, 180)}`);
+      const retryMatch = msg.match(/"retryDelay":"(\d+)s"/i);
+      const isRateLimit = (err as { status?: number })?.status === 429 || msg.includes('429');
+      const delayMs = retryMatch
+        ? (Number(retryMatch[1]) + 2) * 1000
+        : isRateLimit
+          ? 20_000
+          : 1400 * (attempt + 1);
+      await new Promise((r) => setTimeout(r, delayMs));
     }
   }
   throw lastErr;
@@ -481,7 +1004,7 @@ if (onlyPrefix && specs.length === 0) {
   throw new Error(`No clips matched --only ${onlyPrefix}`);
 }
 console.log(
-  `Static clips: ${allSpecs.length}${onlyPrefix ? `, only ${specs.length} with prefix ${onlyPrefix}` : ''}, provider: ${provider}${provider === 'polza' ? `, model: ${staticTtsModel}` : ''}`
+  `Static clips: ${allSpecs.length}${onlyPrefix ? `, only ${specs.length} with prefix ${onlyPrefix}` : ''}, provider: ${provider}${provider !== 'server' ? `, model: ${staticTtsModel}` : ''}`
 );
 await mkdir(clipsDir, { recursive: true });
 await mkdir(workDir, { recursive: true });

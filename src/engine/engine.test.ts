@@ -22,6 +22,8 @@ import {
 } from './lessons';
 import {
   buildPilotLessonContent,
+  canAdvancePrimerStep,
+  canSelectPrimerStepTab,
   findUndecodableLetters,
   getPrimerLesson,
   isTextDecodable,
@@ -29,6 +31,7 @@ import {
   PRIMER_LESSONS,
   PRIMER_STAGES,
 } from './primerCourse';
+import { generateParentGateChallenge, verifyParentGateAnswer } from './parentGate';
 import { PRIMER_PROMPTS } from './primerPrompts';
 import {
   awardStepXp,
@@ -717,3 +720,34 @@ test('primerCourse state backfills safely for legacy states and completes lesson
   assert.equal(afterRepeat.experience, PRIMER_LESSON_COMPLETION_XP);
   assert.equal(afterRepeat.totalSessionsCompleted, 1);
 });
+
+test('primer step-gating helpers and Lesson 1 picture options enforce pre-reader progression', () => {
+  assert.equal(canAdvancePrimerStep(false), false);
+  assert.equal(canAdvancePrimerStep(true), true);
+  assert.equal(canSelectPrimerStepTab(0, 0), true);
+  assert.equal(canSelectPrimerStepTab(1, 0), false);
+  assert.equal(canSelectPrimerStepTab(2, 2), true);
+  assert.equal(canSelectPrimerStepTab(-1, 3), false);
+
+  const lesson1 = buildPilotLessonContent(1);
+  assert.ok(lesson1);
+  assert.ok(lesson1.letterStep.letterChoiceMedia && lesson1.letterStep.letterChoiceMedia.length === 3);
+  assert.equal(lesson1.letterStep.letterChoiceMedia.filter((o) => o.isCorrect).length, 1);
+  assert.ok(lesson1.reviewStep.choiceMedia && lesson1.reviewStep.choiceMedia.length === 3);
+  assert.equal(lesson1.reviewStep.choiceMedia.filter((o) => o.isCorrect).length, 1);
+});
+
+test('parent gate generates varied challenges and validates integer answers strictly', () => {
+  const c1 = generateParentGateChallenge(0.05);
+  const c2 = generateParentGateChallenge(0.75);
+  assert.notEqual(c1.prompt, c2.prompt);
+  assert.equal(c1.expected, c1.op === '+' ? c1.left + c1.right : c1.left * c1.right);
+  assert.equal(c2.expected, c2.op === '+' ? c2.left + c2.right : c2.left * c2.right);
+
+  assert.equal(verifyParentGateAnswer(c1, String(c1.expected)), true);
+  assert.equal(verifyParentGateAnswer(c1, `  ${c1.expected} `), true);
+  assert.equal(verifyParentGateAnswer(c1, ''), false);
+  assert.equal(verifyParentGateAnswer(c1, String(c1.expected + 1)), false);
+  assert.equal(verifyParentGateAnswer(c1, `${c1.expected}.5`), false);
+});
+

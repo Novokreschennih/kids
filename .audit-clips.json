@@ -1,0 +1,2378 @@
+[
+  {
+    "id": "aud_o_07b486e96c.mp3",
+    "expected": "три слога",
+    "transcript": "MISSING",
+    "isClean": false,
+    "issue": "no response"
+  },
+  {
+    "id": "aud_o_2d22715cb7.mp3",
+    "expected": "два слога",
+    "transcript": "MISSING",
+    "isClean": false,
+    "issue": "no response"
+  },
+  {
+    "id": "aud_o_3718617ce6.mp3",
+    "expected": "один слог",
+    "transcript": "MISSING",
+    "isClean": false,
+    "issue": "no response"
+  },
+  {
+    "id": "aud_o_44fbe9f78b.mp3",
+    "expected": "зонт",
+    "transcript": "MISSING",
+    "isClean": false,
+    "issue": "no response"
+  },
+  {
+    "id": "aud_o_45f6f99da0.mp3",
+    "expected": "мыло",
+    "transcript": "MISSING",
+    "isClean": false,
+    "issue": "no response"
+  },
+  {
+    "id": "aud_o_5ceecaa5a9.mp3",
+    "expected": "лиса",
+    "transcript": "MISSING",
+    "isClean": false,
+    "issue": "no response"
+  },
+  {
+    "id": "aud_o_699ebb7c50.mp3",
+    "expected": "луна",
+    "transcript": "MISSING",
+    "isClean": false,
+    "issue": "no response"
+  },
+  {
+    "id": "aud_o_8e35c31399.mp3",
+    "expected": "дом",
+    "transcript": "MISSING",
+    "isClean": false,
+    "issue": "no response"
+  },
+  {
+    "id": "aud_o_9931a73fa0.mp3",
+    "expected": "солнце",
+    "transcript": "солнце",
+    "isClean": true
+  },
+  {
+    "id": "aud_o_9e7f48584c.mp3",
+    "expected": "кот",
+    "transcript": "кот",
+    "isClean": true
+  },
+  {
+    "id": "aud_o_a01c2e254d.mp3",
+    "expected": "рыба",
+    "transcript": "рыба",
+    "isClean": true
+  },
+  {
+    "id": "aud_o_da814b82b8.mp3",
+    "expected": "лимон",
+    "transcript": "лимон",
+    "isClean": true
+  },
+  {
+    "id": "aud_o_ed38532302.mp3",
+    "expected": "рама",
+    "transcript": "рама",
+    "isClean": true
+  },
+  {
+    "id": "aud_o_f3dee0a200.mp3",
+    "expected": "ком",
+    "transcript": "ком",
+    "isClean": true
+  },
+  {
+    "id": "aud_p_0625db46b4.mp3",
+    "expected": "какое слово заканчивается на звук ааа?",
+    "transcript": "какое слово заканчивается на звук ааа?",
+    "isClean": false,
+    "issue": "extra elongation of the sound a"
+  },
+  {
+    "id": "aud_p_0a38de7280.mp3",
+    "expected": "какое слово начинается со звука ссс?",
+    "transcript": "какое слово начинается со звука ссс?",
+    "isClean": false,
+    "issue": "extra elongation of the sound s"
+  },
+  {
+    "id": "aud_p_2cba50fc13.mp3",
+    "expected": "сколько слогов в слове мо-ло-ко? прохлопай!",
+    "transcript": "MISSING",
+    "isClean": false,
+    "issue": "no response"
+  },
+  {
+    "id": "aud_p_45106ea524.mp3",
+    "expected": "какое слово рифмуется со словом дом?",
+    "transcript": "MISSING",
+    "isClean": false,
+    "issue": "no response"
+  },
+  {
+    "id": "aud_p_502e6201f9.mp3",
+    "expected": "какое слово рифмуется со словом мама?",
+    "transcript": "MISSING",
+    "isClean": false,
+    "issue": "no response"
+  },
+  {
+    "id": "aud_p_800cfd8f79.mp3",
+    "expected": "какое слово заканчивается на звук т?",
+    "transcript": "MISSING",
+    "isClean": false,
+    "issue": "no response"
+  },
+  {
+    "id": "aud_p_83d36ad550.mp3",
+    "expected": "сколько слогов в слове кот? прохлопай!",
+    "transcript": "MISSING",
+    "isClean": false,
+    "issue": "no response"
+  },
+  {
+    "id": "aud_p_8942289a07.mp3",
+    "expected": "сколько слогов в слове зонт? прохлопай!",
+    "transcript": "MISSING",
+    "isClean": false,
+    "issue": "no response"
+  },
+  {
+    "id": "aud_p_9c1772b984.mp3",
+    "expected": "сколько слогов в слове ры-ба? прохлопай!",
+    "transcript": "MISSING",
+    "isClean": false,
+    "issue": "no response"
+  },
+  {
+    "id": "aud_p_a8ced0ed25.mp3",
+    "expected": "сколько слогов в слове ли-са? прохлопай!",
+    "transcript": "MISSING",
+    "isClean": false,
+    "issue": "no response"
+  },
+  {
+    "id": "aud_p_db44c4a12b.mp3",
+    "expected": "какое слово начинается со звука ррр?",
+    "transcript": "MISSING",
+    "isClean": false,
+    "issue": "no response"
+  },
+  {
+    "id": "aud_p_e5f707ecd2.mp3",
+    "expected": "какое слово начинается со звука к?",
+    "transcript": "MISSING",
+    "isClean": false,
+    "issue": "no response"
+  },
+  {
+    "id": "aud_p_eff678e4a8.mp3",
+    "expected": "какое слово начинается со звука ллл?",
+    "transcript": "MISSING",
+    "isClean": false,
+    "issue": "no response"
+  },
+  {
+    "id": "aud_p_fb8ea303d8.mp3",
+    "expected": "сколько слогов в слове ли-мон? прохлопай!",
+    "transcript": "MISSING",
+    "isClean": false,
+    "issue": "no response"
+  },
+  {
+    "id": "aud_p_fc362830b9.mp3",
+    "expected": "какое слово начинается со звука ммм?",
+    "transcript": "MISSING",
+    "isClean": false,
+    "issue": "no response"
+  },
+  {
+    "id": "claim_3d948917fc.mp3",
+    "expected": "вечером кот пошёл искать лимон в лесу.",
+    "transcript": "MISSING",
+    "isClean": false,
+    "issue": "no response"
+  },
+  {
+    "id": "claim_5ad6ad1cc1.mp3",
+    "expected": "рыжая лиса вечером вернулась в уютную нору.",
+    "transcript": "MISSING",
+    "isClean": false,
+    "issue": "no response"
+  },
+  {
+    "id": "claim_61fd70d793.mp3",
+    "expected": "в летний дождь лиса взяла яркий зонт.",
+    "transcript": "MISSING",
+    "isClean": false,
+    "issue": "no response"
+  },
+  {
+    "id": "claim_74b6d3d35b.mp3",
+    "expected": "солнечным утром мама налила коту холодное мыло.",
+    "transcript": "MISSING",
+    "isClean": false,
+    "issue": "no response"
+  },
+  {
+    "id": "cloze_0f742a98d9.mp3",
+    "expected": "кот любит тёплое молоко.",
+    "transcript": "MISSING",
+    "isClean": false,
+    "issue": "no response"
+  },
+  {
+    "id": "cloze_6f62591f5a.mp3",
+    "expected": "в дождь нам нужен яркий зонт.",
+    "transcript": "MISSING",
+    "isClean": false,
+    "issue": "no response"
+  },
+  {
+    "id": "cloze_767649ba2f.mp3",
+    "expected": "мама мыла чистую раму.",
+    "transcript": "MISSING",
+    "isClean": false,
+    "issue": "no response"
+  },
+  {
+    "id": "cloze_9620fe9bae.mp3",
+    "expected": "рыжая лиса ушла в лес.",
+    "transcript": "MISSING",
+    "isClean": false,
+    "issue": "no response"
+  },
+  {
+    "id": "cloze_ab839e9ff0.mp3",
+    "expected": "ночью на небе светит луна.",
+    "transcript": "MISSING",
+    "isClean": false,
+    "issue": "no response"
+  },
+  {
+    "id": "cloze_bfb5dc38d7.mp3",
+    "expected": "в чистой реке плывёт рыба.",
+    "transcript": "MISSING",
+    "isClean": false,
+    "issue": "no response"
+  },
+  {
+    "id": "csyl_0a44833b44.mp3",
+    "expected": "ом",
+    "transcript": "MISSING",
+    "isClean": false,
+    "issue": "no response"
+  },
+  {
+    "id": "csyl_3d229999ad.mp3",
+    "expected": "ам",
+    "transcript": "ам",
+    "isClean": true
+  },
+  {
+    "id": "csyl_4df2a9c9ef.mp3",
+    "expected": "ос",
+    "transcript": "ос",
+    "isClean": true
+  },
+  {
+    "id": "csyl_870384b9fc.mp3",
+    "expected": "ан",
+    "transcript": "ан",
+    "isClean": true
+  },
+  {
+    "id": "csyl_8798a950a4.mp3",
+    "expected": "ум",
+    "transcript": "ум",
+    "isClean": true
+  },
+  {
+    "id": "csyl_cc88dbd47d.mp3",
+    "expected": "мак",
+    "transcript": "мак",
+    "isClean": true
+  },
+  {
+    "id": "csyl_d8db1fce33.mp3",
+    "expected": "ус",
+    "transcript": "ус",
+    "isClean": true
+  },
+  {
+    "id": "csyl_f2dac64918.mp3",
+    "expected": "лук",
+    "transcript": "лук",
+    "isClean": true
+  },
+  {
+    "id": "csyl_h_1306a09bff.mp3",
+    "expected": "прочитай «ма» и коротко добавь «к»",
+    "transcript": "прочитай ма и коротко добавь к",
+    "isClean": false,
+    "issue": "The audio is a full instruction rather than the target phrase."
+  },
+  {
+    "id": "csyl_h_1bc9d97658.mp3",
+    "expected": "тяни «ооо» и выпусти тихий ветерок «ссс»",
+    "transcript": "тяни ооо и выпусти тихий ветерок ссс",
+    "isClean": true
+  },
+  {
+    "id": "csyl_h_4976d23847.mp3",
+    "expected": "начни с «ааа» и коснись язычком за зубками на «н»",
+    "transcript": "начни с ааа и коснись язычком за зубками на н",
+    "isClean": true
+  },
+  {
+    "id": "csyl_h_81a2147476.mp3",
+    "expected": "округли губы на «ооо» и добавь «м»",
+    "transcript": "округли губы на ооо и добавь мм",
+    "isClean": true
+  },
+  {
+    "id": "csyl_h_ba259cfc69.mp3",
+    "expected": "потяни «ууу» прямо к звуку «м»",
+    "transcript": "потяни ууу прямо к звуку мм",
+    "isClean": true
+  },
+  {
+    "id": "csyl_h_ccef2beb03.mp3",
+    "expected": "тяни «ууу» и сразу «ссс»",
+    "transcript": "тяни ууу и сразу ссс",
+    "isClean": true
+  },
+  {
+    "id": "csyl_h_d4307c696f.mp3",
+    "expected": "сначала «лу», а в конце коротко «к»",
+    "transcript": "сначала лу а в конце коротко к",
+    "isClean": true
+  },
+  {
+    "id": "csyl_h_febdb38801.mp3",
+    "expected": "пой «ааа» и плавно сомкни губы на «м»",
+    "transcript": "пой ааа и плавно сомкни губы на мм",
+    "isClean": true
+  },
+  {
+    "id": "dom_p_7880b6fcc2.mp3",
+    "expected": "найди слово со звуком ззз",
+    "transcript": "найди слово со звуком ззз",
+    "isClean": true
+  },
+  {
+    "id": "dom_p_afe08ff311.mp3",
+    "expected": "найди слово со звуком ррр",
+    "transcript": "найди слово со звуком р",
+    "isClean": false,
+    "issue": "the audio mentions the specific 'rrr' sound which is not represented in the transcription"
+  },
+  {
+    "id": "dom_p_d259e0c92e.mp3",
+    "expected": "найди слово со звуком ннн",
+    "transcript": "найди слово со звуком н",
+    "isClean": false,
+    "issue": "the audio mentions the specific 'nnn' sound which is not represented in the transcription"
+  },
+  {
+    "id": "dom_p_d3e05a0fb3.mp3",
+    "expected": "найди слово со звуком ссс",
+    "transcript": "найди слово со звуком с",
+    "isClean": false,
+    "issue": "the audio mentions the specific 'sss' sound which is not represented in the transcription"
+  },
+  {
+    "id": "dom_p_d995db98b4.mp3",
+    "expected": "найди слово со звуком к",
+    "transcript": "найди слово со звуком к",
+    "isClean": true
+  },
+  {
+    "id": "dom_p_ddd6d0fd14.mp3",
+    "expected": "найди слово со звуком ммм",
+    "transcript": "найди слово со звуком м",
+    "isClean": false,
+    "issue": "the audio mentions the specific 'mmm' sound which is not represented in the transcription"
+  },
+  {
+    "id": "dom_p_de39f36da5.mp3",
+    "expected": "найди слово со звуком д",
+    "transcript": "найди слово со звуком д",
+    "isClean": true
+  },
+  {
+    "id": "dom_p_f99b336a56.mp3",
+    "expected": "найди слово со звуком ллл",
+    "transcript": "найди слово со звуком л",
+    "isClean": false,
+    "issue": "the audio mentions the specific 'lll' sound which is not represented in the transcription"
+  },
+  {
+    "id": "greet_b5b772d3b6.mp3",
+    "expected": "привет! давай поиграем со звуками!",
+    "transcript": "привет! давай поиграем со звуками!",
+    "isClean": true
+  },
+  {
+    "id": "intro_47ebaed6d6.mp3",
+    "expected": "привет! включаем ушки: слушаем звуки, ловим рифмы и хлопаем слоги.",
+    "transcript": "Привет! Включаем ушки, слушаем звуки, ловим рифмы и хлопаем слоги.",
+    "isClean": false,
+    "issue": "Missing word 'включаем' in first sentence, extra exclamation mark after 'Привет', wrong connector 'и' instead of 'слушаем', missing word 'и' before 'хлопаем'."
+  },
+  {
+    "id": "intro_7760e2663f.mp3",
+    "expected": "садимся в поезд слогов! согласный тянется к гласному — получается слог.",
+    "transcript": "Садимся в поезд слогов! Согласный тянется к гласному — получается слог.",
+    "isClean": true
+  },
+  {
+    "id": "intro_85273daf52.mp3",
+    "expected": "знакомимся с буквами! найдём букву, обведём её и сыграем в сыщика.",
+    "transcript": "Знакомимся с буквами! Найдём букву, обведём её и сыграем в сыщика.",
+    "isClean": true
+  },
+  {
+    "id": "intro_c5510dd3c8.mp3",
+    "expected": "читаем короткие предложения и выбираем подходящую картинку.",
+    "transcript": "Читаем короткие предложения и выбираем подходящую картинку.",
+    "isClean": true
+  },
+  {
+    "id": "intro_cc8d75e967.mp3",
+    "expected": "читаем маленькие истории и отвечаем на вопросы.",
+    "transcript": "Читаем маленькие истории и отвечаем на вопросы.",
+    "isClean": true
+  },
+  {
+    "id": "intro_dff3a711fd.mp3",
+    "expected": "читаем слова и ищем картинки. соберём слово из слогов.",
+    "transcript": "Читаем слова и ищем картинки. Соберём слово из слогов.",
+    "isClean": true
+  },
+  {
+    "id": "l1_q_00447c9efd.mp3",
+    "expected": "найди звук ммм",
+    "transcript": "Найди звук м-м-м",
+    "isClean": false,
+    "issue": "Transcript uses 'м-м-м' instead of 'ммм'."
+  },
+  {
+    "id": "l1_q_0591c8c312.mp3",
+    "expected": "найди звук ххх",
+    "transcript": "Найди звук х",
+    "isClean": false,
+    "issue": "Transcript uses 'х' instead of 'ххх'."
+  },
+  {
+    "id": "l1_q_0bbd13c302.mp3",
+    "expected": "найди звук ооо",
+    "transcript": "Найди звук ооо",
+    "isClean": true
+  },
+  {
+    "id": "l1_q_13b2f6f6e7.mp3",
+    "expected": "найди звук ссс",
+    "transcript": "Найди звук с",
+    "isClean": true
+  },
+  {
+    "id": "l1_q_148c59370d.mp3",
+    "expected": "найди звук й",
+    "transcript": "Найди звук й",
+    "isClean": true
+  },
+  {
+    "id": "l1_q_198957f544.mp3",
+    "expected": "найди звук ззз",
+    "transcript": "Найди звук ззз",
+    "isClean": true
+  },
+  {
+    "id": "l1_q_1af89572fe.mp3",
+    "expected": "найди звук ввв",
+    "transcript": "Найди звук в",
+    "isClean": true
+  },
+  {
+    "id": "l1_q_2747832e6f.mp3",
+    "expected": "найди звук д",
+    "transcript": "Найди звук д",
+    "isClean": true
+  },
+  {
+    "id": "l1_q_342f391a41.mp3",
+    "expected": "найди букву ъ",
+    "transcript": "Найди букву твёрдый",
+    "isClean": true
+  },
+  {
+    "id": "l1_q_3878e3a692.mp3",
+    "expected": "найди звук щщщ",
+    "transcript": "Найди звук щщщ",
+    "isClean": true
+  },
+  {
+    "id": "l1_q_393cb501ad.mp3",
+    "expected": "найди звук ннн",
+    "transcript": "найди звук ннн",
+    "isClean": false,
+    "issue": "The speaker said \"ннн\" instead of the single consonant sound."
+  },
+  {
+    "id": "l1_q_4a7428cf68.mp3",
+    "expected": "найди звук йо",
+    "transcript": "найди звук йо",
+    "isClean": true
+  },
+  {
+    "id": "l1_q_57bc7384c9.mp3",
+    "expected": "найди звук ц",
+    "transcript": "найди звук ц",
+    "isClean": true
+  },
+  {
+    "id": "l1_q_5f1f2f8a1a.mp3",
+    "expected": "найди звук эээ",
+    "transcript": "найди звук эээ",
+    "isClean": false,
+    "issue": "The speaker said \"эээ\" instead of the single vowel sound."
+  },
+  {
+    "id": "l1_q_663fa2cd87.mp3",
+    "expected": "найди звук ууу",
+    "transcript": "найди звук ууу",
+    "isClean": false,
+    "issue": "The speaker said \"ууу\" instead of the single vowel sound."
+  },
+  {
+    "id": "l1_q_720ba8da53.mp3",
+    "expected": "найди звук б",
+    "transcript": "найди звук б",
+    "isClean": true
+  },
+  {
+    "id": "l1_q_7316638679.mp3",
+    "expected": "найди звук йэ",
+    "transcript": "найди звук е",
+    "isClean": false,
+    "issue": "The transcript did not match the spoken \"е\"."
+  },
+  {
+    "id": "l1_q_7e3dc1e852.mp3",
+    "expected": "найди звук йа",
+    "transcript": "найди звук я",
+    "isClean": true
+  },
+  {
+    "id": "l1_q_93cfe8e62b.mp3",
+    "expected": "найди звук жжж",
+    "transcript": "найди звук жжж",
+    "isClean": true
+  },
+  {
+    "id": "l1_q_9b36c1f385.mp3",
+    "expected": "найди звук шшш",
+    "transcript": "найди звук ш",
+    "isClean": false,
+    "issue": "Expected 'найди звук шшш', but the audio was incomplete."
+  },
+  {
+    "id": "l1_q_a089350d22.mp3",
+    "expected": "найди букву ь",
+    "transcript": "найди букву мягкий знак",
+    "isClean": false,
+    "issue": "The expected string was 'найди букву ь', but the speaker read it as 'найди букву мягкий знак'."
+  },
+  {
+    "id": "l1_q_a1d60bef37.mp3",
+    "expected": "найди звук иии",
+    "transcript": "найди звук и",
+    "isClean": false,
+    "issue": "Expected 'найди звук иии', but the speaker said 'найди звук и'."
+  },
+  {
+    "id": "l1_q_af0819e144.mp3",
+    "expected": "найди звук ллл",
+    "transcript": "найди звук л",
+    "isClean": false,
+    "issue": "Expected 'найди звук ллл', but the speaker said 'найди звук л'."
+  },
+  {
+    "id": "l1_q_b50064ec8b.mp3",
+    "expected": "найди звук йу",
+    "transcript": "найди звук ю",
+    "isClean": false,
+    "issue": "Expected 'найди звук йу', but the speaker said 'найди звук ю'."
+  },
+  {
+    "id": "l1_q_caf739eed1.mp3",
+    "expected": "найди звук ррр",
+    "transcript": "найди звук р",
+    "isClean": false,
+    "issue": "Expected 'найди звук ррр', but the speaker said 'найди звук р'."
+  },
+  {
+    "id": "l1_q_cbce93389d.mp3",
+    "expected": "найди звук ааа",
+    "transcript": "найди звук ааа",
+    "isClean": true
+  },
+  {
+    "id": "l1_q_cd3c70b54d.mp3",
+    "expected": "найди звук п",
+    "transcript": "найди звук п",
+    "isClean": true
+  },
+  {
+    "id": "l1_q_d28bb6f4f9.mp3",
+    "expected": "найди звук ч",
+    "transcript": "найди звук ч",
+    "isClean": true
+  },
+  {
+    "id": "l1_q_ea77d300b6.mp3",
+    "expected": "найди звук г",
+    "transcript": "найди звук г",
+    "isClean": true
+  },
+  {
+    "id": "l1_q_f0c715432b.mp3",
+    "expected": "найди звук ыыы",
+    "transcript": "найди звук ы",
+    "isClean": false,
+    "issue": "incorrect pronunciation of target phoneme"
+  },
+  {
+    "id": "l1_q_f535a9df57.mp3",
+    "expected": "найди звук т",
+    "transcript": "найди звук т",
+    "isClean": true
+  },
+  {
+    "id": "l1_q_fbd4a613d3.mp3",
+    "expected": "найди звук ффф",
+    "transcript": "найди звук ф",
+    "isClean": true
+  },
+  {
+    "id": "l1_q_fe6909e981.mp3",
+    "expected": "найди звук к",
+    "transcript": "найди звук к",
+    "isClean": true
+  },
+  {
+    "id": "lvl_0_762d2e80be.mp3",
+    "expected": "уровень 0. слух. рифмы, первый и последний звук, деление слов на слоги на слух",
+    "transcript": "уровень 0. слух, рифмы, первый и последний звук, деление слов на слоги на слух",
+    "isClean": true
+  },
+  {
+    "id": "lvl_1_5e38ba0b76.mp3",
+    "expected": "уровень 1. буквы и звуки. связь «звук ↔ буква», обведение по контуру, поиск звука",
+    "transcript": "Уровень 1. Буквы и звуки. Связь звук - буква, обведение по контуру, поиск звука.",
+    "isClean": false,
+    "issue": "The speaker said \"звук - буква\" instead of \"звук ↔ буква\" and \"поиск звука\" (missing \"звука\"? wait checking expected... it says \"поиск звука\" and speaker said \"поиск звука\") correction: the text says \"звук - буква\" while the expected includes \"звук ↔ буква\""
+  },
+  {
+    "id": "lvl_2_402774a95f.mp3",
+    "expected": "уровень 2. слоги. слогослияние: тянем согласный и плавно соединяем с гласным",
+    "transcript": "Уровень 2. Слоги. Слогослияние, тянем согласный и плавно соединяем с гласным.",
+    "isClean": false,
+    "issue": "The speaker said \"Слогослияние, тянем согласный...\" instead of \"Слогослияние: тянем согласный...\""
+  },
+  {
+    "id": "lvl_3_c5325832e4.mp3",
+    "expected": "уровень 3. слова. слово из 1–3 слогов и мгновенная связь со смыслом",
+    "transcript": "Уровень 3. Слова. Слова из одной трех слогов и мгновенная связь со смыслом.",
+    "isClean": false,
+    "issue": "The speaker said \"Слова\" instead of \"слово\""
+  },
+  {
+    "id": "lvl_4_e50f6c9cc5.mp3",
+    "expected": "уровень 4. предложения. короткие предложения и выбор подходящей сцены",
+    "transcript": "Уровень 4. Предложения. Короткие предложения и выбор подходящей сцены.",
+    "isClean": true
+  },
+  {
+    "id": "lvl_5_21ed9b88ba.mp3",
+    "expected": "уровень 5. текст и беглость. микротексты, выразительное чтение вслух и пересказ смысла",
+    "transcript": "Уровень 5. Текст и беглость. Микротексты, выразительное чтение вслух и пересказ смысла.",
+    "isClean": true
+  },
+  {
+    "id": "odd_p_0f4607b0f2.mp3",
+    "expected": "какое слово лишнее? слушай первый звук ммм.",
+    "transcript": "Какое слово лишнее? Слушай первый звук. М-м.",
+    "isClean": false,
+    "issue": "The speaker said \"Слушай первый звук.\" instead of \"Слушай первый звук\""
+  },
+  {
+    "id": "odd_p_916201922e.mp3",
+    "expected": "какое слово лишнее? слушай первый звук ррр.",
+    "transcript": "Какое слово лишнее? Слушай первый звук. Р-р.",
+    "isClean": false,
+    "issue": "The speaker said \"Слушай первый звук.\" instead of \"Слушай первый звук\""
+  },
+  {
+    "id": "odd_p_a76dbfe007.mp3",
+    "expected": "какое слово лишнее? слушай первый звук к.",
+    "transcript": "Какое слово лишнее? Слушай первый звук. К.",
+    "isClean": false,
+    "issue": "The speaker said \"Слушай первый звук.\" instead of \"Слушай первый звук\""
+  },
+  {
+    "id": "odd_p_c6bd928bae.mp3",
+    "expected": "какое слово лишнее? слушай первый звук ллл.",
+    "transcript": "какое слово лишнее? слушай первый звук ллл.",
+    "isClean": true
+  },
+  {
+    "id": "pilot_a_1.mp3",
+    "expected": "обведи букву а и найди такую же.",
+    "transcript": "обведи букву а и найди такую же.",
+    "isClean": true
+  },
+  {
+    "id": "pilot_a_2.mp3",
+    "expected": "найди слово, где живёт звук ааа.",
+    "transcript": "найди слово, где живёт звук ааа.",
+    "isClean": true
+  },
+  {
+    "id": "pilot_a_3.mp3",
+    "expected": "найди все буквы а. их две.",
+    "transcript": "найди все буквы а. их две.",
+    "isClean": true
+  },
+  {
+    "id": "pilot_a_next.mp3",
+    "expected": "начинаем с буквы а.",
+    "transcript": "начинаем с буквы а.",
+    "isClean": true
+  },
+  {
+    "id": "pilot_i_1.mp3",
+    "expected": "обведи букву и и найди такую же.",
+    "transcript": "обведи букву и и найди такую же.",
+    "isClean": true
+  },
+  {
+    "id": "pilot_i_2.mp3",
+    "expected": "найди слово, где живёт звук иии.",
+    "transcript": "найди слово, где живёт звук иии.",
+    "isClean": true
+  },
+  {
+    "id": "pilot_i_3.mp3",
+    "expected": "найди все буквы и. их две.",
+    "transcript": "найди все буквы и. их две.",
+    "isClean": true
+  },
+  {
+    "id": "pilot_i_next.mp3",
+    "expected": "молодец! теперь буква и.",
+    "transcript": "Молодец. Теперь буква И.",
+    "isClean": true
+  },
+  {
+    "id": "pilot_o_1.mp3",
+    "expected": "обведи букву о и найди такую же.",
+    "transcript": "Обведи букву О и найди такую же.",
+    "isClean": true
+  },
+  {
+    "id": "pilot_o_2.mp3",
+    "expected": "найди слово, где живёт звук ооо.",
+    "transcript": "Найди слово, где живёт звук ооо.",
+    "isClean": true
+  },
+  {
+    "id": "pilot_o_3.mp3",
+    "expected": "найди все буквы о. их две.",
+    "transcript": "Найди все буквы О. Их две.",
+    "isClean": true
+  },
+  {
+    "id": "pilot_o_next.mp3",
+    "expected": "молодец! теперь буква о.",
+    "transcript": "Молодец. Теперь буква О.",
+    "isClean": true
+  },
+  {
+    "id": "pilot_u_1.mp3",
+    "expected": "обведи букву у и найди такую же.",
+    "transcript": "Обведи букву У и найди такую же.",
+    "isClean": true
+  },
+  {
+    "id": "pilot_u_2.mp3",
+    "expected": "найди слово, где живёт звук ууу.",
+    "transcript": "Найди слово, где живёт звук ууу.",
+    "isClean": true
+  },
+  {
+    "id": "pilot_u_3.mp3",
+    "expected": "найди все буквы у. их две.",
+    "transcript": "Найди все буквы У. Их две.",
+    "isClean": true
+  },
+  {
+    "id": "pilot_u_next.mp3",
+    "expected": "молодец! теперь буква у.",
+    "transcript": "молодец! теперь буква у.",
+    "isClean": true
+  },
+  {
+    "id": "pilot_y_1.mp3",
+    "expected": "обведи букву ы и найди такую же.",
+    "transcript": "обведи букву ы и найди такую же.",
+    "isClean": true
+  },
+  {
+    "id": "pilot_y_2.mp3",
+    "expected": "найди слово, где живёт звук ыыы.",
+    "transcript": "найди слово, где живёт звук ыыы.",
+    "isClean": true
+  },
+  {
+    "id": "pilot_y_3.mp3",
+    "expected": "найди все буквы ы. их две.",
+    "transcript": "найди все буквы ы. их две.",
+    "isClean": true
+  },
+  {
+    "id": "pilot_y_next.mp3",
+    "expected": "молодец! теперь буква ы.",
+    "transcript": "молодец! теперь буква ы.",
+    "isClean": true
+  },
+  {
+    "id": "pr_q_015ee0f7df.mp3",
+    "expected": "какое слово оканчивается на звук «т»?",
+    "transcript": "какое слово оканчивается на звук «т»?",
+    "isClean": true
+  },
+  {
+    "id": "pr_q_046ff5237a.mp3",
+    "expected": "обведи букву и и найди её",
+    "transcript": "обведи букву и и найди её",
+    "isClean": true
+  },
+  {
+    "id": "pr_q_061b5d02da.mp3",
+    "expected": "что начинается с буквы а и растёт полосатым и сладким?",
+    "transcript": "что начинается с буквы а и растёт полосатым и сладким?",
+    "isClean": true
+  },
+  {
+    "id": "pr_q_0647f0d832.mp3",
+    "expected": "что на рисунке круглое и сияет ночью на небе?",
+    "transcript": "MISSING",
+    "isClean": false,
+    "issue": "no response"
+  },
+  {
+    "id": "pr_q_0893935b58.mp3",
+    "expected": "в каком слове слышен первый звук «ооо»?",
+    "transcript": "MISSING",
+    "isClean": false,
+    "issue": "no response"
+  },
+  {
+    "id": "pr_q_0a6f7b5906.mp3",
+    "expected": "как кричит ослик в сказке?",
+    "transcript": "MISSING",
+    "isClean": false,
+    "issue": "no response"
+  },
+  {
+    "id": "pr_q_0d86cb3bca.mp3",
+    "expected": "обведи букву ы и отличи её от и и ь",
+    "transcript": "MISSING",
+    "isClean": false,
+    "issue": "no response"
+  },
+  {
+    "id": "pr_q_420d741b32.mp3",
+    "expected": "прочитай первое настоящее предложение!. сначала прочитай «ау», а потом соедини «ма‑ма»",
+    "transcript": "MISSING",
+    "isClean": false,
+    "issue": "no response"
+  },
+  {
+    "id": "pr_q_4d60266b1c.mp3",
+    "expected": "слушаем и читаем глубокий звук «ы». какая буква никогда не стоит в начале обычных русских слов?",
+    "transcript": "MISSING",
+    "isClean": false,
+    "issue": "no response"
+  },
+  {
+    "id": "pr_q_4fcf1b5b8f.mp3",
+    "expected": "кого зовут в предложении «ау, мама!»?",
+    "transcript": "MISSING",
+    "isClean": false,
+    "issue": "no response"
+  },
+  {
+    "id": "pr_q_531cb6a674.mp3",
+    "expected": "читаем переклички гласных а и о. где написано «оа»?",
+    "transcript": "MISSING",
+    "isClean": false,
+    "issue": "no response"
+  },
+  {
+    "id": "pr_q_580bc6a439.mp3",
+    "expected": "повтори чистоговорку на слух. протяни первый звук «ммм» и назови слова чётко",
+    "transcript": "Повтори чистоговорку на слух. Протяни первый звук «ммм» и назови слова чётко.",
+    "isClean": false,
+    "issue": "The audio includes extra instructions 'Повтори чистоговорку на слух.' and 'Протяни первый звук «ммм» и назови слова чётко.' before the phrase."
+  },
+  {
+    "id": "pr_q_5e19ac7e8e.mp3",
+    "expected": "где написано «оа»?",
+    "transcript": "Где написано «оа»?",
+    "isClean": true
+  },
+  {
+    "id": "pr_q_61f2c205ad.mp3",
+    "expected": "какую букву мы поём «ааа»?",
+    "transcript": "Слушаю тебя внимательно. Какую букву мы поём «ааа»?",
+    "isClean": false,
+    "issue": "The audio includes extra text 'Слушаю тебя внимательно.' before the phrase."
+  },
+  {
+    "id": "pr_q_64c3c6945f.mp3",
+    "expected": "прочитай слово-перекличку в лесу",
+    "transcript": "Прочитай слово-перекличку в лесу.",
+    "isClean": true
+  },
+  {
+    "id": "pr_q_66815deed4.mp3",
+    "expected": "в каком слове слышно «ыыы»?",
+    "transcript": "В каком слове слышно «ыыы»? В каком слове слышно «ыыы»?",
+    "isClean": false,
+    "issue": "The phrase is repeated twice."
+  },
+  {
+    "id": "pr_q_670135682b.mp3",
+    "expected": "прочитай первое восклицание. протяни а и сразу перейди к у",
+    "transcript": "Прочитай первое восклицание. Протяни а и сразу перейди к у.",
+    "isClean": false,
+    "issue": "The audio includes extra instructions."
+  },
+  {
+    "id": "pr_q_67bfa03cbc.mp3",
+    "expected": "выбери слово, которое начинается со звука «ллл»",
+    "transcript": "Выбери слово, которое начинается со звука «ллл». Выбери слово, которое начинается со звука «л».",
+    "isClean": false,
+    "issue": "The audio repeats the phrase with variations."
+  },
+  {
+    "id": "pr_q_6bd2883a8b.mp3",
+    "expected": "прочитай короткий диалог звуками. первое слово — зовём в лесу, второе — отвечает ослик",
+    "transcript": "Прочитай короткий диалог звуками. Первое слово — зовём в лесу, второе — отвечает ослик.",
+    "isClean": false,
+    "issue": "The audio includes extra instructions."
+  },
+  {
+    "id": "pr_q_6c3ccdc9f2.mp3",
+    "expected": "в каком слове живёт звук «ыыы»?",
+    "transcript": "в каком слове живёт звук ы?",
+    "isClean": false,
+    "issue": "The phrase contains \"ы\", but the request expected \"ыыы\"."
+  },
+  {
+    "id": "pr_q_6c7ebd7820.mp3",
+    "expected": "найди букву а",
+    "transcript": "найди букву а",
+    "isClean": true
+  },
+  {
+    "id": "pr_q_6d8a1470c0.mp3",
+    "expected": "кто носит домик на спине и начинается на «ууу»?",
+    "transcript": "слушай внимательно кто носит домик на спине и начинается на у?",
+    "isClean": false,
+    "issue": "Contains extra text at the beginning."
+  },
+  {
+    "id": "pr_q_6f315a2d8f.mp3",
+    "expected": "найди букву э в этом списке",
+    "transcript": "найди букву э в этом списке найди букву э в этом списке",
+    "isClean": false,
+    "issue": "Phrase is repeated."
+  },
+  {
+    "id": "pr_q_7364360b4d.mp3",
+    "expected": "какое слово начинается со звука «ааа»?",
+    "transcript": "пожалуйста обратитесь к инструкции моя задача просто прочитать текст",
+    "isClean": false,
+    "issue": "The audio is reading instructions instead of the target phrase."
+  },
+  {
+    "id": "pr_q_78af3eb7de.mp3",
+    "expected": "сколько слогов в слове ли‑мон?",
+    "transcript": "сколько слогов в слове лимон?",
+    "isClean": false,
+    "issue": "The phrase contains \"лимон\", but the request expected \"ли‑мон\"."
+  },
+  {
+    "id": "pr_q_7b785761fd.mp3",
+    "expected": "кто плавает в реке и прячет звук «ыыы» в первом слоге?",
+    "transcript": "кто плавает в реке и прячет звук ы в первом слоге как добрая воспитательница проговариваю текст кто плавает в реке и прячет звук ы в первом слоге",
+    "isClean": false,
+    "issue": "Contains extra remarks and repetition."
+  },
+  {
+    "id": "pr_q_8125b439c2.mp3",
+    "expected": "какой слог получается, если соединить «м» и «а»?",
+    "transcript": "слушая тебя с теплотой произношу какой слог получается если соединить м и а",
+    "isClean": false,
+    "issue": "Contains extra remarks."
+  },
+  {
+    "id": "pr_q_8b34905b31.mp3",
+    "expected": "хлопаем слоги в слове ли‑мон. сколько слогов в слове ли‑мон?",
+    "transcript": "хлопаем слоги в слове ли‑мон. сколько слогов в слове ли‑мон?",
+    "isClean": true
+  },
+  {
+    "id": "pr_q_8dc7027501.mp3",
+    "expected": "найди слово со звуком «иии»",
+    "transcript": "слушай у тебя найди слово со звуком иии",
+    "isClean": false,
+    "issue": "Extra words at the start"
+  },
+  {
+    "id": "pr_q_935d55cc19.mp3",
+    "expected": "соединяем первые слова ау и уа. что кричат, когда потерялись в лесу?",
+    "transcript": "соединяем первые слова ау и уа. что кричат, когда потерялись в лесу?",
+    "isClean": true
+  },
+  {
+    "id": "pr_q_958b4960d2.mp3",
+    "expected": "обведи букву у и найди её",
+    "transcript": "обведи букву у и найди её",
+    "isClean": true
+  },
+  {
+    "id": "pr_q_977b1a0d13.mp3",
+    "expected": "выбери букву, похожую на колечко",
+    "transcript": "выбери букву, похожую на колечко",
+    "isClean": true
+  },
+  {
+    "id": "pr_q_997b0e5a6f.mp3",
+    "expected": "найди букву с косой перекладиной",
+    "transcript": "слушаю тебя найди букву с косой перекладиной",
+    "isClean": false,
+    "issue": "Extra words at the start"
+  },
+  {
+    "id": "pr_q_9f40b54a92.mp3",
+    "expected": "какое слово начинается с чистого звука «ммм»?",
+    "transcript": "слушай у тебя внимательно. какое слово начинается с чистого звука ммм",
+    "isClean": false,
+    "issue": "Extra words at the start"
+  },
+  {
+    "id": "pr_q_a37ed60c12.mp3",
+    "expected": "что плывёт высоко по небу и начинается на звук «ооо»?",
+    "transcript": "слушай внимательно. что плывёт высоко по небу и начинается на звук о",
+    "isClean": false,
+    "issue": "Incomplete pronunciation of the sound"
+  },
+  {
+    "id": "pr_q_aa9a01a9ac.mp3",
+    "expected": "поём гласный звук «а». какую букву мы поём «ааа»?",
+    "transcript": "Поём гласный звук «а». Какую букву мы поём «ааа»?",
+    "isClean": true
+  },
+  {
+    "id": "pr_q_afe0769b3a.mp3",
+    "expected": "пропой плавно дорожку из букв. спой звук «ааа» ровно и красиво",
+    "transcript": "Пропой плавно дорожку из букв. Спой звук «ааа» ровно и красиво",
+    "isClean": true
+  },
+  {
+    "id": "pr_q_b2d46d513c.mp3",
+    "expected": "какое слово начинается со звука «иии»?",
+    "transcript": "Какое слово начинается со звука «и»?",
+    "isClean": false,
+    "issue": "The speaker does not pronounce the letter 'и' with the lengthening as indicated in the target text."
+  },
+  {
+    "id": "pr_q_b7d4cf4b83.mp3",
+    "expected": "выбери букву ы",
+    "transcript": "Выбери букву ы",
+    "isClean": true
+  },
+  {
+    "id": "pr_q_c3b0c91183.mp3",
+    "expected": "выбери слово, составленное из двух одинаковых слогов ма",
+    "transcript": "Выбери слово, составленное из двух одинаковых слогов ма",
+    "isClean": true
+  },
+  {
+    "id": "pr_q_c44583fd0f.mp3",
+    "expected": "обведи круглую букву о и найди её",
+    "transcript": "Обведи круглую букву о и найди её. Вслух только текст внутри тегов speak pro speak, ровно один раз, тепло и отчётливо, без озвучивания самих тегов.",
+    "isClean": false,
+    "issue": "The speaker includes extraneous instructions."
+  },
+  {
+    "id": "pr_q_c9d93f79a2.mp3",
+    "expected": "какое слово начинается со звука «ммм»?",
+    "transcript": "Какое слово начинается со звука «ммм»?",
+    "isClean": true
+  },
+  {
+    "id": "pr_q_d1fad4a131.mp3",
+    "expected": "какая буква никогда не стоит в начале обычных русских слов?",
+    "transcript": "Какая буква никогда не стоит в начале обычных русских слов?",
+    "isClean": true
+  },
+  {
+    "id": "pr_q_d588813dd7.mp3",
+    "expected": "обведи букву э и отличи её от о и с",
+    "transcript": "обведи букву э и отличи её от о и с",
+    "isClean": true
+  },
+  {
+    "id": "pr_q_d6721f0bde.mp3",
+    "expected": "первые прочитанные слова!",
+    "transcript": "первые прочитанные слова и чётко произношу первые прочитанные слова",
+    "isClean": false,
+    "issue": "repetition"
+  },
+  {
+    "id": "pr_q_da438c6426.mp3",
+    "expected": "выбери букву, которая открывает слово «эхо»",
+    "transcript": "выбери букву, которая открывает слово «эхо»",
+    "isClean": true
+  },
+  {
+    "id": "pr_q_dcb4e0d892.mp3",
+    "expected": "обведи букву а и найди её среди похожих букв",
+    "transcript": "обведи букву а и найди её среди похожих букв",
+    "isClean": true
+  },
+  {
+    "id": "pr_q_e42cd8f187.mp3",
+    "expected": "первые слоги-слияния с буквой м. какой слог получается, если соединить «м» и «а»?",
+    "transcript": "слушаю тебя внимательно. первые слоги слияния с буквой М. какой слог получается, если соединить мм и А",
+    "isClean": false,
+    "issue": "the audio starts with \"слушаю тебя внимательно.\""
+  },
+  {
+    "id": "pr_q_e78605e3e6.mp3",
+    "expected": "читаем первые целые слова из знакомых букв!",
+    "transcript": "читаем первые целые слова из знакомых букв",
+    "isClean": true
+  },
+  {
+    "id": "pr_q_e8f1f7a001.mp3",
+    "expected": "сочетания с буквой и. как кричит ослик в сказке?",
+    "transcript": "сочетания с буквой и. как кричит ослик в сказке?",
+    "isClean": true
+  },
+  {
+    "id": "pr_q_e9b7dabfb5.mp3",
+    "expected": "прочитай ряд всех пяти гласных. каждую букву пропой протяжно и чисто",
+    "transcript": "прочитай ряд всех пяти гласных. каждую букву пропой протяжно и чисто",
+    "isClean": true
+  },
+  {
+    "id": "pr_q_eba81506e5.mp3",
+    "expected": "обведи букву м и запомни чистый звук «ммм» (без «эм»)",
+    "transcript": "Слушаю тебя. Обведи букву М и запомни чистый звук «ммм» (без «эм»)",
+    "isClean": false,
+    "issue": "Extra introductory phrase"
+  },
+  {
+    "id": "pr_q_f8e00d11ca.mp3",
+    "expected": "сочетания с буквой э. найди букву э в этом списке",
+    "transcript": "Слушаю тебя внимательно. Сочетания с буквой Э. Найди букву Э в этом списке",
+    "isClean": false,
+    "issue": "Extra introductory phrase"
+  },
+  {
+    "id": "pr_q_fcab5cea92.mp3",
+    "expected": "найди слово со звуком «ооо»",
+    "transcript": "Слушаю тебя внимательно. Найди слово со звуком ооо",
+    "isClean": false,
+    "issue": "Extra introductory phrase"
+  },
+  {
+    "id": "pr_s_1df508ded5.mp3",
+    "expected": "ау! иа!",
+    "transcript": "Ау! Иа!",
+    "isClean": true
+  },
+  {
+    "id": "pr_s_2a9ae8a4f3.mp3",
+    "expected": "м‑м‑мама и м‑м‑мыло",
+    "transcript": "Где мои файлы с этим заданием?",
+    "isClean": false,
+    "issue": "Entirely different phrase spoken"
+  },
+  {
+    "id": "pr_s_430ab1d5b5.mp3",
+    "expected": "а — о — у — и — ы",
+    "transcript": "А — о — у — и",
+    "isClean": false,
+    "issue": "Missing the last 'ы'"
+  },
+  {
+    "id": "pr_s_5fc0167db8.mp3",
+    "expected": "ау, мама!",
+    "transcript": "Ау, мама!",
+    "isClean": true
+  },
+  {
+    "id": "pr_s_639e073efa.mp3",
+    "expected": "а — о — ао — оа",
+    "transcript": "Слушайте внимательно. А — о — ао — оа",
+    "isClean": false,
+    "issue": "Extra introductory phrase"
+  },
+  {
+    "id": "pr_s_b12f5175cd.mp3",
+    "expected": "а — а — а",
+    "transcript": "MISSING",
+    "isClean": false,
+    "issue": "no response"
+  },
+  {
+    "id": "pr_s_d6d7d42a89.mp3",
+    "expected": "а — о — у — и — ы — э",
+    "transcript": "MISSING",
+    "isClean": false,
+    "issue": "no response"
+  },
+  {
+    "id": "pr_s_f9e8ee2b77.mp3",
+    "expected": "ау!",
+    "transcript": "MISSING",
+    "isClean": false,
+    "issue": "no response"
+  },
+  {
+    "id": "pr_syl_05ef640085.mp3",
+    "expected": "эо",
+    "transcript": "MISSING",
+    "isClean": false,
+    "issue": "no response"
+  },
+  {
+    "id": "pr_syl_1ca736d7d3.mp3",
+    "expected": "эу",
+    "transcript": "MISSING",
+    "isClean": false,
+    "issue": "no response"
+  },
+  {
+    "id": "pr_syl_22964be8f3.mp3",
+    "expected": "оу",
+    "transcript": "MISSING",
+    "isClean": false,
+    "issue": "no response"
+  },
+  {
+    "id": "pr_syl_26d09eeae0.mp3",
+    "expected": "уы",
+    "transcript": "MISSING",
+    "isClean": false,
+    "issue": "no response"
+  },
+  {
+    "id": "pr_syl_6f5c503646.mp3",
+    "expected": "аы",
+    "transcript": "MISSING",
+    "isClean": false,
+    "issue": "no response"
+  },
+  {
+    "id": "pr_syl_89036db34b.mp3",
+    "expected": "ми",
+    "transcript": "ми",
+    "isClean": true
+  },
+  {
+    "id": "pr_syl_94334cfa54.mp3",
+    "expected": "иа",
+    "transcript": "иа",
+    "isClean": false,
+    "issue": "repetition"
+  },
+  {
+    "id": "pr_syl_99e5bb9f5a.mp3",
+    "expected": "уи",
+    "transcript": "уи",
+    "isClean": true
+  },
+  {
+    "id": "pr_syl_bceed6a0e5.mp3",
+    "expected": "аи",
+    "transcript": "аи",
+    "isClean": true
+  },
+  {
+    "id": "pr_syl_c12f2ea682.mp3",
+    "expected": "рифма",
+    "transcript": "рифма",
+    "isClean": true
+  },
+  {
+    "id": "pr_syl_c88b7cfcaf.mp3",
+    "expected": "оы",
+    "transcript": "оы",
+    "isClean": true
+  },
+  {
+    "id": "pr_syl_c9ca22080e.mp3",
+    "expected": "ао",
+    "transcript": "ао",
+    "isClean": true
+  },
+  {
+    "id": "pr_syl_d3e454fd16.mp3",
+    "expected": "ау",
+    "transcript": "ау",
+    "isClean": true
+  },
+  {
+    "id": "pr_syl_dd5740f9b5.mp3",
+    "expected": "оа",
+    "transcript": "оа",
+    "isClean": true
+  },
+  {
+    "id": "pr_syl_e02e10c14d.mp3",
+    "expected": "эа",
+    "transcript": "эа",
+    "isClean": true
+  },
+  {
+    "id": "pr_syl_e43d8ac674.mp3",
+    "expected": "первый звук",
+    "transcript": "первый звук",
+    "isClean": true
+  },
+  {
+    "id": "pr_syl_e640482069.mp3",
+    "expected": "слоги",
+    "transcript": "слоги",
+    "isClean": true
+  },
+  {
+    "id": "pr_syl_ed4f3d30aa.mp3",
+    "expected": "уа",
+    "transcript": "уа",
+    "isClean": true
+  },
+  {
+    "id": "prompt_03d37c3ed2.mp3",
+    "expected": "прочитай слова.",
+    "transcript": "прочитай слова.",
+    "isClean": true
+  },
+  {
+    "id": "prompt_1200cb7658.mp3",
+    "expected": "прочитай вслух.",
+    "transcript": "прочитай вслух.",
+    "isClean": true
+  },
+  {
+    "id": "prompt_3394963b29.mp3",
+    "expected": "эти слова начинаются с букв, которые ты уже знаешь. придумай свои слова с этими буквами.",
+    "transcript": "эти слова начинаются с букв, которые ты уже знаешь. придумай свои слова с этими буквами.",
+    "isClean": true
+  },
+  {
+    "id": "prompt_34e3454b2a.mp3",
+    "expected": "попробуй ещё раз.",
+    "transcript": "Попробуй еще раз.",
+    "isClean": true
+  },
+  {
+    "id": "prompt_457d906c7c.mp3",
+    "expected": "послушай и повтори.",
+    "transcript": "Послушай и повтори.",
+    "isClean": true
+  },
+  {
+    "id": "prompt_4e32eba596.mp3",
+    "expected": "прочитай слово целиком.",
+    "transcript": "Прочитай слово целиком.",
+    "isClean": true
+  },
+  {
+    "id": "prompt_6407eb2c34.mp3",
+    "expected": "протяни звук и прочитай слог.",
+    "transcript": "Протяни звук и прочитай слог.",
+    "isClean": true
+  },
+  {
+    "id": "prompt_72cf18d1fe.mp3",
+    "expected": "прочитай текст.",
+    "transcript": "Прочитай текст.",
+    "isClean": true
+  },
+  {
+    "id": "prompt_8d786f76b8.mp3",
+    "expected": "молодец!",
+    "transcript": "Молодец!",
+    "isClean": true
+  },
+  {
+    "id": "prompt_9a139e2ddf.mp3",
+    "expected": "прочитай буквы.",
+    "transcript": "Прочитай буквы.",
+    "isClean": true
+  },
+  {
+    "id": "prompt_9fb1930b57.mp3",
+    "expected": "послушай слова.",
+    "transcript": "Послушай слова.",
+    "isClean": true
+  },
+  {
+    "id": "prompt_a8e3765c11.mp3",
+    "expected": "назови слова, которые начинаются с этой буквы.",
+    "transcript": "Назови слова, которые начинаются с этой буквы.",
+    "isClean": true
+  },
+  {
+    "id": "prompt_b25c197b4a.mp3",
+    "expected": "прочитай предложение.",
+    "transcript": "Прочитай предложение.",
+    "isClean": true
+  },
+  {
+    "id": "prompt_b52063466d.mp3",
+    "expected": "прочитай слоги.",
+    "transcript": "Прочитай слоги.",
+    "isClean": true
+  },
+  {
+    "id": "prompt_c64822c314.mp3",
+    "expected": "ответь на вопрос.",
+    "transcript": "Ответь на вопрос.",
+    "isClean": true
+  },
+  {
+    "id": "prompt_c962d1eb90.mp3",
+    "expected": "посмотри на картинку и назови слово.",
+    "transcript": "Посмотри на картинку и назови слово.",
+    "isClean": true
+  },
+  {
+    "id": "prompt_ca64681817.mp3",
+    "expected": "обведи букву.",
+    "transcript": "Обведи букву.",
+    "isClean": true
+  },
+  {
+    "id": "prompt_e919586a9c.mp3",
+    "expected": "найди букву.",
+    "transcript": "Найди букву.",
+    "isClean": true
+  },
+  {
+    "id": "prompt_f0862da1d7.mp3",
+    "expected": "выбери подходящую картинку.",
+    "transcript": "Выбери подходящую картинку.",
+    "isClean": true
+  },
+  {
+    "id": "prompt_f60c7413ad.mp3",
+    "expected": "прочитай слово по слогам.",
+    "transcript": "MISSING",
+    "isClean": false,
+    "issue": "no response"
+  },
+  {
+    "id": "sent_020c876647.mp3",
+    "expected": "рыжий кот спит дома.",
+    "transcript": "MISSING",
+    "isClean": false,
+    "issue": "no response"
+  },
+  {
+    "id": "sent_15312f8f78.mp3",
+    "expected": "ночью светит луна.",
+    "transcript": "MISSING",
+    "isClean": false,
+    "issue": "no response"
+  },
+  {
+    "id": "sent_53d3f4c632.mp3",
+    "expected": "у лины на столе лимон.",
+    "transcript": "MISSING",
+    "isClean": false,
+    "issue": "no response"
+  },
+  {
+    "id": "sent_590f8b6cab.mp3",
+    "expected": "лиса сидит в лесу.",
+    "transcript": "MISSING",
+    "isClean": false,
+    "issue": "no response"
+  },
+  {
+    "id": "sent_7b068720ae.mp3",
+    "expected": "в синей реке плывёт рыба.",
+    "transcript": "MISSING",
+    "isClean": false,
+    "issue": "no response"
+  },
+  {
+    "id": "sent_7f72fecc8d.mp3",
+    "expected": "у мамы тёплое молоко.",
+    "transcript": "MISSING",
+    "isClean": false,
+    "issue": "no response"
+  },
+  {
+    "id": "sent_aeb750de80.mp3",
+    "expected": "мама мыла раму.",
+    "transcript": "MISSING",
+    "isClean": false,
+    "issue": "no response"
+  },
+  {
+    "id": "sent_efb9fb18f7.mp3",
+    "expected": "над домом яркое солнце.",
+    "transcript": "MISSING",
+    "isClean": false,
+    "issue": "no response"
+  },
+  {
+    "id": "story_full_7459f93fb7.mp3",
+    "expected": "утро началось солнечно. рома принёс маме жёлтый лимон. мама улыбнулась и налила чай.",
+    "transcript": "MISSING",
+    "isClean": false,
+    "issue": "no response"
+  },
+  {
+    "id": "story_full_9472f252dd.mp3",
+    "expected": "наступил тихий вечер. на небе взошла луна. кот выпил молоко и лёг у окна.",
+    "transcript": "MISSING",
+    "isClean": false,
+    "issue": "no response"
+  },
+  {
+    "id": "story_full_952f4231e1.mp3",
+    "expected": "утром за окном засияло солнце. рыжий кот проснулся на мягком коврике. мама налила ему тёплое молоко.",
+    "transcript": "MISSING",
+    "isClean": false,
+    "issue": "no response"
+  },
+  {
+    "id": "story_full_e0ddf97e59.mp3",
+    "expected": "вечером в лесу стало тихо. над деревьями взошла круглая луна. рыжая лиса вернулась в уютную нору.",
+    "transcript": "MISSING",
+    "isClean": false,
+    "issue": "no response"
+  },
+  {
+    "id": "story_full_f5f96555e9.mp3",
+    "expected": "в тихом лесу пошёл летний дождь. лиса взяла яркий зонт и пошла домой. у тёплого домика её ждал пушистый кот.",
+    "transcript": "MISSING",
+    "isClean": false,
+    "issue": "no response"
+  },
+  {
+    "id": "story_line_35357c0ed4.mp3",
+    "expected": "наступил тихий вечер.",
+    "transcript": "MISSING",
+    "isClean": false,
+    "issue": "no response"
+  },
+  {
+    "id": "story_line_3b2607da30.mp3",
+    "expected": "лиса взяла яркий зонт и пошла домой.",
+    "transcript": "MISSING",
+    "isClean": false,
+    "issue": "no response"
+  },
+  {
+    "id": "story_line_62d9d8c2d4.mp3",
+    "expected": "мама налила ему тёплое молоко.",
+    "transcript": "мама налила ему тёплое молоко.",
+    "isClean": true
+  },
+  {
+    "id": "story_line_8e17c4e9e5.mp3",
+    "expected": "над деревьями взошла круглая луна.",
+    "transcript": "над деревьями взошла круглая луна.",
+    "isClean": true
+  },
+  {
+    "id": "story_line_96c7cd83b2.mp3",
+    "expected": "рыжий кот проснулся на мягком коврике.",
+    "transcript": "рыжий кот проснулся на мягком коврике.",
+    "isClean": true
+  },
+  {
+    "id": "story_line_9ebf4acb62.mp3",
+    "expected": "в тихом лесу пошёл летний дождь.",
+    "transcript": "в тихом лесу пошёл летний дождь.",
+    "isClean": true
+  },
+  {
+    "id": "story_line_b0696ca25c.mp3",
+    "expected": "на небе взошла луна.",
+    "transcript": "на небе взошла луна.",
+    "isClean": true
+  },
+  {
+    "id": "story_line_b4baa10d30.mp3",
+    "expected": "кот выпил молоко и лёг у окна.",
+    "transcript": "кот выпил молоко и лёг у окна.",
+    "isClean": true
+  },
+  {
+    "id": "story_line_c9c00ac929.mp3",
+    "expected": "утро началось солнечно.",
+    "transcript": "утро началось солнечно.",
+    "isClean": true
+  },
+  {
+    "id": "story_line_d564a3872d.mp3",
+    "expected": "рома принёс маме жёлтый лимон.",
+    "transcript": "рома принёс маме жёлтый лимон.",
+    "isClean": true
+  },
+  {
+    "id": "story_line_dba258b792.mp3",
+    "expected": "рыжая лиса вернулась в уютную нору.",
+    "transcript": "рыжая лиса вернулась в уютную нору.",
+    "isClean": true
+  },
+  {
+    "id": "story_line_ece1df3dc1.mp3",
+    "expected": "вечером в лесу стало тихо.",
+    "transcript": "вечером в лесу стало тихо.",
+    "isClean": true
+  },
+  {
+    "id": "story_line_ed2c62aed9.mp3",
+    "expected": "мама улыбнулась и налила чай.",
+    "transcript": "мама улыбнулась и налила чай.",
+    "isClean": true
+  },
+  {
+    "id": "story_line_ef8d4058b4.mp3",
+    "expected": "у тёплого домика её ждал пушистый кот.",
+    "transcript": "у тёплого домика её ждал пушистый кот.",
+    "isClean": true
+  },
+  {
+    "id": "story_line_fad63b65d8.mp3",
+    "expected": "утром за окном засияло солнце.",
+    "transcript": "утром за окном засияло солнце.",
+    "isClean": true
+  },
+  {
+    "id": "story_opt_27b36c67d8.mp3",
+    "expected": "к чистой раме",
+    "transcript": "к чистой раме",
+    "isClean": true
+  },
+  {
+    "id": "story_opt_2ea229b2d3.mp3",
+    "expected": "кружку молока",
+    "transcript": "кружку молока",
+    "isClean": true
+  },
+  {
+    "id": "story_opt_39386cfb64.mp3",
+    "expected": "хитрая лиса",
+    "transcript": "хитрая лиса",
+    "isClean": true
+  },
+  {
+    "id": "story_opt_3db59bdf8f.mp3",
+    "expected": "пошёл искать лимон в лесу",
+    "transcript": "MISSING",
+    "isClean": false,
+    "issue": "no response"
+  },
+  {
+    "id": "story_opt_5f84914097.mp3",
+    "expected": "выпил молоко и лёг у окна",
+    "transcript": "MISSING",
+    "isClean": false,
+    "issue": "no response"
+  },
+  {
+    "id": "story_opt_655f90e231.mp3",
+    "expected": "яркий зонт",
+    "transcript": "MISSING",
+    "isClean": false,
+    "issue": "no response"
+  },
+  {
+    "id": "story_opt_861a103974.mp3",
+    "expected": "золотую рыбку",
+    "transcript": "MISSING",
+    "isClean": false,
+    "issue": "no response"
+  },
+  {
+    "id": "story_opt_9bd7288a74.mp3",
+    "expected": "в уютную нору",
+    "transcript": "MISSING",
+    "isClean": false,
+    "issue": "no response"
+  },
+  {
+    "id": "story_opt_ae9a3a8967.mp3",
+    "expected": "рыжий кот",
+    "transcript": "MISSING",
+    "isClean": false,
+    "issue": "no response"
+  },
+  {
+    "id": "story_opt_cc8c9cf17a.mp3",
+    "expected": "золотая рыбка",
+    "transcript": "MISSING",
+    "isClean": false,
+    "issue": "no response"
+  },
+  {
+    "id": "story_opt_ee37bbcecc.mp3",
+    "expected": "жёлтый лимон",
+    "transcript": "MISSING",
+    "isClean": false,
+    "issue": "no response"
+  },
+  {
+    "id": "story_opt_fd31b12682.mp3",
+    "expected": "стал мыть раму мылом",
+    "transcript": "стал мыть раму мылом",
+    "isClean": true
+  },
+  {
+    "id": "story_opt_fd4f36342a.mp3",
+    "expected": "к кружке молока",
+    "transcript": "к кружке молока",
+    "isClean": true
+  },
+  {
+    "id": "story_q_08cb33a520.mp3",
+    "expected": "что взяла лиса в дождь?",
+    "transcript": "что взяла лиса в дождь?",
+    "isClean": true
+  },
+  {
+    "id": "story_q_32676c045c.mp3",
+    "expected": "что рома принёс маме?",
+    "transcript": "Что Рома принёс маме?",
+    "isClean": true
+  },
+  {
+    "id": "story_q_8f15c954a6.mp3",
+    "expected": "кто проснулся солнечным утром?",
+    "transcript": "Кто проснулся солнечным утром?",
+    "isClean": true
+  },
+  {
+    "id": "story_q_9aa37b1d1d.mp3",
+    "expected": "что сделал кот перед сном?",
+    "transcript": "Что сделал кот перед сном?",
+    "isClean": true
+  },
+  {
+    "id": "story_q_f5ffb777b9.mp3",
+    "expected": "куда вернулась лиса вечером?",
+    "transcript": "Куда вернулась лиса вечером?",
+    "isClean": true
+  },
+  {
+    "id": "syl_q_00e56dc202.mp3",
+    "expected": "соедини «в» и «а»",
+    "transcript": "соедини «в» и «а»",
+    "isClean": true
+  },
+  {
+    "id": "syl_q_0c0e42777d.mp3",
+    "expected": "соедини «п» и «а»",
+    "transcript": "MISSING",
+    "isClean": false,
+    "issue": "no response"
+  },
+  {
+    "id": "syl_q_0db3dcc479.mp3",
+    "expected": "соедини «м» и «у»",
+    "transcript": "MISSING",
+    "isClean": false,
+    "issue": "no response"
+  },
+  {
+    "id": "syl_q_0ebb8cdaec.mp3",
+    "expected": "соедини «л» и «а»",
+    "transcript": "MISSING",
+    "isClean": false,
+    "issue": "no response"
+  },
+  {
+    "id": "syl_q_124a943527.mp3",
+    "expected": "соедини «н» и «а»",
+    "transcript": "MISSING",
+    "isClean": false,
+    "issue": "no response"
+  },
+  {
+    "id": "syl_q_22573c493d.mp3",
+    "expected": "соедини «р» и «о»",
+    "transcript": "MISSING",
+    "isClean": false,
+    "issue": "no response"
+  },
+  {
+    "id": "syl_q_230503755f.mp3",
+    "expected": "соедини «л» и «и»",
+    "transcript": "MISSING",
+    "isClean": false,
+    "issue": "no response"
+  },
+  {
+    "id": "syl_q_299a29ff14.mp3",
+    "expected": "соедини «л» и «у»",
+    "transcript": "MISSING",
+    "isClean": false,
+    "issue": "no response"
+  },
+  {
+    "id": "syl_q_2e332f4f17.mp3",
+    "expected": "соедини «м» и «а»",
+    "transcript": "MISSING",
+    "isClean": false,
+    "issue": "no response"
+  },
+  {
+    "id": "syl_q_4bf1ee5dac.mp3",
+    "expected": "соедини «р» и «а»",
+    "transcript": "соедини «р» и «а»",
+    "isClean": true
+  },
+  {
+    "id": "syl_q_618eb73c71.mp3",
+    "expected": "соедини «н» и «о»",
+    "transcript": "соедини «н» и «о»",
+    "isClean": true
+  },
+  {
+    "id": "syl_q_6bb733c208.mp3",
+    "expected": "соедини «ш» и «а»",
+    "transcript": "соедини «ш» и «а»",
+    "isClean": true
+  },
+  {
+    "id": "syl_q_7ae3727489.mp3",
+    "expected": "соедини «п» и «о»",
+    "transcript": "соедини «п» и «о»",
+    "isClean": true
+  },
+  {
+    "id": "syl_q_a1f7547e10.mp3",
+    "expected": "соедини «к» и «о»",
+    "transcript": "соедини «к» и «о»",
+    "isClean": true
+  },
+  {
+    "id": "syl_q_ab944925d3.mp3",
+    "expected": "соедини «д» и «а»",
+    "transcript": "соедини «д» и «а»",
+    "isClean": true
+  },
+  {
+    "id": "syl_q_b6d741b99d.mp3",
+    "expected": "соедини «м» и «ы»",
+    "transcript": "соедини «м» и «ы»",
+    "isClean": true
+  },
+  {
+    "id": "syl_q_b8c0eadb00.mp3",
+    "expected": "соедини «б» и «а»",
+    "transcript": "соедини «б» и «а»",
+    "isClean": true
+  },
+  {
+    "id": "syl_q_c036a9fba5.mp3",
+    "expected": "соедини «м» и «о»",
+    "transcript": "соедини «м» и «о»",
+    "isClean": true
+  },
+  {
+    "id": "syl_q_db85757e74.mp3",
+    "expected": "соедини «с» и «а»",
+    "transcript": "соедини «с» и «а»",
+    "isClean": true
+  },
+  {
+    "id": "syl_q_f50c6b9e94.mp3",
+    "expected": "соедини «р» и «ы»",
+    "transcript": "соедини «р» и «ы»",
+    "isClean": true
+  },
+  {
+    "id": "ui_0d9235ec04.mp3",
+    "expected": "разминка дня. слушай задание.",
+    "transcript": "разминка дня. слушай задание.",
+    "isClean": true
+  },
+  {
+    "id": "ui_3af8ac6e75.mp3",
+    "expected": "привет, миша! давай поиграем со звуками!",
+    "transcript": "привет, миша! давай поиграем со звуками!",
+    "isClean": true
+  },
+  {
+    "id": "ui_6532d4a8ab.mp3",
+    "expected": "послушай и поймай нужный слог!",
+    "transcript": "слушаю вас и читаю текст для озвучки.",
+    "isClean": false,
+    "issue": "The transcript does not match the expected phrase."
+  },
+  {
+    "id": "ui_669bbd7031.mp3",
+    "expected": "выбери мир, в котором будем играть.",
+    "transcript": "выбери мир, в котором будем играть. выбери мир, в котором будем играть.",
+    "isClean": false,
+    "issue": "The audio repeats the phrase."
+  },
+  {
+    "id": "ui_6a4a0b9c0f.mp3",
+    "expected": "попробуй собрать слово ещё раз!",
+    "transcript": "попробуй собрать слово ещё раз!",
+    "isClean": true
+  },
+  {
+    "id": "ui_7a3956f70b.mp3",
+    "expected": "нажми на слова, чтобы проверить",
+    "transcript": "Нажми на слова, чтобы проверить",
+    "isClean": true
+  },
+  {
+    "id": "ui_8ab8f5d564.mp3",
+    "expected": "послушай слово ещё раз!",
+    "transcript": "Послушай слово ещё раз!",
+    "isClean": true
+  },
+  {
+    "id": "ui_a610eefca3.mp3",
+    "expected": "отлично обведено!",
+    "transcript": "Отлично обведено!",
+    "isClean": false,
+    "issue": "The audio says 'Отлично обведено!' whereas the expected transcript is 'Отлично обведено!'"
+  },
+  {
+    "id": "ui_b8dd29b9a9.mp3",
+    "expected": "молодец! верно!",
+    "transcript": "Молодец! Верно!",
+    "isClean": true
+  },
+  {
+    "id": "ui_e37c290ca9.mp3",
+    "expected": "послушай ещё раз!",
+    "transcript": "Послушай ещё раз!",
+    "isClean": true
+  },
+  {
+    "id": "ui_e4a8885321.mp3",
+    "expected": "привет, малыш! давай поиграем со звуками!",
+    "transcript": "Привет, малыш! Давай поиграем со звуками!",
+    "isClean": true
+  },
+  {
+    "id": "word_00adb41f8c.mp3",
+    "expected": "рыжий",
+    "transcript": "рыжий",
+    "isClean": true
+  },
+  {
+    "id": "word_02e21dd389.mp3",
+    "expected": "домом",
+    "transcript": "домам",
+    "isClean": false,
+    "issue": "incorrect word spoken"
+  },
+  {
+    "id": "word_0fa3f7ddd3.mp3",
+    "expected": "ель",
+    "transcript": "ель",
+    "isClean": true
+  },
+  {
+    "id": "word_11ea15b8f9.mp3",
+    "expected": "мимо",
+    "transcript": "мимо",
+    "isClean": true
+  },
+  {
+    "id": "word_13b96b4a81.mp3",
+    "expected": "мыла",
+    "transcript": "мыла",
+    "isClean": true
+  },
+  {
+    "id": "word_1850e1fcc3.mp3",
+    "expected": "облако",
+    "transcript": "облако",
+    "isClean": true
+  },
+  {
+    "id": "word_18a23ec7bd.mp3",
+    "expected": "рыбу",
+    "transcript": "рыбу",
+    "isClean": true
+  },
+  {
+    "id": "word_1a32ce6748.mp3",
+    "expected": "ёлка",
+    "transcript": "ёлка",
+    "isClean": true
+  },
+  {
+    "id": "word_2241a273ca.mp3",
+    "expected": "мама",
+    "transcript": "мама",
+    "isClean": true
+  },
+  {
+    "id": "word_2d38cb12fa.mp3",
+    "expected": "на",
+    "transcript": "на",
+    "isClean": true
+  },
+  {
+    "id": "word_2f89768ef3.mp3",
+    "expected": "мамы",
+    "transcript": "мамы",
+    "isClean": false,
+    "issue": "Plural form spoken instead of singular."
+  },
+  {
+    "id": "word_32e6e111c3.mp3",
+    "expected": "щука",
+    "transcript": "щука",
+    "isClean": true
+  },
+  {
+    "id": "word_369c12a8e3.mp3",
+    "expected": "эхо",
+    "transcript": "эхо",
+    "isClean": true
+  },
+  {
+    "id": "word_3738c56c0d.mp3",
+    "expected": "кота",
+    "transcript": "кота",
+    "isClean": true
+  },
+  {
+    "id": "word_3ea6a01ac0.mp3",
+    "expected": "белка",
+    "transcript": "белка",
+    "isClean": true
+  },
+  {
+    "id": "word_43b9fcd29a.mp3",
+    "expected": "туча",
+    "transcript": "туча",
+    "isClean": true
+  },
+  {
+    "id": "word_45d8143384.mp3",
+    "expected": "соль",
+    "transcript": "соль",
+    "isClean": true
+  },
+  {
+    "id": "word_485f5679c9.mp3",
+    "expected": "сидит",
+    "transcript": "сидит",
+    "isClean": true
+  },
+  {
+    "id": "word_49c707a115.mp3",
+    "expected": "реке",
+    "transcript": "реке",
+    "isClean": true
+  },
+  {
+    "id": "word_4bd0a77981.mp3",
+    "expected": "цирк",
+    "transcript": "цирк",
+    "isClean": true
+  },
+  {
+    "id": "word_4ec1e78d57.mp3",
+    "expected": "плывёт",
+    "transcript": "плывёт",
+    "isClean": true
+  },
+  {
+    "id": "word_4f36457660.mp3",
+    "expected": "маму",
+    "transcript": "ма",
+    "isClean": false,
+    "issue": "Incomplete word"
+  },
+  {
+    "id": "word_51b4eac98a.mp3",
+    "expected": "а",
+    "transcript": "а",
+    "isClean": true
+  },
+  {
+    "id": "word_57afad1302.mp3",
+    "expected": "о",
+    "transcript": "о",
+    "isClean": true
+  },
+  {
+    "id": "word_5e6c67938e.mp3",
+    "expected": "раму",
+    "transcript": "раму",
+    "isClean": true
+  },
+  {
+    "id": "word_5f376105a4.mp3",
+    "expected": "вода",
+    "transcript": "вода",
+    "isClean": true
+  },
+  {
+    "id": "word_6540e436f5.mp3",
+    "expected": "чашка",
+    "transcript": "чашка",
+    "isClean": true
+  },
+  {
+    "id": "word_6ca3859046.mp3",
+    "expected": "улитка",
+    "transcript": "улитка",
+    "isClean": true
+  },
+  {
+    "id": "word_70493f4a1d.mp3",
+    "expected": "юла",
+    "transcript": "юла",
+    "isClean": true
+  },
+  {
+    "id": "word_7f3c5cca8e.mp3",
+    "expected": "тёплое",
+    "transcript": "тёплое",
+    "isClean": true
+  },
+  {
+    "id": "word_8032e32d60.mp3",
+    "expected": "нос",
+    "transcript": "нос",
+    "isClean": true
+  },
+  {
+    "id": "word_88b184adea.mp3",
+    "expected": "яблоко",
+    "transcript": "яблоко",
+    "isClean": true
+  },
+  {
+    "id": "word_8c78f7a8f1.mp3",
+    "expected": "ночью",
+    "transcript": "ночью",
+    "isClean": true
+  },
+  {
+    "id": "word_918d73538e.mp3",
+    "expected": "папа",
+    "transcript": "папа",
+    "isClean": true
+  },
+  {
+    "id": "word_92bccc4ede.mp3",
+    "expected": "лису",
+    "transcript": "лису",
+    "isClean": true
+  },
+  {
+    "id": "word_95ce92e5be.mp3",
+    "expected": "столе",
+    "transcript": "столе",
+    "isClean": true
+  },
+  {
+    "id": "word_96d2dfa19f.mp3",
+    "expected": "синей",
+    "transcript": "синей",
+    "isClean": true
+  },
+  {
+    "id": "word_9e5adaf8dd.mp3",
+    "expected": "над",
+    "transcript": "над",
+    "isClean": true
+  },
+  {
+    "id": "word_a1b17c26da.mp3",
+    "expected": "шар",
+    "transcript": "шар",
+    "isClean": true
+  },
+  {
+    "id": "word_a6680451d0.mp3",
+    "expected": "подъезд",
+    "transcript": "подъезд",
+    "isClean": true
+  },
+  {
+    "id": "word_adc547a41b.mp3",
+    "expected": "хлеб",
+    "transcript": "хлеб",
+    "isClean": true
+  },
+  {
+    "id": "word_b168dcd825.mp3",
+    "expected": "гриб",
+    "transcript": "гриб",
+    "isClean": true
+  },
+  {
+    "id": "word_b27aef5c76.mp3",
+    "expected": "луну",
+    "transcript": "луну",
+    "isClean": true
+  },
+  {
+    "id": "word_c1304cc5fc.mp3",
+    "expected": "лесу",
+    "transcript": "лесу",
+    "isClean": true
+  },
+  {
+    "id": "word_c1efbb93cc.mp3",
+    "expected": "лины",
+    "transcript": "лины",
+    "isClean": true
+  },
+  {
+    "id": "word_c2d396c759.mp3",
+    "expected": "молоко",
+    "transcript": "молоко",
+    "isClean": true
+  },
+  {
+    "id": "word_c7dc2e447b.mp3",
+    "expected": "жук",
+    "transcript": "жук",
+    "isClean": true
+  },
+  {
+    "id": "word_ccb69910e4.mp3",
+    "expected": "йогурт",
+    "transcript": "йогурт",
+    "isClean": true
+  },
+  {
+    "id": "word_d69ae5f6e4.mp3",
+    "expected": "игла",
+    "transcript": "игла",
+    "isClean": true
+  },
+  {
+    "id": "word_d6cc63be1b.mp3",
+    "expected": "мяч",
+    "transcript": "мяч",
+    "isClean": true
+  },
+  {
+    "id": "word_d944cde8b1.mp3",
+    "expected": "у",
+    "transcript": "MISSING",
+    "isClean": false,
+    "issue": "no response"
+  },
+  {
+    "id": "word_dfbc8ab8d3.mp3",
+    "expected": "светит",
+    "transcript": "MISSING",
+    "isClean": false,
+    "issue": "no response"
+  },
+  {
+    "id": "word_dfbf8285db.mp3",
+    "expected": "флаг",
+    "transcript": "MISSING",
+    "isClean": false,
+    "issue": "no response"
+  },
+  {
+    "id": "word_e72723bdad.mp3",
+    "expected": "дома",
+    "transcript": "MISSING",
+    "isClean": false,
+    "issue": "no response"
+  },
+  {
+    "id": "word_f3d123e462.mp3",
+    "expected": "в",
+    "transcript": "MISSING",
+    "isClean": false,
+    "issue": "no response"
+  },
+  {
+    "id": "word_f6f0380f47.mp3",
+    "expected": "нора",
+    "transcript": "MISSING",
+    "isClean": false,
+    "issue": "no response"
+  },
+  {
+    "id": "word_f8188c0793.mp3",
+    "expected": "спит",
+    "transcript": "MISSING",
+    "isClean": false,
+    "issue": "no response"
+  },
+  {
+    "id": "word_f82b5ea4e7.mp3",
+    "expected": "лес",
+    "transcript": "MISSING",
+    "isClean": false,
+    "issue": "no response"
+  },
+  {
+    "id": "word_fa0374f924.mp3",
+    "expected": "мы",
+    "transcript": "мы",
+    "isClean": true
+  },
+  {
+    "id": "word_fa8bed3c2d.mp3",
+    "expected": "арбуз",
+    "transcript": "арбуз",
+    "isClean": true
+  },
+  {
+    "id": "word_fe5396637f.mp3",
+    "expected": "яркое",
+    "transcript": "яркое",
+    "isClean": true
+  }
+]

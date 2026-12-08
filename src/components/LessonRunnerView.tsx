@@ -47,6 +47,7 @@ interface LessonRunnerViewProps {
   }) => void;
   onExitToMap: () => void;
   onRecordedClipChange: (hasClip: boolean) => void;
+  onOpenPrimerLesson?: (lessonNumber: number) => void;
 }
 
 export const LessonRunnerView: React.FC<LessonRunnerViewProps> = ({
@@ -67,6 +68,7 @@ export const LessonRunnerView: React.FC<LessonRunnerViewProps> = ({
   onCompleteSession,
   onExitToMap,
   onRecordedClipChange,
+  onOpenPrimerLesson,
 }) => {
   const [sessionDone, setSessionDone] = useState(false);
   const [warmupFinished, setWarmupFinished] = useState(false);
@@ -318,6 +320,7 @@ export const LessonRunnerView: React.FC<LessonRunnerViewProps> = ({
               onUpdateLetterPilot={onUpdateLetterPilot}
               onExitToMap={onExitToMap}
               onBackToLessons={() => onSelectLessonStep('picker')}
+              onOpenConsonants={onOpenPrimerLesson ? () => onOpenPrimerLesson(8) : undefined}
             />
           )}
 

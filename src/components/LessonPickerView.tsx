@@ -20,12 +20,12 @@ interface LessonPickerViewProps {
 }
 
 const LEVEL_HEADINGS: Record<number, string> = {
-  0: '0. Слух',
-  1: '1. Звуки',
-  2: '2. Слоги',
-  3: '3. Слова',
-  4: '4. Фразы',
-  5: '5. Истории',
+  0: 'Слух',
+  1: 'Звуки и буквы',
+  2: 'Слоги',
+  3: 'Слова',
+  4: 'Фразы',
+  5: 'Истории',
 };
 
 const PICKER_SCENE_BY_LEVEL: Record<number, ThemeScene> = {

@@ -24,6 +24,7 @@ import {
   YAxis,
 } from 'recharts';
 import { OFFLINE_ACTIVITIES, PHONEMES, SYLLABLES } from '../engine/curriculum';
+import { PRIMER_LESSONS, PRIMER_STAGES } from '../engine/primerCourse';
 import { CHILD_GREETING_TEMPLATE } from '../engine/lessons';
 import { speakRussian } from '../utils/speech';
 import { useTheme } from '../theme/ThemeContext';
@@ -43,7 +44,7 @@ import {
 } from '../utils/parentReport';
 import { ParentProView } from './ParentProView';
 
-type ParentCabinetTab = 'analytics' | 'printables' | 'privacy' | 'pro';
+type ParentCabinetTab = 'analytics' | 'curriculum' | 'printables' | 'privacy' | 'pro';
 
 interface ParentCabinetViewProps {
   state: LearnerState;
@@ -155,7 +156,7 @@ export const ParentCabinetView: React.FC<ParentCabinetViewProps> = ({
 
         <div className="flex w-full flex-wrap items-center gap-3 sm:w-auto">
           <div
-            className="grid w-full grid-cols-2 gap-1 rounded-lg bg-slate-100 p-1 sm:flex sm:w-auto sm:items-center"
+            className="grid w-full grid-cols-2 gap-1 rounded-lg bg-slate-100 p-1 sm:flex sm:w-auto sm:flex-wrap sm:items-center"
             role="group"
             aria-label="Разделы родительского кабинета"
           >
@@ -170,6 +171,19 @@ export const ParentCabinetView: React.FC<ParentCabinetViewProps> = ({
             >
               <span className="sm:hidden">Аналитика</span>
               <span className="hidden sm:inline">Освоение и советы</span>
+            </button>
+            <button
+              type="button"
+              aria-pressed={activeTab === 'curriculum'}
+              aria-label="Программа букваря (40 уроков)"
+              data-testid="parent-curriculum-tab-btn"
+              onClick={() => setActiveTab('curriculum')}
+              className={`min-h-10 rounded-md px-1 py-2 text-[11px] font-semibold transition-colors cursor-pointer text-center whitespace-nowrap sm:min-h-0 sm:px-3 sm:py-1.5 sm:text-xs ${
+                activeTab === 'curriculum' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              <span className="sm:hidden">Букварь (40)</span>
+              <span className="hidden sm:inline">Букварь (40 уроков)</span>
             </button>
             <button
               type="button"
@@ -200,7 +214,7 @@ export const ParentCabinetView: React.FC<ParentCabinetViewProps> = ({
               aria-pressed={activeTab === 'pro'}
               aria-label="PRO для родителей"
               onClick={() => setActiveTab('pro')}
-              className={`min-h-10 rounded-md px-1 py-2 text-[11px] font-semibold transition-colors cursor-pointer text-center whitespace-nowrap sm:min-h-0 sm:px-3 sm:py-1.5 sm:text-xs ${
+              className={`col-span-2 min-h-10 rounded-md px-1 py-2 text-[11px] font-semibold transition-colors cursor-pointer text-center whitespace-nowrap sm:col-span-1 sm:min-h-0 sm:px-3 sm:py-1.5 sm:text-xs ${
                 activeTab === 'pro'
                   ? 'bg-violet-600 text-white shadow-sm'
                   : 'text-violet-800 hover:bg-violet-50'
@@ -609,6 +623,97 @@ export const ParentCabinetView: React.FC<ParentCabinetViewProps> = ({
               </div>
             </div>
           </div>
+        </div>
+      )}
+
+      {activeTab === 'curriculum' && (
+        <div className="space-y-6" data-testid="parent-curriculum-view">
+          <section className="bg-white border border-slate-200 rounded-2xl p-6 space-y-2">
+            <h2 className="text-lg font-bold text-slate-900">
+              Методическая программа «Читаем с нуля» — 40 уроков и 33 буквы
+            </h2>
+            <p className="text-sm text-slate-600">
+              Последовательность введения звуков и букв без побуквенных названий («ммм», а не «эм»).
+              Уроки 1–8 уже открыты для ребёнка в детском режиме («Букварь»); уроки 9–40 показывают
+              полный слоговой и словесный план, где каждое слово строится только из уже пройденных букв.
+            </p>
+          </section>
+
+          {PRIMER_STAGES.map((stage) => {
+            const stageLessons = PRIMER_LESSONS.filter((l) => l.stageId === stage.id);
+            return (
+              <section
+                key={stage.id}
+                className="bg-white border border-slate-200 rounded-2xl p-5 space-y-4"
+              >
+                <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-slate-100 pb-3">
+                  <div>
+                    <span className="text-xs font-bold uppercase tracking-wide text-sky-700">
+                      Этап {stage.order} из 7
+                    </span>
+                    <h3 className="text-base font-bold text-slate-900">{stage.title}</h3>
+                    <p className="text-xs text-slate-600">{stage.description}</p>
+                  </div>
+                  <span className="text-xs font-semibold text-slate-500">
+                    Уроки {stageLessons[0]?.lessonNumber}–{stageLessons[stageLessons.length - 1]?.lessonNumber}
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  {stageLessons.map((lesson) => {
+                    const isDone = state.primerCourse.completedLessonNumbers.includes(lesson.lessonNumber);
+                    return (
+                      <div
+                        key={lesson.lessonNumber}
+                        className={`rounded-xl border p-4 space-y-2 ${
+                          isDone ? 'border-emerald-300 bg-emerald-50/40' : 'border-slate-200 bg-slate-50/50'
+                        }`}
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-xs font-bold text-slate-500">
+                            Урок {lesson.lessonNumber}
+                            {lesson.isPilotPlayable ? ' · открыт ребёнку' : ' · план'}
+                          </span>
+                          <div className="flex items-center gap-2">
+                            {lesson.targetLetter && (
+                              <span className="inline-flex h-6 min-w-6 items-center justify-center rounded-md border border-rose-200 bg-rose-50 px-1.5 text-xs font-extrabold text-rose-700">
+                                {lesson.targetLetter}
+                              </span>
+                            )}
+                            <span className="text-[11px] font-semibold text-slate-500">
+                              {lesson.unlockedLetters.length}/33 букв
+                            </span>
+                          </div>
+                        </div>
+                        <div className="font-bold text-sm text-slate-900">{lesson.title}</div>
+                        <p className="text-xs text-slate-600">{lesson.goal}</p>
+                        <div className="text-[11px] text-slate-700 space-y-1 pt-1 border-t border-slate-200/70">
+                          {lesson.syllables.length > 0 && (
+                            <div>
+                              <strong>Слоги:</strong> {lesson.syllables.join(', ')}
+                            </div>
+                          )}
+                          {lesson.words.length > 0 && (
+                            <div>
+                              <strong>Слова:</strong> {lesson.words.join(', ')}
+                            </div>
+                          )}
+                          {lesson.sentences.length > 0 && (
+                            <div>
+                              <strong>Фразы:</strong> {lesson.sentences.join(' ')}
+                            </div>
+                          )}
+                          <div className="text-emerald-800">
+                            <strong>Критерий усвоения:</strong> {lesson.verificationCheck}
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </section>
+            );
+          })}
         </div>
       )}
 

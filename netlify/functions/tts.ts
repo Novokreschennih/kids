@@ -288,18 +288,12 @@ export default async (req: Request): Promise<Response> => {
     });
   } catch (err) {
     const status = extractErrorStatus(err);
-    const detail = err instanceof Error ? err.message : '';
     const isAuthFailure = status === 401 || status === 403;
     const reason = isAuthFailure
       ? 'tts_auth_unavailable'
       : status === 429
         ? 'rate_limited'
         : 'tts_unavailable';
-    if (isAuthFailure) {
-      console.warn('TTS upstream auth failed; using browser speech fallback.');
-    } else {
-      console.warn('TTS fallback to browser speech:', status, detail.slice(0, 200));
-    }
     return jsonResponse({
       audioBase64: null,
       fallback: 'browser',

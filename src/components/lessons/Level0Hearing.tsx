@@ -127,6 +127,14 @@ export const Level0Hearing: React.FC<Level0HearingProps> = ({
     scrollPageToTop();
   };
 
+  useEffect(() => {
+    if (!autoPlayIntro || !soundEnabled || lessonFinished || !task?.promptAudio) return;
+    const timer = window.setTimeout(() => {
+      speakRussian(task.promptAudio, soundEnabled, 0.85, 'sentence');
+    }, 350);
+    return () => window.clearTimeout(timer);
+  }, [task?.id, task?.promptAudio, activeLesson, autoPlayIntro, soundEnabled, lessonFinished]);
+
   const handleListen = () => {
     if (!task) return;
     speakRussian(task.promptAudio, soundEnabled, 0.85, 'sentence');

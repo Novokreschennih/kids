@@ -316,9 +316,19 @@ export const Level4Sentences: React.FC<Level4SentencesProps> = ({
           </div>
 
           <div className="text-center space-y-2">
-            <h2 className="font-display text-lg sm:text-2xl font-black text-slate-900">
-              Прочитай фразу и выбери картинку
-            </h2>
+            <div className="inline-flex items-center justify-center gap-2">
+              <h2 className="font-display text-lg sm:text-2xl font-black text-slate-900">
+                Прочитай фразу и выбери картинку
+              </h2>
+              <button
+                type="button"
+                onClick={() => speakRussian('Прочитай фразу и выбери картинку.', soundEnabled, 0.88, 'sentence')}
+                aria-label="Послушать задание"
+                className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-sky-200 bg-sky-50 text-sky-700 hover:bg-sky-100 cursor-pointer"
+              >
+                <Volume2 className="h-4 w-4" />
+              </button>
+            </div>
             <div className="flex flex-wrap items-center justify-center gap-2 sm:gap-2.5 py-2">
               {sentence.words.map((word, i) => {
                 const isHighlighted = highlightedWordIdx === i;
@@ -544,9 +554,19 @@ export const Level4Sentences: React.FC<Level4SentencesProps> = ({
                 className="w-full h-28 sm:h-40 lg:h-44 rounded-2xl"
               />
             </div>
-            <h2 className="font-display text-lg sm:text-xl font-black text-slate-900">
-              Собери фразу по порядку
-            </h2>
+            <div className="inline-flex items-center justify-center gap-2">
+              <h2 className="font-display text-lg sm:text-xl font-black text-slate-900">
+                Собери фразу по порядку
+              </h2>
+              <button
+                type="button"
+                onClick={() => speakRussian('Собери фразу по порядку.', soundEnabled, 0.88, 'sentence')}
+                aria-label="Послушать задание"
+                className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-sky-200 bg-sky-50 text-sky-700 hover:bg-sky-100 cursor-pointer"
+              >
+                <Volume2 className="h-3.5 w-3.5" />
+              </button>
+            </div>
           </div>
 
           <div className="flex flex-wrap items-center justify-center gap-3">

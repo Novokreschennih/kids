@@ -1,5 +1,6 @@
 import React, { useEffect } from 'react';
-import { Check, Palette, Sparkles, X } from 'lucide-react';
+import { Check, Palette, Sparkles, Volume2, X } from 'lucide-react';
+import { speakRussian } from '../utils/speech';
 import { useTheme } from './ThemeContext';
 import type { ThemeIndexEntry } from './types';
 
@@ -83,14 +84,24 @@ export const ThemePicker: React.FC = () => {
               </p>
             </div>
           </div>
-          <button
-            type="button"
-            onClick={keepCurrent}
-            aria-label="Закрыть выбор мира"
-            className="cursor-pointer rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
-          >
-            <X className="h-5 w-5" />
-          </button>
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => speakRussian('Выбери мир, в котором будем играть.', true, 0.9, 'sentence')}
+              aria-label="Послушать подсказку"
+              className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-sky-200 bg-sky-50 text-sky-700 hover:bg-sky-100 cursor-pointer"
+            >
+              <Volume2 className="h-4 w-4" />
+            </button>
+            <button
+              type="button"
+              onClick={keepCurrent}
+              aria-label="Закрыть выбор мира"
+              className="cursor-pointer rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+            >
+              <X className="h-5 w-5" />
+            </button>
+          </div>
         </div>
 
         <div

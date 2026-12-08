@@ -291,9 +291,19 @@ export const Level3Words: React.FC<Level3WordsProps> = ({
           {activeLesson === 1 ? (
             <>
               <div className="flex flex-col items-center text-center space-y-2.5 sm:space-y-4">
-                <h2 className="font-display text-lg sm:text-2xl font-black text-slate-800">
-                  Прочитай по слогам и выбери картинку
-                </h2>
+                <div className="inline-flex items-center gap-2">
+                  <h2 className="font-display text-lg sm:text-2xl font-black text-slate-800">
+                    Прочитай по слогам и выбери картинку
+                  </h2>
+                  <button
+                    type="button"
+                    onClick={() => speakRussian('Прочитай по слогам и выбери картинку.', soundEnabled, 0.88, 'sentence')}
+                    aria-label="Послушать задание"
+                    className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-sky-200 bg-sky-50 text-sky-700 hover:bg-sky-100 cursor-pointer"
+                  >
+                    <Volume2 className="h-4 w-4" />
+                  </button>
+                </div>
 
                 <div className="space-y-3">
                   <div className="flex flex-wrap items-center justify-center gap-3">
@@ -401,7 +411,17 @@ export const Level3Words: React.FC<Level3WordsProps> = ({
             <div className="space-y-4 sm:space-y-5">
               <div className="text-center space-y-1">
                 <h2 className="font-display text-xl sm:text-2xl font-black text-slate-900">Собери слово из слогов</h2>
-                <p className="text-xs sm:text-sm text-slate-500">{current.meaningHint}</p>
+                <div className="inline-flex items-center justify-center gap-2">
+                  <p className="text-xs sm:text-sm text-slate-500">{current.meaningHint}</p>
+                  <button
+                    type="button"
+                    onClick={() => speakRussian(current.meaningHint, soundEnabled, 0.88, 'sentence')}
+                    aria-label="Послушать подсказку"
+                    className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-sky-200 bg-sky-50 text-sky-700 hover:bg-sky-100 cursor-pointer"
+                  >
+                    <Volume2 className="h-3.5 w-3.5" />
+                  </button>
+                </div>
               </div>
 
               <div className="max-w-xs mx-auto flex flex-col items-center">
@@ -450,7 +470,17 @@ export const Level3Words: React.FC<Level3WordsProps> = ({
             <div className="space-y-4 sm:space-y-5">
               <div className="text-center space-y-1">
                 <h2 className="font-display text-xl sm:text-2xl font-black text-slate-900">Вставь пропавший кусочек слова</h2>
-                <p className="text-xs sm:text-sm text-slate-500">{current.meaningHint}</p>
+                <div className="inline-flex items-center justify-center gap-2">
+                  <p className="text-xs sm:text-sm text-slate-500">{current.meaningHint}</p>
+                  <button
+                    type="button"
+                    onClick={() => speakRussian(current.meaningHint, soundEnabled, 0.88, 'sentence')}
+                    aria-label="Послушать подсказку"
+                    className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-sky-200 bg-sky-50 text-sky-700 hover:bg-sky-100 cursor-pointer"
+                  >
+                    <Volume2 className="h-3.5 w-3.5" />
+                  </button>
+                </div>
               </div>
 
               <div className="max-w-xs mx-auto">

@@ -41,6 +41,7 @@ interface Level1LetterPilotProps {
   onUpdateLetterPilot: (progress: LetterPilotProgress) => void;
   onExitToMap: () => void;
   onBackToLessons?: () => void;
+  onOpenConsonants?: () => void;
 }
 
 const STAGE_HINTS = [
@@ -58,6 +59,7 @@ export const Level1LetterPilot: React.FC<Level1LetterPilotProps> = ({
   onUpdateLetterPilot,
   onExitToMap,
   onBackToLessons,
+  onOpenConsonants,
 }) => {
   const progress = state.letterPilot;
   const safeLetterIndex = Math.min(Math.max(0, progress.letterIndex), PILOT_LETTER_IDS.length - 1);
@@ -68,6 +70,7 @@ export const Level1LetterPilot: React.FC<Level1LetterPilotProps> = ({
   const trial = Math.min(2, Math.max(0, progress.trials));
 
   const [startTime, setStartTime] = useState(() => Date.now());
+  const [tracedCurrent, setTracedCurrent] = useState(false);
   const [quizStatus, setQuizStatus] = useState<'idle' | 'correct' | 'retry'>('idle');
   const [dominoSelected, setDominoSelected] = useState<string | null>(null);
   const [dominoStatus, setDominoStatus] = useState<'idle' | 'correct' | 'retry'>('idle');
@@ -98,6 +101,7 @@ export const Level1LetterPilot: React.FC<Level1LetterPilotProps> = ({
 
   useEffect(() => {
     setStartTime(Date.now());
+    setTracedCurrent(false);
     setQuizStatus('idle');
     setDominoSelected(null);
     setDominoStatus('idle');
@@ -307,6 +311,17 @@ export const Level1LetterPilot: React.FC<Level1LetterPilotProps> = ({
           {PILOT_LETTER_IDS.map((id) => pilotLetter(id)?.letter).join(' · ')}
         </div>
         <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
+          {onOpenConsonants && (
+            <button
+              type="button"
+              data-testid="pilot-open-consonants-btn"
+              onClick={onOpenConsonants}
+              className="btn-toy inline-flex min-h-11 items-center justify-center gap-2 rounded-2xl bg-sky-500 px-5 py-3 font-display font-extrabold text-white border-b-4 border-sky-700 hover:bg-sky-600 cursor-pointer"
+            >
+              Перейти к согласной М в Букварь
+              <ArrowRight className="h-4 w-4" />
+            </button>
+          )}
           {onBackToLessons && (
             <button
               type="button"
@@ -483,8 +498,22 @@ export const Level1LetterPilot: React.FC<Level1LetterPilotProps> = ({
               >
                 {letter.letter}
               </button>
-              <div className="flex-1 min-w-0">
-                <LetterTraceCanvas unit={letter} soundEnabled={soundEnabled} />
+              <div className="flex-1 min-w-0 space-y-1.5">
+                <LetterTraceCanvas
+                  unit={letter}
+                  soundEnabled={soundEnabled}
+                  onTraced={() => {
+                    if (!tracedCurrent) {
+                      setTracedCurrent(true);
+                      reportAttempt(true);
+                    }
+                  }}
+                />
+                {tracedCurrent && (
+                  <div className="text-center text-xs font-extrabold text-emerald-700">
+                    ✓ Буква обведена! Теперь выбери её справа.
+                  </div>
+                )}
               </div>
             </div>
             <div className="grid grid-cols-3 gap-2.5 sm:gap-3">
@@ -626,6 +655,17 @@ export const Level1LetterPilot: React.FC<Level1LetterPilotProps> = ({
             </div>
             <h2 className="mt-4 font-display text-2xl font-black text-slate-900">{overlay.title}</h2>
             <p className="mt-2 text-sm leading-relaxed text-slate-600">{overlay.text}</p>
+            {overlay.pilotDone && onOpenConsonants && (
+              <button
+                type="button"
+                data-testid="pilot-overlay-consonants-btn"
+                onClick={onOpenConsonants}
+                className="btn-toy mt-5 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-2xl bg-sky-500 px-4 py-3 font-display font-extrabold text-white border-b-4 border-sky-700 hover:bg-sky-600 cursor-pointer"
+              >
+                Перейти к согласной М в Букварь
+                <ArrowRight className="h-4 w-4" />
+              </button>
+            )}
             <button
               type="button"
               onClick={() => {
@@ -637,7 +677,7 @@ export const Level1LetterPilot: React.FC<Level1LetterPilotProps> = ({
                 setStartTime(Date.now());
                 scrollPageToTop();
               }}
-              className="btn-toy mt-5 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-2xl bg-emerald-600 px-4 py-3 font-display font-extrabold text-white border-b-4 border-emerald-800 hover:bg-emerald-700 cursor-pointer"
+              className={`btn-toy ${overlay.pilotDone && onOpenConsonants ? 'mt-2.5' : 'mt-5'} inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-2xl bg-emerald-600 px-4 py-3 font-display font-extrabold text-white border-b-4 border-emerald-800 hover:bg-emerald-700 cursor-pointer`}
             >
               {overlay.button}
               <ArrowRight className="h-4 w-4" />

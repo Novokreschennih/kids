@@ -632,6 +632,7 @@ export interface PilotLessonStepContent {
     instructionText: string;
     soundFocusWord: { label: string; emoji: string; iconKey?: IllustrationKey };
     letterChoices: string[];
+    letterChoiceMedia?: PilotPictureOption[];
     correctChoice: string;
   };
   syllableStep: {
@@ -664,8 +665,17 @@ export interface PilotLessonStepContent {
     items: string[];
     challengeQuestion: string;
     choices: string[];
+    choiceMedia?: PilotPictureOption[];
     correctChoice: string;
   };
+}
+
+export function canAdvancePrimerStep(stepDone: boolean): boolean {
+  return stepDone;
+}
+
+export function canSelectPrimerStepTab(targetIdx: number, maxUnlockedIdx: number): boolean {
+  return Number.isInteger(targetIdx) && targetIdx >= 0 && targetIdx <= maxUnlockedIdx;
 }
 
 export function buildPilotLessonContent(lessonNumber: number): PilotLessonStepContent | null {
@@ -697,6 +707,11 @@ export function buildPilotLessonContent(lessonNumber: number): PilotLessonStepCo
           instructionText: 'Выбери слово, которое начинается со звука «ллл»',
           soundFocusWord: { label: 'Лимон', emoji: '🍋', iconKey: 'lemon' },
           letterChoices: ['Лимон', 'Дом', 'Рыба'],
+          letterChoiceMedia: [
+            { id: 'l1_lemon', label: 'Лимон', audioText: 'лимон', emoji: '🍋', iconKey: 'lemon', isCorrect: true },
+            { id: 'l1_house', label: 'Дом', audioText: 'дом', emoji: '🏠', iconKey: 'house', isCorrect: false },
+            { id: 'l1_fish', label: 'Рыба', audioText: 'рыба', emoji: '🐟', iconKey: 'fish', isCorrect: false },
+          ],
           correctChoice: 'Лимон',
         },
         syllableStep: {
@@ -740,6 +755,11 @@ export function buildPilotLessonContent(lessonNumber: number): PilotLessonStepCo
           items: ['Первый звук', 'Рифма', 'Слоги'],
           challengeQuestion: 'Какое слово оканчивается на звук «т»?',
           choices: ['Зонт', 'Луна', 'Рыба'],
+          choiceMedia: [
+            { id: 'r1_umbrella', label: 'Зонт', audioText: 'зонт', emoji: '☂️', iconKey: 'umbrella', isCorrect: true },
+            { id: 'r1_moon', label: 'Луна', audioText: 'луна', emoji: '🌙', iconKey: 'moon', isCorrect: false },
+            { id: 'r1_fish', label: 'Рыба', audioText: 'рыба', emoji: '🐟', iconKey: 'fish', isCorrect: false },
+          ],
           correctChoice: 'Зонт',
         },
       };

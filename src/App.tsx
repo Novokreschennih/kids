@@ -94,7 +94,7 @@ export default function App() {
   const [isWarmupMode, setIsWarmupMode] = useState(false);
   const [parentUnlocked, setParentUnlocked] = useState(false);
   const [showParentGate, setShowParentGate] = useState(false);
-  const [parentInitialTab, setParentInitialTab] = useState<'analytics' | 'printables' | 'privacy' | 'pro'>(
+  const [parentInitialTab, setParentInitialTab] = useState<'analytics' | 'curriculum' | 'printables' | 'privacy' | 'pro'>(
     'analytics'
   );
   const [purchaseIntent, setPurchaseIntent] = useState<'pro' | 'family' | null>(() => {
@@ -118,7 +118,7 @@ export default function App() {
     }));
   }, []);
   const themeController = useThemeController(state.settings.themeId, handleThemeChange);
-  const { theme, themes, openPicker } = themeController;
+  const { theme } = themeController;
 
   useEffect(() => {
     saveLearnerState(state);
@@ -141,14 +141,6 @@ export default function App() {
       }
     });
   }, []);
-
-  // Offer the world picker on first launch once there is more than one world.
-  useEffect(() => {
-    if (showParentGate || purchaseIntent) return;
-    if (themes.length < 2) return;
-    if (state.settings.themeId) return;
-    openPicker();
-  }, [showParentGate, purchaseIntent, themes.length, state.settings.themeId, openPicker]);
 
   useEffect(() => {
     scrollPageToTop();
@@ -214,9 +206,10 @@ export default function App() {
     setShowParentGate(true);
   }, [purchaseIntent]);
 
-  const handleOpenParent = () => {
+  const handleOpenParent = (targetTab?: 'analytics' | 'curriculum' | 'printables' | 'privacy' | 'pro') => {
+    const resolvedTab = targetTab ?? (purchaseIntent ? 'pro' : 'analytics');
+    setParentInitialTab(resolvedTab);
     if (parentUnlocked) {
-      setParentInitialTab(purchaseIntent ? 'pro' : 'analytics');
       scrollPageToTop();
       setActiveTab('parent');
     } else {
@@ -434,25 +427,6 @@ export default function App() {
               type="button"
               onClick={() => {
                 scrollPageToTop();
-                if (!isWarmupMode) {
-                  setLessonStep('picker');
-                }
-                setActiveTab('lesson');
-              }}
-              className={`inline-flex items-center gap-1 sm:gap-1.5 text-[11px] sm:text-sm font-bold transition-colors whitespace-nowrap shrink-0 cursor-pointer py-2 border-b-2 ${
-                activeTab === 'lesson'
-                  ? 'text-sky-800 border-sky-500'
-                  : 'text-slate-600 border-transparent hover:text-sky-700'
-              }`}
-            >
-              <Play className="w-3.5 h-3.5 sm:w-4 sm:h-4 hidden sm:inline" />
-              Урок
-            </button>
-
-            <button
-              type="button"
-              onClick={() => {
-                scrollPageToTop();
                 setActiveTab('album');
               }}
               className={`inline-flex items-center gap-1 sm:gap-1.5 text-[11px] sm:text-sm font-bold transition-colors whitespace-nowrap shrink-0 cursor-pointer py-2 border-b-2 ${
@@ -467,7 +441,7 @@ export default function App() {
 
             <button
               type="button"
-              onClick={handleOpenParent}
+              onClick={() => handleOpenParent()}
               aria-label="Родителям"
               title="Родителям"
               className={`inline-flex min-h-11 min-w-11 sm:min-w-0 items-center justify-center gap-1.5 px-2 sm:px-0 text-[11px] sm:text-sm font-bold transition-colors whitespace-nowrap shrink-0 cursor-pointer py-2 border-b-2 ${
@@ -560,6 +534,7 @@ export default function App() {
             initialLessonNumber={primerInitialLesson}
             onAttempt={handleAttempt}
             onCompleteLesson={handleCompletePrimerLesson}
+            onOpenParentCurriculum={() => handleOpenParent('curriculum')}
             onBackToMap={() => {
               setPrimerInitialLesson(null);
               scrollPageToTop();
@@ -593,6 +568,7 @@ export default function App() {
             onUpdateLetterPilot={(letterPilot) =>
               setState((prev) => ({ ...prev, letterPilot }))
             }
+            onOpenPrimerLesson={(lessonNum) => handleOpenPrimerCourse(lessonNum)}
             onStoryComplete={handleStoryComplete}
             onCompleteSession={handleCompleteSession}
             onExitToMap={() => {
@@ -736,8 +712,10 @@ export default function App() {
       {showParentGate && (
         <ParentGateModal
           onUnlock={() => {
-            setParentInitialTab(purchaseIntent ? 'pro' : 'analytics');
-            setPurchaseIntent(null);
+            if (purchaseIntent) {
+              setParentInitialTab('pro');
+              setPurchaseIntent(null);
+            }
             if (typeof window !== 'undefined') {
               window.history.replaceState({}, '', window.location.pathname);
             }

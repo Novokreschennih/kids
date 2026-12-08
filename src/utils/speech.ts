@@ -438,7 +438,7 @@ export function getLocalSpeechClipPath(text: string, kind: RussianSpeechKind): s
       (unit) =>
         unit.soundCue.toLowerCase() === normalized || unit.letter.toLowerCase() === normalized
     );
-    return phoneme ? `/audio/speech/${phoneme.id}.wav` : null;
+    return phoneme ? `/audio/speech/${phoneme.id}.wav` : (LOCAL_PHRASE_CLIPS[normalized] ?? null);
   }
 
   if (kind === 'syllable') {
@@ -461,8 +461,11 @@ export function getLocalSpeechClipPath(text: string, kind: RussianSpeechKind): s
     }
 
     // One-letter tiles such as ДОМ → «М» and КОТ → «Т» reuse their phoneme clip.
-    const phoneme = PHONEMES.find((unit) => unit.letter.toLowerCase() === normalized);
-    return phoneme ? `/audio/speech/${phoneme.id}.wav` : null;
+    const phoneme = PHONEMES.find(
+      (unit) =>
+        unit.letter.toLowerCase() === normalized || unit.soundCue.toLowerCase() === normalized
+    );
+    return phoneme ? `/audio/speech/${phoneme.id}.wav` : (LOCAL_PHRASE_CLIPS[normalized] ?? null);
   }
 
   return LOCAL_PHRASE_CLIPS[normalized] ?? null;

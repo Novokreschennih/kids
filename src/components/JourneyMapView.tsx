@@ -41,12 +41,12 @@ const STATION_RING_TONES: Record<StationArtId, string> = {
 };
 
 const LEVEL_SHORT_TITLES: Record<number, string> = {
-  0: '0. Слух',
-  1: '1. Звуки',
-  2: '2. Слоги',
-  3: '3. Слова',
-  4: '4. Фразы',
-  5: '5. Истории',
+  0: 'Слух',
+  1: 'Звуки',
+  2: 'Слоги',
+  3: 'Слова',
+  4: 'Фразы',
+  5: 'Истории',
 };
 
 const MOBILE_STEPPING_STONES = [
@@ -276,10 +276,10 @@ export const JourneyMapView: React.FC<JourneyMapViewProps> = ({
             </span>
             <div className="min-w-0">
               <div className="font-display text-sm sm:text-base font-black text-slate-900">
-                Букварь по шагам · 40 уроков
+                Букварь с Умкой
               </div>
-              <div className="text-xs font-semibold text-slate-600 truncate">
-                Все 33 буквы по методике · пройдено {state.primerCourse.completedLessonNumbers.length} из 40 (пилот 1–8 открыт)
+              <div className="text-xs font-semibold leading-snug text-slate-600">
+                Первые звуки, гласные и первые слова по шагам · пройдено {Math.min(8, state.primerCourse.completedLessonNumbers.length)} из 8
               </div>
             </div>
           </div>

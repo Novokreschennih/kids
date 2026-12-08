@@ -3,11 +3,14 @@ import {
   ArrowLeft,
   ArrowRight,
   CheckCircle2,
+  Lock,
   Sparkles,
   Volume2,
 } from 'lucide-react';
 import {
   buildPilotLessonContent,
+  canAdvancePrimerStep,
+  canSelectPrimerStepTab,
   getPrimerStageMeta,
 } from '../../engine/primerCourse';
 import { ErrorPatternId, LearnerState } from '../../engine/mastery';
@@ -56,6 +59,7 @@ export const PrimerLessonRunner: React.FC<PrimerLessonRunnerProps> = ({
 }) => {
   const pilot = useMemo(() => buildPilotLessonContent(lessonNumber), [lessonNumber]);
   const [stepIndex, setStepIndex] = useState(0);
+  const [maxUnlockedStep, setMaxUnlockedStep] = useState(0);
   const [stepDone, setStepDone] = useState(false);
   const [feedback, setFeedback] = useState<{ ok: boolean; text: string } | null>(null);
   const [tracedLetter, setTracedLetter] = useState(false);
@@ -70,7 +74,7 @@ export const PrimerLessonRunner: React.FC<PrimerLessonRunnerProps> = ({
     return (
       <div className="hc-surface rounded-3xl border-2 border-[#D4B47A] bg-[#FFFDF8] p-6 text-center space-y-4">
         <p className="font-display text-xl font-black text-slate-900">
-          Интерактив для урока {lessonNumber} готовится к выпуску
+          Этот урок откроется позже
         </p>
         <button
           type="button"
@@ -78,7 +82,7 @@ export const PrimerLessonRunner: React.FC<PrimerLessonRunnerProps> = ({
           className="btn-toy inline-flex min-h-11 items-center gap-2 rounded-2xl bg-sky-500 px-5 py-2.5 font-display text-sm font-extrabold text-white border-b-4 border-sky-700 cursor-pointer"
         >
           <ArrowLeft className="h-4 w-4" />
-          К карте букваря
+          К урокам букваря
         </button>
       </div>
     );
@@ -86,16 +90,22 @@ export const PrimerLessonRunner: React.FC<PrimerLessonRunnerProps> = ({
 
   const stageMeta = getPrimerStageMeta(pilot.spec.stageId);
 
-  const resetStepLocalState = (nextStep: number) => {
+  const resetStepLocalState = (nextStep: number, preserveUnlocked = true) => {
     setStepIndex(nextStep);
-    setStepDone(false);
+    setStepDone(preserveUnlocked && nextStep < maxUnlockedStep);
     setFeedback(null);
     setTracedLetter(false);
     setFoundLetterQuiz(false);
     scrollPageToTop();
   };
 
+  const markCurrentStepDone = () => {
+    setStepDone(true);
+    setMaxUnlockedStep((prev) => Math.max(prev, Math.min(STEP_LABELS.length - 1, stepIndex + 1)));
+  };
+
   const handleAdvance = () => {
+    if (!canAdvancePrimerStep(stepDone)) return;
     if (stepIndex < STEP_LABELS.length - 1) {
       resetStepLocalState(stepIndex + 1);
     } else {
@@ -118,7 +128,7 @@ export const PrimerLessonRunner: React.FC<PrimerLessonRunnerProps> = ({
   ) => {
     if (isCorrect) {
       setFeedback({ ok: true, text: successText });
-      setStepDone(true);
+      markCurrentStepDone();
       onAttempt({
         itemId,
         label,
@@ -157,7 +167,7 @@ export const PrimerLessonRunner: React.FC<PrimerLessonRunnerProps> = ({
           </div>
           <div className="space-y-1.5">
             <div className="text-xs font-extrabold uppercase tracking-wider text-emerald-700">
-              Букварь · Урок {lessonNumber} из 40 пройден
+              Букварь · Урок {lessonNumber} пройден
             </div>
             <h2 className="font-display text-2xl sm:text-3xl font-black text-slate-900">
               {pilot.spec.title} — молодец!
@@ -172,7 +182,8 @@ export const PrimerLessonRunner: React.FC<PrimerLessonRunnerProps> = ({
                 onClick={() => {
                   setLessonFinished(false);
                   setShowConfetti(false);
-                  resetStepLocalState(0);
+                  setMaxUnlockedStep(0);
+                  resetStepLocalState(0, false);
                   onSelectLesson(nextPilotNumber);
                 }}
                 className="btn-toy inline-flex min-h-11 items-center gap-2 rounded-2xl bg-sky-500 px-5 py-2.5 font-display text-sm font-extrabold text-white border-b-4 border-sky-700 hover:bg-sky-600 cursor-pointer"
@@ -204,7 +215,7 @@ export const PrimerLessonRunner: React.FC<PrimerLessonRunnerProps> = ({
           className="btn-toy inline-flex min-h-11 items-center gap-1.5 rounded-2xl border-2 border-b-4 border-[#DFC99B] bg-[#FDFBF6]/95 px-3.5 py-2 text-sm font-extrabold text-slate-800 hover:border-sky-400 cursor-pointer"
         >
           <ArrowLeft className="h-4 w-4" />
-          К 40 урокам
+          К урокам
         </button>
 
         <div className="flex items-center gap-2 rounded-2xl border border-[#DFC99B] bg-[#FDFBF6]/95 px-3.5 py-1.5 shadow-2xs">
@@ -226,21 +237,28 @@ export const PrimerLessonRunner: React.FC<PrimerLessonRunnerProps> = ({
       >
         {STEP_LABELS.map((label, idx) => {
           const isActive = idx === stepIndex;
-          const isCompleted = idx < stepIndex;
+          const isCompleted = idx < maxUnlockedStep && !isActive;
+          const unlocked = canSelectPrimerStepTab(idx, maxUnlockedStep);
           return (
             <button
               key={label}
               type="button"
-              onClick={() => resetStepLocalState(idx)}
+              disabled={!unlocked}
+              onClick={() => {
+                if (unlocked) resetStepLocalState(idx);
+              }}
               data-testid={`primer-step-tab-${idx}`}
-              className={`rounded-xl px-2.5 py-1.5 text-xs font-extrabold transition-colors cursor-pointer ${
+              className={`inline-flex items-center gap-1 rounded-xl px-2.5 py-1.5 text-xs font-extrabold transition-colors ${
                 isActive
-                  ? 'bg-sky-500 text-white shadow-xs'
+                  ? 'bg-sky-500 text-white shadow-xs cursor-pointer'
                   : isCompleted
-                    ? 'bg-emerald-100 text-emerald-800 hover:bg-emerald-200'
-                    : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                    ? 'bg-emerald-100 text-emerald-800 hover:bg-emerald-200 cursor-pointer'
+                    : unlocked
+                      ? 'bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer'
+                      : 'bg-slate-100/70 text-slate-400 opacity-65 cursor-not-allowed'
               }`}
             >
+              {!unlocked && <Lock className="h-3 w-3 shrink-0" />}
               {idx + 1}. {label}
             </button>
           );
@@ -263,12 +281,11 @@ export const PrimerLessonRunner: React.FC<PrimerLessonRunnerProps> = ({
           <div className="space-y-4" data-testid="primer-step-warmup">
             <PrimerInstruction
               promptId={pilot.warmup.promptId}
+              spokenText={pilot.warmup.questionText}
+              displayText={pilot.warmup.questionText}
               soundEnabled={soundEnabled}
               autoPlay={autoPlayIntro}
             />
-            <p className="font-display text-lg font-extrabold text-slate-900">
-              {pilot.warmup.questionText}
-            </p>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               {pilot.warmup.options.map((opt) => (
                 <div
@@ -301,9 +318,11 @@ export const PrimerLessonRunner: React.FC<PrimerLessonRunnerProps> = ({
                         {opt.emoji}
                       </div>
                     )}
-                    <span className="font-display text-base font-black text-slate-900">
-                      {opt.label}
-                    </span>
+                    {stepDone && (
+                      <span className="font-display text-base font-black text-slate-900">
+                        {opt.label}
+                      </span>
+                    )}
                   </button>
                   <button
                     type="button"
@@ -325,12 +344,11 @@ export const PrimerLessonRunner: React.FC<PrimerLessonRunnerProps> = ({
           <div className="space-y-4" data-testid="primer-step-letter">
             <PrimerInstruction
               promptId={pilot.letterStep.promptId}
+              spokenText={pilot.letterStep.instructionText}
+              displayText={pilot.letterStep.instructionText}
               soundEnabled={soundEnabled}
               autoPlay={autoPlayIntro}
             />
-            <p className="text-sm sm:text-base font-semibold text-slate-700">
-              {pilot.letterStep.instructionText}
-            </p>
 
             {pilot.targetPhoneme ? (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-start">
@@ -388,7 +406,6 @@ export const PrimerLessonRunner: React.FC<PrimerLessonRunnerProps> = ({
                             const ok = choice === pilot.letterStep.correctChoice;
                             if (ok) {
                               setFoundLetterQuiz(true);
-                              setStepDone(true);
                             }
                             handleChoiceCheck(
                               ok,
@@ -413,7 +430,11 @@ export const PrimerLessonRunner: React.FC<PrimerLessonRunnerProps> = ({
                   soundEnabled={soundEnabled}
                   onTraced={() => {
                     setTracedLetter(true);
-                    setStepDone(true);
+                    markCurrentStepDone();
+                    setFeedback({
+                      ok: true,
+                      text: `Молодец! Буква ${pilot.targetPhoneme!.letter} обведена.`,
+                    });
                     onAttempt({
                       itemId: pilot.targetPhoneme!.id,
                       label: pilot.targetPhoneme!.letter,
@@ -424,22 +445,76 @@ export const PrimerLessonRunner: React.FC<PrimerLessonRunnerProps> = ({
                   }}
                 />
               </div>
+            ) : pilot.letterStep.letterChoiceMedia ? (
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                {pilot.letterStep.letterChoiceMedia.map((opt) => (
+                  <div
+                    key={opt.id}
+                    className="flex flex-col rounded-2xl border-2 border-[#E6D3AF] bg-[#FDFBF6] p-3 gap-2"
+                  >
+                    <button
+                      type="button"
+                      data-testid={`primer-letter-media-opt-${opt.id}`}
+                      onClick={() => {
+                        if (opt.isCorrect) setFoundLetterQuiz(true);
+                        handleChoiceCheck(
+                          opt.isCorrect,
+                          'primer_l1_sound_find',
+                          opt.label,
+                          0,
+                          `Молодец! Слово «${opt.label}» начинается со звука «ллл».`,
+                          'Послушай первый звук и выбери слово на «ллл».'
+                        );
+                      }}
+                      className="flex flex-col items-center gap-2 text-center cursor-pointer"
+                    >
+                      {opt.iconKey ? (
+                        <StoryIllustration
+                          illustrationKey={opt.iconKey}
+                          alt={opt.label}
+                          className="w-full h-28"
+                        />
+                      ) : (
+                        <div className="flex h-28 w-full items-center justify-center rounded-xl bg-amber-50 text-5xl">
+                          {opt.emoji}
+                        </div>
+                      )}
+                      {stepDone && (
+                        <span className="font-display text-base font-black text-slate-900">
+                          {opt.label}
+                        </span>
+                      )}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => speakRussian(opt.audioText, soundEnabled, 0.9, 'word')}
+                      aria-label={`Послушать слово ${opt.label}`}
+                      className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-xl border border-sky-200 bg-sky-50 px-3 py-1.5 text-xs font-extrabold text-sky-700 hover:bg-sky-100 cursor-pointer"
+                    >
+                      <Volume2 className="h-3.5 w-3.5" />
+                      Слушать
+                    </button>
+                  </div>
+                ))}
+              </div>
             ) : (
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 {pilot.letterStep.letterChoices.map((choice) => (
                   <button
                     key={choice}
                     type="button"
-                    onClick={() =>
+                    onClick={() => {
+                      const ok = choice === pilot.letterStep.correctChoice;
+                      if (ok) setFoundLetterQuiz(true);
                       handleChoiceCheck(
-                        choice === pilot.letterStep.correctChoice,
+                        ok,
                         'primer_l1_sound_find',
                         choice,
                         0,
                         `Молодец! Слово «${choice}» начинается со звука «ллл».`,
                         'Послушай первый звук и выбери слово на «ллл».'
-                      )
-                    }
+                      );
+                    }}
                     className="btn-toy min-h-14 rounded-2xl border-2 border-b-4 border-[#DFC99B] bg-[#FDFBF6] p-4 font-display text-xl font-black text-slate-900 hover:border-sky-400 cursor-pointer"
                   >
                     {choice}
@@ -451,7 +526,7 @@ export const PrimerLessonRunner: React.FC<PrimerLessonRunnerProps> = ({
             {(tracedLetter || foundLetterQuiz) && (
               <div className="flex flex-wrap gap-2 text-xs font-extrabold text-emerald-700">
                 {tracedLetter && <span>✓ Буква обведена</span>}
-                {foundLetterQuiz && <span>✓ Буква найдена</span>}
+                {foundLetterQuiz && <span>✓ Задание выполнено</span>}
               </div>
             )}
           </div>
@@ -462,12 +537,11 @@ export const PrimerLessonRunner: React.FC<PrimerLessonRunnerProps> = ({
           <div className="space-y-4" data-testid="primer-step-syllables">
             <PrimerInstruction
               promptId={pilot.syllableStep.promptId}
+              spokenText={`${pilot.syllableStep.title}. ${pilot.syllableStep.quizPrompt}`}
+              displayText={pilot.syllableStep.title}
               soundEnabled={soundEnabled}
               autoPlay={autoPlayIntro}
             />
-            <p className="font-display text-lg font-extrabold text-slate-900">
-              {pilot.syllableStep.title}
-            </p>
             <div className="flex flex-wrap gap-3">
               {pilot.syllableStep.cards.map((card) => (
                 <button
@@ -476,8 +550,9 @@ export const PrimerLessonRunner: React.FC<PrimerLessonRunnerProps> = ({
                   onClick={() => speakRussian(card.spokenText, soundEnabled, 0.85, 'syllable')}
                   className="btn-toy flex flex-col items-center rounded-2xl border-2 border-b-4 border-indigo-200 bg-indigo-50/70 px-5 py-3 hover:border-indigo-400 cursor-pointer"
                 >
-                  <span className="font-display text-3xl font-black text-indigo-900">
+                  <span className="inline-flex items-center gap-1.5 font-display text-3xl font-black text-indigo-900">
                     {card.label}
+                    <Volume2 className="h-4 w-4 text-indigo-500" />
                   </span>
                   {card.mergeCue && (
                     <span className="mt-1 text-xs font-semibold text-indigo-700">
@@ -489,9 +564,19 @@ export const PrimerLessonRunner: React.FC<PrimerLessonRunnerProps> = ({
             </div>
 
             <div className="rounded-2xl border border-[#E6D3AF] bg-[#FDFBF6] p-4 space-y-3">
-              <p className="font-display text-base font-extrabold text-slate-900">
-                {pilot.syllableStep.quizPrompt}
-              </p>
+              <div className="flex items-center justify-between gap-2">
+                <p className="font-display text-base font-extrabold text-slate-900">
+                  {pilot.syllableStep.quizPrompt}
+                </p>
+                <button
+                  type="button"
+                  onClick={() => speakRussian(pilot.syllableStep.quizPrompt, soundEnabled, 0.88, 'sentence')}
+                  aria-label="Послушать вопрос"
+                  className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-sky-200 bg-sky-50 text-sky-700 hover:bg-sky-100 cursor-pointer"
+                >
+                  <Volume2 className="h-4 w-4" />
+                </button>
+              </div>
               <div className="flex flex-wrap gap-2.5">
                 {pilot.syllableStep.quizChoices.map((choice) => (
                   <button
@@ -523,12 +608,11 @@ export const PrimerLessonRunner: React.FC<PrimerLessonRunnerProps> = ({
           <div className="space-y-4" data-testid="primer-step-words">
             <PrimerInstruction
               promptId={pilot.wordStep.promptId}
+              spokenText={pilot.wordStep.title}
+              displayText={pilot.wordStep.title}
               soundEnabled={soundEnabled}
               autoPlay={autoPlayIntro}
             />
-            <p className="font-display text-lg font-extrabold text-slate-900">
-              {pilot.wordStep.title}
-            </p>
             {pilot.wordStep.displayWords.length > 0 && (
               <div className="flex flex-wrap gap-2.5">
                 {pilot.wordStep.displayWords.map((word) => (
@@ -546,38 +630,53 @@ export const PrimerLessonRunner: React.FC<PrimerLessonRunnerProps> = ({
             )}
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               {pilot.wordStep.options.map((opt) => (
-                <button
+                <div
                   key={opt.id}
-                  type="button"
-                  data-testid={`primer-word-opt-${opt.id}`}
-                  onClick={() =>
-                    handleChoiceCheck(
-                      opt.isCorrect,
-                      `primer_l${lessonNumber}_word`,
-                      opt.label,
-                      3,
-                      `Точно! Это «${opt.label}».`,
-                      'Попробуй выбрать другую картинку.',
-                      opt.isCorrect && lessonNumber === 8 ? 'МАМА' : undefined
-                    )
-                  }
-                  className="btn-toy flex flex-col items-center gap-2 rounded-2xl border-2 border-b-4 border-[#DFC99B] bg-[#FDFBF6] p-3 hover:border-emerald-400 cursor-pointer"
+                  className="flex flex-col rounded-2xl border-2 border-[#E6D3AF] bg-[#FDFBF6] p-3 gap-2"
                 >
-                  {opt.iconKey ? (
-                    <StoryIllustration
-                      illustrationKey={opt.iconKey}
-                      alt={opt.label}
-                      className="w-full h-28"
-                    />
-                  ) : (
-                    <div className="flex h-28 w-full items-center justify-center rounded-xl bg-amber-50 text-5xl">
-                      {opt.emoji}
-                    </div>
-                  )}
-                  <span className="font-display text-base font-black text-slate-900">
-                    {opt.label}
-                  </span>
-                </button>
+                  <button
+                    type="button"
+                    data-testid={`primer-word-opt-${opt.id}`}
+                    onClick={() =>
+                      handleChoiceCheck(
+                        opt.isCorrect,
+                        `primer_l${lessonNumber}_word`,
+                        opt.label,
+                        3,
+                        `Точно! Это «${opt.label}».`,
+                        'Послушай картинки и попробуй выбрать другую.',
+                        opt.isCorrect && lessonNumber === 8 ? 'МАМА' : undefined
+                      )
+                    }
+                    className="flex flex-col items-center gap-2 text-center cursor-pointer"
+                  >
+                    {opt.iconKey ? (
+                      <StoryIllustration
+                        illustrationKey={opt.iconKey}
+                        alt={opt.label}
+                        className="w-full h-28"
+                      />
+                    ) : (
+                      <div className="flex h-28 w-full items-center justify-center rounded-xl bg-amber-50 text-5xl">
+                        {opt.emoji}
+                      </div>
+                    )}
+                    {stepDone && (
+                      <span className="font-display text-base font-black text-slate-900">
+                        {opt.label}
+                      </span>
+                    )}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => speakRussian(opt.audioText, soundEnabled, 0.9, 'word')}
+                    aria-label={`Послушать слово ${opt.label}`}
+                    className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-xl border border-sky-200 bg-sky-50 px-3 py-1.5 text-xs font-extrabold text-sky-700 hover:bg-sky-100 cursor-pointer"
+                  >
+                    <Volume2 className="h-3.5 w-3.5" />
+                    Слушать
+                  </button>
+                </div>
               ))}
             </div>
           </div>
@@ -588,13 +687,12 @@ export const PrimerLessonRunner: React.FC<PrimerLessonRunnerProps> = ({
           <div className="space-y-4" data-testid="primer-step-sentence">
             <PrimerInstruction
               promptId={pilot.sentenceStep.promptId}
+              spokenText={`${pilot.sentenceStep.title}. ${pilot.sentenceStep.hint}`}
+              displayText={pilot.sentenceStep.title}
               soundEnabled={soundEnabled}
               autoPlay={autoPlayIntro}
             />
             <div className="rounded-3xl border-2 border-[#E6D3AF] bg-[#FDFBF6] p-6 text-center space-y-3">
-              <div className="text-xs font-extrabold uppercase tracking-wide text-slate-500">
-                {pilot.sentenceStep.title}
-              </div>
               <div className="font-display text-3xl sm:text-4xl font-black tracking-wide text-slate-900">
                 {pilot.sentenceStep.text}
               </div>
@@ -638,45 +736,59 @@ export const PrimerLessonRunner: React.FC<PrimerLessonRunnerProps> = ({
           <div className="space-y-4" data-testid="primer-step-comprehension">
             <PrimerInstruction
               promptId={pilot.comprehensionStep.promptId}
+              spokenText={pilot.comprehensionStep.question}
+              displayText={pilot.comprehensionStep.question}
               soundEnabled={soundEnabled}
               autoPlay={autoPlayIntro}
             />
-            <p className="font-display text-lg font-extrabold text-slate-900">
-              {pilot.comprehensionStep.question}
-            </p>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               {pilot.comprehensionStep.options.map((opt) => (
-                <button
+                <div
                   key={opt.id}
-                  type="button"
-                  data-testid={`primer-comp-opt-${opt.id}`}
-                  onClick={() =>
-                    handleChoiceCheck(
-                      opt.isCorrect,
-                      `primer_l${lessonNumber}_comp`,
-                      opt.text,
-                      5,
-                      `Верно! Конечно, это «${opt.text}».`,
-                      'Подумай ещё немного и выбери другой ответ.'
-                    )
-                  }
-                  className="btn-toy flex flex-col items-center gap-2 rounded-2xl border-2 border-b-4 border-[#DFC99B] bg-[#FDFBF6] p-3 hover:border-amber-400 cursor-pointer"
+                  className="flex flex-col rounded-2xl border-2 border-[#E6D3AF] bg-[#FDFBF6] p-3 gap-2"
                 >
-                  {opt.iconKey ? (
-                    <StoryIllustration
-                      illustrationKey={opt.iconKey}
-                      alt={opt.text}
-                      className="w-full h-28"
-                    />
-                  ) : (
-                    <div className="flex h-28 w-full items-center justify-center rounded-xl bg-amber-50 text-5xl">
-                      {opt.emoji}
-                    </div>
-                  )}
-                  <span className="font-display text-base font-black text-slate-900">
-                    {opt.text}
-                  </span>
-                </button>
+                  <button
+                    type="button"
+                    data-testid={`primer-comp-opt-${opt.id}`}
+                    onClick={() =>
+                      handleChoiceCheck(
+                        opt.isCorrect,
+                        `primer_l${lessonNumber}_comp`,
+                        opt.text,
+                        5,
+                        `Верно! Конечно, это «${opt.text}».`,
+                        'Подумай ещё немного и выбери другой ответ.'
+                      )
+                    }
+                    className="flex flex-col items-center gap-2 text-center cursor-pointer"
+                  >
+                    {opt.iconKey ? (
+                      <StoryIllustration
+                        illustrationKey={opt.iconKey}
+                        alt={opt.text}
+                        className="w-full h-28"
+                      />
+                    ) : (
+                      <div className="flex h-28 w-full items-center justify-center rounded-xl bg-amber-50 text-5xl">
+                        {opt.emoji}
+                      </div>
+                    )}
+                    {stepDone && (
+                      <span className="font-display text-base font-black text-slate-900">
+                        {opt.text}
+                      </span>
+                    )}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => speakRussian(opt.text.toLowerCase(), soundEnabled, 0.9, 'word')}
+                    aria-label={`Послушать слово ${opt.text}`}
+                    className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-xl border border-sky-200 bg-sky-50 px-3 py-1.5 text-xs font-extrabold text-sky-700 hover:bg-sky-100 cursor-pointer"
+                  >
+                    <Volume2 className="h-3.5 w-3.5" />
+                    Слушать
+                  </button>
+                </div>
               ))}
             </div>
           </div>
@@ -687,6 +799,8 @@ export const PrimerLessonRunner: React.FC<PrimerLessonRunnerProps> = ({
           <div className="space-y-4" data-testid="primer-step-review">
             <PrimerInstruction
               promptId={pilot.reviewStep.promptId}
+              spokenText={pilot.reviewStep.challengeQuestion}
+              displayText={pilot.reviewStep.challengeQuestion}
               soundEnabled={soundEnabled}
               autoPlay={autoPlayIntro}
             />
@@ -696,39 +810,91 @@ export const PrimerLessonRunner: React.FC<PrimerLessonRunnerProps> = ({
                   key={item}
                   type="button"
                   onClick={() => speakRussian(item.toLowerCase(), soundEnabled, 0.88, 'syllable')}
-                  className="rounded-xl border border-[#DFC99B] bg-[#FDFBF6] px-3.5 py-2 font-display text-lg font-black text-slate-900 hover:border-sky-400 cursor-pointer"
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-[#DFC99B] bg-[#FDFBF6] px-3.5 py-2 font-display text-lg font-black text-slate-900 hover:border-sky-400 cursor-pointer"
                 >
+                  <Volume2 className="h-3.5 w-3.5 text-sky-600" />
                   {item}
                 </button>
               ))}
             </div>
-            <div className="rounded-2xl border border-[#E6D3AF] bg-[#FDFBF6] p-4 space-y-3">
-              <p className="font-display text-base font-extrabold text-slate-900">
-                {pilot.reviewStep.challengeQuestion}
-              </p>
-              <div className="flex flex-wrap gap-2.5">
-                {pilot.reviewStep.choices.map((choice) => (
-                  <button
-                    key={choice}
-                    type="button"
-                    data-testid={`primer-review-choice-${choice}`}
-                    onClick={() =>
-                      handleChoiceCheck(
-                        choice === pilot.reviewStep.correctChoice,
-                        `primer_l${lessonNumber}_review`,
-                        choice,
-                        5,
-                        'Отлично! Все шаги урока пройдены.',
-                        'Посмотри на карточки повторения и попробуй снова.'
-                      )
-                    }
-                    className="btn-toy min-h-11 rounded-2xl border-2 border-b-4 border-[#DFC99B] bg-white px-5 py-2 font-display text-xl font-black text-slate-900 hover:border-emerald-400 cursor-pointer"
+
+            {pilot.reviewStep.choiceMedia ? (
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                {pilot.reviewStep.choiceMedia.map((opt) => (
+                  <div
+                    key={opt.id}
+                    className="flex flex-col rounded-2xl border-2 border-[#E6D3AF] bg-[#FDFBF6] p-3 gap-2"
                   >
-                    {choice}
-                  </button>
+                    <button
+                      type="button"
+                      data-testid={`primer-review-choice-${opt.label}`}
+                      onClick={() =>
+                        handleChoiceCheck(
+                          opt.isCorrect,
+                          `primer_l${lessonNumber}_review`,
+                          opt.label,
+                          5,
+                          'Отлично! Все шаги урока пройдены.',
+                          'Послушай слова и выбери подходящую картинку.'
+                        )
+                      }
+                      className="flex flex-col items-center gap-2 text-center cursor-pointer"
+                    >
+                      {opt.iconKey ? (
+                        <StoryIllustration
+                          illustrationKey={opt.iconKey}
+                          alt={opt.label}
+                          className="w-full h-28"
+                        />
+                      ) : (
+                        <div className="flex h-28 w-full items-center justify-center rounded-xl bg-amber-50 text-5xl">
+                          {opt.emoji}
+                        </div>
+                      )}
+                      {stepDone && (
+                        <span className="font-display text-base font-black text-slate-900">
+                          {opt.label}
+                        </span>
+                      )}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => speakRussian(opt.audioText, soundEnabled, 0.9, 'word')}
+                      aria-label={`Послушать слово ${opt.label}`}
+                      className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-xl border border-sky-200 bg-sky-50 px-3 py-1.5 text-xs font-extrabold text-sky-700 hover:bg-sky-100 cursor-pointer"
+                    >
+                      <Volume2 className="h-3.5 w-3.5" />
+                      Слушать
+                    </button>
+                  </div>
                 ))}
               </div>
-            </div>
+            ) : (
+              <div className="rounded-2xl border border-[#E6D3AF] bg-[#FDFBF6] p-4 space-y-3">
+                <div className="flex flex-wrap gap-2.5">
+                  {pilot.reviewStep.choices.map((choice) => (
+                    <button
+                      key={choice}
+                      type="button"
+                      data-testid={`primer-review-choice-${choice}`}
+                      onClick={() =>
+                        handleChoiceCheck(
+                          choice === pilot.reviewStep.correctChoice,
+                          `primer_l${lessonNumber}_review`,
+                          choice,
+                          5,
+                          'Отлично! Все шаги урока пройдены.',
+                          'Посмотри на карточки повторения и попробуй снова.'
+                        )
+                      }
+                      className="btn-toy min-h-11 rounded-2xl border-2 border-b-4 border-[#DFC99B] bg-white px-5 py-2 font-display text-xl font-black text-slate-900 hover:border-emerald-400 cursor-pointer"
+                    >
+                      {choice}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
         )}
 
@@ -760,11 +926,12 @@ export const PrimerLessonRunner: React.FC<PrimerLessonRunnerProps> = ({
           <button
             type="button"
             data-testid="primer-next-step-btn"
+            disabled={!canAdvancePrimerStep(stepDone)}
             onClick={handleAdvance}
-            className={`btn-toy inline-flex min-h-11 items-center gap-2 rounded-2xl px-5 py-2.5 font-display text-sm font-extrabold text-white border-b-4 cursor-pointer ${
-              stepDone
-                ? 'bg-emerald-600 border-emerald-800 hover:bg-emerald-700'
-                : 'bg-sky-500 border-sky-700 hover:bg-sky-600'
+            className={`btn-toy inline-flex min-h-11 items-center gap-2 rounded-2xl px-5 py-2.5 font-display text-sm font-extrabold text-white border-b-4 ${
+              canAdvancePrimerStep(stepDone)
+                ? 'bg-emerald-600 border-emerald-800 hover:bg-emerald-700 cursor-pointer'
+                : 'bg-slate-300 border-slate-400 text-slate-500 opacity-75 cursor-not-allowed'
             }`}
           >
             {stepIndex < STEP_LABELS.length - 1 ? 'Следующий шаг' : 'Завершить урок'}

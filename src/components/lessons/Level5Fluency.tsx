@@ -752,9 +752,21 @@ export const Level5Fluency: React.FC<Level5FluencyProps> = ({
             </div>
             <div className="space-y-1">
               <div className="text-xs font-extrabold text-violet-700">История «{seqStory.title}»</div>
-              <h2 className="font-display text-xl sm:text-3xl font-black text-slate-900">
-                Что было сначала, что потом, а что в конце?
-              </h2>
+              <div className="inline-flex items-center gap-2">
+                <h2 className="font-display text-xl sm:text-3xl font-black text-slate-900">
+                  Что было сначала, что потом, а что в конце?
+                </h2>
+                <button
+                  type="button"
+                  onClick={() =>
+                    speakRussian('Что было сначала, что потом, а что в конце?', soundEnabled, 0.88, 'sentence')
+                  }
+                  aria-label="Послушать задание"
+                  className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-sky-200 bg-sky-50 text-sky-700 hover:bg-sky-100 cursor-pointer"
+                >
+                  <Volume2 className="h-4 w-4" />
+                </button>
+              </div>
             </div>
           </div>
 
@@ -899,9 +911,19 @@ export const Level5Fluency: React.FC<Level5FluencyProps> = ({
               <summary className="cursor-pointer font-bold text-violet-900">
                 Подглядеть в текст «{claimStory.title}»
               </summary>
-              <div className="mt-2 space-y-1 text-slate-700">
+              <div className="mt-2 space-y-2 text-slate-700">
                 {claimStory.sentences.map((line) => (
-                  <p key={line}>{line}</p>
+                  <div key={line} className="flex items-center justify-between gap-2">
+                    <p>{line}</p>
+                    <button
+                      type="button"
+                      onClick={() => speakRussian(line, soundEnabled, 0.86, 'sentence')}
+                      aria-label={`Послушать: ${line}`}
+                      className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-sky-200 bg-white text-sky-700 hover:bg-sky-50 cursor-pointer"
+                    >
+                      <Volume2 className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
                 ))}
               </div>
             </details>

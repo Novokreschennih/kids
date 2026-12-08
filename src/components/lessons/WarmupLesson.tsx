@@ -153,12 +153,23 @@ export const WarmupLesson: React.FC<WarmupLessonProps> = ({
   }, [stepIdx, currentExercise?.id]);
 
   useEffect(() => {
-    if (!autoPlayIntro || !soundEnabled) return;
+    if (!autoPlayIntro || !soundEnabled || !currentExercise) return;
     const timer = window.setTimeout(() => {
-      speakRussian('Разминка дня. Слушай задание.', soundEnabled, 0.9, 'sentence');
+      if (auditoryTask) {
+        speakRussian(auditoryTask.promptAudio, soundEnabled, 0.85, 'sentence');
+      } else if (phonemeUnit) {
+        const prompt = NON_SINGLE_SOUND_IDS.has(phonemeUnit.id)
+          ? `Найди букву ${phonemeUnit.letter}`
+          : `Найди звук ${phonemeUnit.soundCue}`;
+        speakRussian(prompt, soundEnabled, 0.85, 'sentence');
+      } else if (syllableUnit) {
+        speakRussian(syllableUnit.syllable.toLowerCase(), soundEnabled, 0.78, 'syllable');
+      } else if (wordUnit) {
+        speakRussian(wordUnit.word.toLowerCase(), soundEnabled, 0.85, 'word');
+      }
     }, 350);
     return () => window.clearTimeout(timer);
-  }, [autoPlayIntro, soundEnabled]);
+  }, [stepIdx, currentExercise?.id, autoPlayIntro, soundEnabled, auditoryTask, phonemeUnit, syllableUnit, wordUnit]);
 
   const handleChoose = (params: {
     optionId: string;

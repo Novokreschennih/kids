@@ -1,5 +1,6 @@
 import 'dotenv/config';
 import { setDefaultResultOrder } from 'node:dns';
+import { GoogleGenAI, ThinkingLevel, Type, type Schema } from '@google/genai';
 import express from 'express';
 import path from 'path';
 import { createServer as createViteServer } from 'vite';
@@ -97,6 +98,45 @@ function getPolzaApiKey(): string {
     throw new PolzaApiError(503, 'Polza.ai API key authentication failed recently.');
   }
   return apiKey;
+}
+
+function isConfiguredGeminiApiKey(rawKey = process.env.GEMINI_API_KEY): boolean {
+  const trimmed = rawKey?.trim() ?? '';
+  return Boolean(
+    trimmed &&
+      !PLACEHOLDER_POLZA_KEYS.has(trimmed) &&
+      !trimmed.startsWith('MY_') &&
+      !trimmed.startsWith('YOUR_')
+  );
+}
+
+function hasConfiguredAiTextProvider(): boolean {
+  return (
+    (isConfiguredPolzaApiKey() && !isPolzaKeyTemporarilyInvalid()) ||
+    isConfiguredGeminiApiKey()
+  );
+}
+
+let cachedGeminiClient: { key: string; client: GoogleGenAI } | null = null;
+function getGeminiTextClient(): GoogleGenAI {
+  const apiKey = process.env.GEMINI_API_KEY?.trim() ?? '';
+  if (!isConfiguredGeminiApiKey(apiKey)) {
+    throw new PolzaApiError(503, 'Gemini API key is not configured on the server.');
+  }
+  if (!cachedGeminiClient || cachedGeminiClient.key !== apiKey) {
+    cachedGeminiClient = {
+      key: apiKey,
+      client: new GoogleGenAI({
+        apiKey,
+        httpOptions: {
+          headers: {
+            'User-Agent': 'aistudio-build',
+          },
+        },
+      }),
+    };
+  }
+  return cachedGeminiClient.client;
 }
 
 async function polzaFetch(pathname: string, init: RequestInit): Promise<Response> {
@@ -368,6 +408,85 @@ async function startServer() {
     return 500;
   }
 
+  function toGeminiSchema(node: Record<string, unknown>): Schema {
+    const rawType = typeof node.type === 'string' ? node.type.toUpperCase() : 'OBJECT';
+    const typeMap: Record<string, Type> = {
+      OBJECT: Type.OBJECT,
+      ARRAY: Type.ARRAY,
+      STRING: Type.STRING,
+      NUMBER: Type.NUMBER,
+      INTEGER: Type.INTEGER,
+      BOOLEAN: Type.BOOLEAN,
+    };
+    const out: Schema = {
+      type: typeMap[rawType] ?? Type.STRING,
+    };
+    if (typeof node.description === 'string') {
+      out.description = node.description;
+    }
+    if (Array.isArray(node.required)) {
+      out.required = node.required.filter((item): item is string => typeof item === 'string');
+    }
+    if (node.properties && typeof node.properties === 'object') {
+      const props: Record<string, Schema> = {};
+      for (const [key, val] of Object.entries(node.properties as Record<string, Record<string, unknown>>)) {
+        props[key] = toGeminiSchema(val);
+      }
+      out.properties = props;
+    }
+    if (node.items && typeof node.items === 'object') {
+      out.items = toGeminiSchema(node.items as Record<string, unknown>);
+    }
+    return out;
+  }
+
+  async function generateJsonWithGemini<T>(params: {
+    prompt: string;
+    systemInstruction: string;
+    responseSchema: Record<string, unknown>;
+  }): Promise<T> {
+    const ai = getGeminiTextClient();
+    const schema = toGeminiSchema(params.responseSchema);
+    const candidateModels = ['gemini-4-hydrogen', 'gemini-3.1-flash-lite'] as const;
+    let lastErr: unknown;
+
+    for (const model of candidateModels) {
+      try {
+        const response = await Promise.race([
+          ai.models.generateContent({
+            model,
+            contents: params.prompt,
+            config: {
+              systemInstruction: params.systemInstruction,
+              thinkingConfig: {
+                thinkingLevel: model === 'gemini-4-hydrogen' ? ThinkingLevel.LOW : ThinkingLevel.MINIMAL,
+              },
+              responseMimeType: 'application/json',
+              responseSchema: schema,
+            },
+          }),
+          new Promise<never>((_, reject) =>
+            setTimeout(() => reject(new PolzaApiError(504, `Gemini ${model} timed out.`)), 9000)
+          ),
+        ]);
+        const rawJson = response.text;
+        if (typeof rawJson !== 'string' || !rawJson.trim()) {
+          throw new PolzaApiError(502, 'Empty response text from Gemini.');
+        }
+        return parseModelJson<T>(rawJson);
+      } catch (err) {
+        lastErr = err;
+        const status = extractErrorStatus(err);
+        if (status === 401 || status === 403 || status === 400) {
+          throw new PolzaApiError(status, err instanceof Error ? err.message : 'Gemini request rejected.');
+        }
+      }
+    }
+    if (lastErr instanceof PolzaApiError) throw lastErr;
+    const status = extractErrorStatus(lastErr);
+    throw new PolzaApiError(status >= 400 ? status : 503, lastErr instanceof Error ? lastErr.message : 'Gemini request failed.');
+  }
+
   async function generateJsonWithRetry<T>(params: {
     prompt: string;
     systemInstruction: string;
@@ -375,56 +494,72 @@ async function startServer() {
     schemaName: string;
     maxTokens: number;
   }): Promise<T> {
-    const model = process.env.POLZA_TEXT_MODEL || 'openai/gpt-4o-mini';
-    let lastErr: unknown;
+    if (isConfiguredPolzaApiKey() && !isPolzaKeyTemporarilyInvalid()) {
+      const model = process.env.POLZA_TEXT_MODEL || 'openai/gpt-4o-mini';
+      let lastErr: unknown;
 
-    for (let attempt = 0; attempt < 3; attempt++) {
-      try {
-        const response = await polzaFetch('/chat/completions', {
-          method: 'POST',
-          body: JSON.stringify({
-            model,
-            messages: [
-              { role: 'system', content: params.systemInstruction },
-              { role: 'user', content: params.prompt },
-            ],
-            response_format: {
-              type: 'json_schema',
-              json_schema: {
-                name: params.schemaName,
-                strict: true,
-                schema: params.responseSchema,
+      for (let attempt = 0; attempt < 3; attempt++) {
+        try {
+          const response = await polzaFetch('/chat/completions', {
+            method: 'POST',
+            body: JSON.stringify({
+              model,
+              messages: [
+                { role: 'system', content: params.systemInstruction },
+                { role: 'user', content: params.prompt },
+              ],
+              response_format: {
+                type: 'json_schema',
+                json_schema: {
+                  name: params.schemaName,
+                  strict: true,
+                  schema: params.responseSchema,
+                },
               },
-            },
-            max_tokens: params.maxTokens,
-          }),
-        });
-        if (!response.ok) {
-          throw await polzaResponseError(response, 'chat completion');
-        }
+              max_tokens: params.maxTokens,
+            }),
+          });
+          if (!response.ok) {
+            throw await polzaResponseError(response, 'chat completion');
+          }
 
-        const payload = (await response.json()) as {
-          choices?: Array<{ message?: { content?: unknown } }>;
-        };
-        const rawJson = payload.choices?.[0]?.message?.content;
-        if (typeof rawJson !== 'string' || !rawJson.trim()) {
-          throw new PolzaApiError(502, 'Empty response text from model.');
+          const payload = (await response.json()) as {
+            choices?: Array<{ message?: { content?: unknown } }>;
+          };
+          const rawJson = payload.choices?.[0]?.message?.content;
+          if (typeof rawJson !== 'string' || !rawJson.trim()) {
+            throw new PolzaApiError(502, 'Empty response text from model.');
+          }
+          return parseModelJson<T>(rawJson);
+        } catch (err) {
+          lastErr = err;
+          const status = extractErrorStatus(err);
+          if (status === 401 || status === 403) {
+            markPolzaKeyInvalid();
+            break;
+          }
+          if ((status >= 400 && status < 500) || attempt === 2) {
+            break;
+          }
+          await new Promise((resolve) => setTimeout(resolve, 500 * (attempt + 1)));
         }
-        return parseModelJson<T>(rawJson);
-      } catch (err) {
-        lastErr = err;
-        const status = extractErrorStatus(err);
-        if ((status >= 400 && status < 500) || attempt === 2) {
-          throw err;
-        }
-        await new Promise((resolve) => setTimeout(resolve, 500 * (attempt + 1)));
       }
+
+      if (isConfiguredGeminiApiKey()) {
+        return generateJsonWithGemini<T>(params);
+      }
+      throw lastErr;
     }
-    throw lastErr;
+
+    if (isConfiguredGeminiApiKey()) {
+      return generateJsonWithGemini<T>(params);
+    }
+
+    throw new PolzaApiError(503, 'AI text provider is not configured on the server.');
   }
 
   app.post('/api/ai/story', async (req, res) => {
-    if (!isConfiguredPolzaApiKey() || isPolzaKeyTemporarilyInvalid()) {
+    if (!hasConfiguredAiTextProvider()) {
       res.status(503).json({ error: 'Сервер генерации историй пока не настроен.' });
       return;
     }
@@ -561,7 +696,7 @@ async function startServer() {
   });
 
   app.post('/api/ai/parent-insights', async (req, res) => {
-    if (!isConfiguredPolzaApiKey() || isPolzaKeyTemporarilyInvalid()) {
+    if (!hasConfiguredAiTextProvider()) {
       res.status(503).json({ error: 'Сервер ИИ-разбора пока не настроен.' });
       return;
     }

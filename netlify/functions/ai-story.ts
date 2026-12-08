@@ -1,7 +1,7 @@
 import {
   extractErrorStatus,
   generateJsonWithRetry,
-  getPolzaApiKey,
+  hasConfiguredAiTextProvider,
   jsonResponse,
   markPolzaKeyInvalid,
 } from '../lib/polza';
@@ -11,9 +11,7 @@ export default async (req: Request): Promise<Response> => {
     return jsonResponse({ error: 'Method not allowed' }, 405);
   }
 
-  try {
-    getPolzaApiKey();
-  } catch {
+  if (!hasConfiguredAiTextProvider()) {
     return jsonResponse({ error: 'Сервер генерации историй пока не настроен.' }, 503);
   }
 

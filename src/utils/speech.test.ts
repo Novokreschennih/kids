@@ -750,3 +750,51 @@ test('Polza API key helpers reject placeholders and temporarily cool down invali
   }
 });
 
+test('AI text provider accepts Gemini fallback when Polza is missing or invalidated and converts schemas cleanly', async () => {
+  const {
+    hasConfiguredAiTextProvider,
+    isConfiguredGeminiApiKey,
+    markPolzaKeyInvalid,
+    toGeminiSchema,
+  } = await import('../../netlify/lib/polza');
+  const { Type } = await import('@google/genai');
+
+  const prevPolza = process.env.POLZA_AI_API_KEY;
+  const prevGemini = process.env.GEMINI_API_KEY;
+  try {
+    process.env.POLZA_AI_API_KEY = '';
+    process.env.GEMINI_API_KEY = 'MY_GEMINI_API_KEY';
+    assert.equal(isConfiguredGeminiApiKey(), false);
+    assert.equal(hasConfiguredAiTextProvider(), false);
+
+    process.env.GEMINI_API_KEY = 'test-gemini-key';
+    assert.equal(isConfiguredGeminiApiKey(), true);
+    assert.equal(hasConfiguredAiTextProvider(), true);
+
+    process.env.POLZA_AI_API_KEY = 'bad-polza-key';
+    markPolzaKeyInvalid();
+    assert.equal(hasConfiguredAiTextProvider(), true);
+
+    const schema = toGeminiSchema({
+      type: 'object',
+      additionalProperties: false,
+      properties: {
+        summary: { type: 'string', description: 'Short summary' },
+        items: { type: 'array', items: { type: 'string' } },
+      },
+      required: ['summary', 'items'],
+    });
+    assert.equal(schema.type, Type.OBJECT);
+    assert.equal(schema.properties?.summary?.type, Type.STRING);
+    assert.equal(schema.properties?.items?.type, Type.ARRAY);
+    assert.equal(schema.properties?.items?.items?.type, Type.STRING);
+    assert.deepEqual(schema.required, ['summary', 'items']);
+  } finally {
+    if (prevPolza === undefined) delete process.env.POLZA_AI_API_KEY;
+    else process.env.POLZA_AI_API_KEY = prevPolza;
+    if (prevGemini === undefined) delete process.env.GEMINI_API_KEY;
+    else process.env.GEMINI_API_KEY = prevGemini;
+  }
+});
+
+

@@ -564,10 +564,6 @@ async function startServer() {
       return;
     }
 
-    const childName =
-      typeof req.body?.childName === 'string' && req.body.childName.trim()
-        ? req.body.childName.trim().slice(0, 24)
-        : 'Малыш';
     const unlockedWords: string[] = Array.isArray(req.body?.unlockedWords)
       ? req.body.unlockedWords.filter((w: unknown): w is string => typeof w === 'string').slice(0, 12)
       : [];
@@ -582,7 +578,7 @@ async function startServer() {
 
     try {
       const prompt = [
-        `Составь короткую добрую микроисторию для ребёнка по имени ${childName}, который учится читать по слогам с нуля (возраст 5–8 лет).`,
+        'Составь короткую добрую микроисторию для ребёнка, который учится читать по слогам с нуля (возраст 5–8 лет).',
         unlockedWords.length > 0
           ? `Обязательно используй знакомые ребёнку слова: ${unlockedWords.join(', ')}.`
           : 'Используй самые простые 1–2-сложные русские слова (мама, дом, кот, луна, рама).',
@@ -709,7 +705,7 @@ async function startServer() {
 
     try {
       const prompt = [
-        `Проанализируй учебный прогресс ребёнка (${String(ctx.childName || 'Малыш')}) в приложении для обучения чтению с нуля по звуковому методу:`,
+        'Проанализируй учебный прогресс ребёнка в приложении для обучения чтению с нуля по звуковому методу:',
         `- Текущий уровень: ${Number(ctx.currentLevel ?? 0)} из 5`,
         `- Освоенные звуки/буквы: ${(Array.isArray(ctx.masteredLetters) ? ctx.masteredLetters : []).join(', ') || 'пока осваиваются'}`,
         `- Освоенные слоги: ${(Array.isArray(ctx.masteredSyllables) ? ctx.masteredSyllables : []).join(', ') || 'пока осваиваются'}`,

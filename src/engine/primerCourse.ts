@@ -630,6 +630,8 @@ export interface PilotLessonStepContent {
     promptId: PrimerPromptId;
     findPromptId: PrimerPromptId;
     instructionText: string;
+    /** Auditory focus for prep lessons that do not introduce a letter yet. */
+    soundCue?: string;
     soundFocusWord: { label: string; emoji: string; iconKey?: IllustrationKey };
     letterChoices: string[];
     letterChoiceMedia?: PilotPictureOption[];
@@ -739,15 +741,16 @@ export function buildPilotLessonContent(lessonNumber: number): PilotLessonStepCo
         letterStep: {
           promptId: 'choosePicture',
           findPromptId: 'listenRepeat',
-          instructionText: 'Выбери слово, которое начинается со звука «ллл»',
-          soundFocusWord: { label: 'Лимон', emoji: '🍋', iconKey: 'lemon' },
-          letterChoices: ['Лимон', 'Дом', 'Рыба'],
+          instructionText: 'Какое слово начинается со звука «ммм»?',
+          soundCue: 'ммм',
+          soundFocusWord: { label: 'Мама', emoji: '👩', iconKey: 'mom' },
+          letterChoices: ['Мама', 'Дом', 'Рыба'],
           letterChoiceMedia: [
-            { id: 'l1_lemon', label: 'Лимон', audioText: 'лимон', emoji: '🍋', iconKey: 'lemon', isCorrect: true },
+            { id: 'l1_mom', label: 'Мама', audioText: 'мама', emoji: '👩', iconKey: 'mom', isCorrect: true },
             { id: 'l1_house', label: 'Дом', audioText: 'дом', emoji: '🏠', iconKey: 'house', isCorrect: false },
             { id: 'l1_fish', label: 'Рыба', audioText: 'рыба', emoji: '🐟', iconKey: 'fish', isCorrect: false },
           ],
-          correctChoice: 'Лимон',
+          correctChoice: 'Мама',
         },
         syllableStep: {
           promptId: 'listenWords',
@@ -952,7 +955,7 @@ export function buildPilotLessonContent(lessonNumber: number): PilotLessonStepCo
           findPromptId: 'findLetter',
           instructionText: 'Обведи букву У и найди её',
           soundFocusWord: { label: 'Улитка', emoji: '🐌' },
-          letterChoices: ['У', 'Ч', 'А'],
+          letterChoices: ['У', 'А', 'О'],
           correctChoice: 'У',
         },
         syllableStep: {
@@ -969,7 +972,7 @@ export function buildPilotLessonContent(lessonNumber: number): PilotLessonStepCo
         },
         wordStep: {
           promptId: 'readWords',
-          title: 'Первые прочитанные слова!',
+          title: 'Найди слово, где живёт звук ууу.',
           displayWords: ['АУ', 'УА'],
           options: [
             { id: 'w4_moon', label: 'Луна', audioText: 'луна', emoji: '🌙', iconKey: 'moon', isCorrect: true },

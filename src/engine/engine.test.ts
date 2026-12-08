@@ -681,6 +681,15 @@ test('pilot lessons 1-8 expose complete interactive steps with valid PRIMER_PROM
     assert.equal(pilot.wordStep.options.filter((o) => o.isCorrect).length, 1);
     assert.equal(pilot.comprehensionStep.options.filter((o) => o.isCorrect).length, 1);
 
+    const correctWordOption = pilot.wordStep.options.find((o) => o.isCorrect);
+    assert.ok(correctWordOption, `Pilot lesson ${n} needs one correct picture option`);
+    if (pilot.targetPhoneme) {
+      assert.ok(
+        correctWordOption.label.toUpperCase().includes(pilot.targetPhoneme.letter),
+        `Pilot lesson ${n} correct picture "${correctWordOption.label}" must contain ${pilot.targetPhoneme.letter}`
+      );
+    }
+
     if (n >= 2) {
       assert.ok(pilot.targetPhoneme, `Pilot lesson ${n} should link a PhonemeUnit`);
       for (const word of pilot.wordStep.displayWords) {
@@ -699,6 +708,25 @@ test('pilot lessons 1-8 expose complete interactive steps with valid PRIMER_PROM
   }
 
   assert.equal(buildPilotLessonContent(9), null);
+});
+
+test('prep lesson 1 keeps one focus sound and lesson 4 uses only introduced letters', () => {
+  const lesson1 = buildPilotLessonContent(1);
+  assert.ok(lesson1);
+  assert.equal(lesson1.letterStep.soundCue, 'ммм');
+  assert.match(lesson1.letterStep.instructionText.toLowerCase(), /ммм/);
+  const prepCorrect = lesson1.letterStep.letterChoiceMedia?.find((o) => o.isCorrect);
+  assert.equal(prepCorrect?.label, 'Мама');
+
+  const lesson4 = buildPilotLessonContent(4);
+  assert.ok(lesson4);
+  assert.match(lesson4.wordStep.title.toLowerCase(), /ууу/);
+  assert.ok(
+    lesson4.letterStep.letterChoices.every((letter) =>
+      lesson4.spec.unlockedLetters.includes(letter)
+    ),
+    `Lesson 4 distractors must use introduced letters, got ${lesson4.letterStep.letterChoices.join(', ')}`
+  );
 });
 
 test('primerCourse state backfills safely for legacy states and completes lessons idempotently', () => {

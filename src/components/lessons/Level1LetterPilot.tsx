@@ -129,18 +129,17 @@ export const Level1LetterPilot: React.FC<Level1LetterPilotProps> = ({
   }, []);
 
   useEffect(() => {
-    if (!autoPlayIntro || !soundEnabled || !letter || !taskPath || overlay) return;
+    // Only the short letter greeting/transition may start on its own.
+    // Task audio mentions the target sound or word and must wait for a tap.
+    if (stage !== 1 || !autoPlayIntro || !soundEnabled || !letter || overlay) return;
     const greetingPath = getLocalSpeechClipPath(CHILD_GREETING_TEMPLATE, 'sentence');
     const transitionPath = getLocalSpeechClipPath(pilotTransitionText(letter, safeLetterIndex), 'sentence');
     const introPath = safeLetterIndex === 0 ? greetingPath : transitionPath;
-    const paths = stage === 1
-      ? [introPath, taskPath].filter((path): path is string => Boolean(path))
-      : [taskPath];
-    if (paths.length === 0) return;
+    if (!introPath) return;
     if (introTimerRef.current !== null) window.clearTimeout(introTimerRef.current);
     introTimerRef.current = window.setTimeout(() => {
       introTimerRef.current = null;
-      void playLocalSpeechSequence(paths, soundEnabled);
+      void playLocalSpeechSequence([introPath], soundEnabled);
     }, 350);
     return () => {
       if (introTimerRef.current !== null) {
@@ -148,7 +147,7 @@ export const Level1LetterPilot: React.FC<Level1LetterPilotProps> = ({
         introTimerRef.current = null;
       }
     };
-  }, [letter?.id, stage, overlay, autoPlayIntro, soundEnabled, safeLetterIndex, taskPath, taskText]);
+  }, [letter?.id, stage, overlay, autoPlayIntro, soundEnabled, safeLetterIndex]);
 
   if (!letter || !content) {
     return (

@@ -98,6 +98,7 @@ export const PrimerLessonRunner: React.FC<PrimerLessonRunnerProps> = ({
   }
 
   const stageMeta = getPrimerStageMeta(pilot.spec.stageId);
+  const prepSoundCue = pilot.letterStep.soundCue ?? 'ммм';
 
   const resetStepLocalState = (nextStep: number, preserveUnlocked = true) => {
     setStepIndex(nextStep);
@@ -495,8 +496,8 @@ export const PrimerLessonRunner: React.FC<PrimerLessonRunnerProps> = ({
                           'primer_l1_sound_find',
                           opt.label,
                           0,
-                          `Молодец! Слово «${opt.label}» начинается со звука «ллл».`,
-                          'Послушай первый звук и выбери слово на «ллл».'
+                          `Молодец! Слово «${opt.label}» начинается со звука «${prepSoundCue}».`,
+                          `Послушай первый звук и выбери слово на «${prepSoundCue}».`
                         );
                       }}
                       className="flex flex-col items-center gap-2 text-center cursor-pointer"
@@ -544,8 +545,8 @@ export const PrimerLessonRunner: React.FC<PrimerLessonRunnerProps> = ({
                         'primer_l1_sound_find',
                         choice,
                         0,
-                        `Молодец! Слово «${choice}» начинается со звука «ллл».`,
-                        'Послушай первый звук и выбери слово на «ллл».'
+                        `Молодец! Слово «${choice}» начинается со звука «${prepSoundCue}».`,
+                        `Послушай первый звук и выбери слово на «${prepSoundCue}».`
                       );
                     }}
                     className="btn-toy min-h-14 rounded-2xl border-2 border-b-4 border-[#DFC99B] bg-[#FDFBF6] p-4 font-display text-xl font-black text-slate-900 hover:border-sky-400 cursor-pointer"

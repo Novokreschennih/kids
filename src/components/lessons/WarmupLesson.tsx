@@ -23,7 +23,6 @@ import { LessonProgressDots } from './LessonProgressDots';
 interface WarmupLessonProps {
   state: LearnerState;
   soundEnabled: boolean;
-  autoPlayIntro: boolean;
   onAttempt: (params: {
     itemId: string;
     label: string;
@@ -60,7 +59,6 @@ const NON_SINGLE_SOUND_IDS = new Set(['ph_hard_sign', 'ph_soft_sign']);
 export const WarmupLesson: React.FC<WarmupLessonProps> = ({
   state,
   soundEnabled,
-  autoPlayIntro,
   onAttempt,
   onFinishWarmup,
 }) => {
@@ -151,25 +149,6 @@ export const WarmupLesson: React.FC<WarmupLessonProps> = ({
       }
     };
   }, [stepIdx, currentExercise?.id]);
-
-  useEffect(() => {
-    if (!autoPlayIntro || !soundEnabled || !currentExercise) return;
-    const timer = window.setTimeout(() => {
-      if (auditoryTask) {
-        speakRussian(auditoryTask.promptAudio, soundEnabled, 0.85, 'sentence');
-      } else if (phonemeUnit) {
-        const prompt = NON_SINGLE_SOUND_IDS.has(phonemeUnit.id)
-          ? `Найди букву ${phonemeUnit.letter}`
-          : `Найди звук ${phonemeUnit.soundCue}`;
-        speakRussian(prompt, soundEnabled, 0.85, 'sentence');
-      } else if (syllableUnit) {
-        speakRussian(syllableUnit.syllable.toLowerCase(), soundEnabled, 0.78, 'syllable');
-      } else if (wordUnit) {
-        speakRussian(wordUnit.word.toLowerCase(), soundEnabled, 0.85, 'word');
-      }
-    }, 350);
-    return () => window.clearTimeout(timer);
-  }, [stepIdx, currentExercise?.id, autoPlayIntro, soundEnabled, auditoryTask, phonemeUnit, syllableUnit, wordUnit]);
 
   const handleChoose = (params: {
     optionId: string;

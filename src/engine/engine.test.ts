@@ -26,6 +26,8 @@ import {
   canSelectPrimerStepTab,
   findUndecodableLetters,
   getPrimerLesson,
+  highestUnlockedPilotLesson,
+  isLetterStepComplete,
   isTextDecodable,
   PRIMER_LETTER_SEQUENCE,
   PRIMER_LESSONS,
@@ -57,6 +59,7 @@ import {
   PRIMER_LESSON_COMPLETION_XP,
   recordPracticeAttempt,
   STEP_XP,
+  updatePrimerStep,
 } from './mastery';
 import {
   formatFireflies,
@@ -735,6 +738,54 @@ test('primer step-gating helpers and Lesson 1 picture options enforce pre-reader
   assert.equal(lesson1.letterStep.letterChoiceMedia.filter((o) => o.isCorrect).length, 1);
   assert.ok(lesson1.reviewStep.choiceMedia && lesson1.reviewStep.choiceMedia.length === 3);
   assert.equal(lesson1.reviewStep.choiceMedia.filter((o) => o.isCorrect).length, 1);
+});
+
+test('letter step needs both tracing and recognition; prep lesson only needs recognition', () => {
+  assert.equal(
+    isLetterStepComplete({ hasTargetLetter: true, traced: false, found: true }),
+    false
+  );
+  assert.equal(
+    isLetterStepComplete({ hasTargetLetter: true, traced: true, found: false }),
+    false
+  );
+  assert.equal(
+    isLetterStepComplete({ hasTargetLetter: true, traced: true, found: true }),
+    true
+  );
+  assert.equal(
+    isLetterStepComplete({ hasTargetLetter: false, traced: false, found: true }),
+    true
+  );
+});
+
+test('pilot lessons unlock strictly in order and completed lessons stay open', () => {
+  assert.equal(highestUnlockedPilotLesson([]), 1);
+  assert.equal(highestUnlockedPilotLesson([1]), 2);
+  assert.equal(highestUnlockedPilotLesson([1, 2, 3]), 4);
+  assert.equal(highestUnlockedPilotLesson([2]), 1);
+  assert.equal(highestUnlockedPilotLesson([1, 2, 3, 4, 5, 6, 7, 8]), 8);
+  assert.equal(highestUnlockedPilotLesson([1, 2, 3, 4, 5, 6, 7, 8, 9]), 8);
+});
+
+test('primer step persistence only touches the current lesson and valid steps', () => {
+  const fresh = createInitialLearnerState(10_000);
+  const at4 = updatePrimerStep(fresh, 1, 4);
+  assert.equal(at4.primerCourse.currentLessonNumber, 1);
+  assert.equal(at4.primerCourse.currentStepIndex, 4);
+
+  const otherLesson = updatePrimerStep(at4, 2, 5);
+  assert.equal(otherLesson, at4);
+
+  const invalidStep = updatePrimerStep(at4, 1, 99);
+  assert.equal(invalidStep, at4);
+
+  const unchanged = updatePrimerStep(at4, 1, 4);
+  assert.equal(unchanged, at4);
+
+  const afterLesson1 = completePrimerLesson(at4, 1);
+  assert.equal(afterLesson1.primerCourse.currentLessonNumber, 2);
+  assert.equal(afterLesson1.primerCourse.currentStepIndex, 0);
 });
 
 test('parent gate generates varied challenges and validates integer answers strictly', () => {

@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React from 'react';
 import { Volume2 } from 'lucide-react';
 import { PRIMER_PROMPTS, type PrimerPromptId } from '../engine/primerPrompts';
 import { speakPrimerPrompt } from '../utils/primerSpeech';
@@ -7,7 +7,6 @@ import { speakRussian } from '../utils/speech';
 interface PrimerInstructionProps {
   promptId: PrimerPromptId;
   soundEnabled: boolean;
-  autoPlay?: boolean;
   spokenText?: string;
   displayText?: string;
   className?: string;
@@ -15,12 +14,13 @@ interface PrimerInstructionProps {
 
 /**
  * Standard primer instruction banner with a replay button.
+ * Audio never starts on its own: primer tasks mention the target letter,
+ * syllable or word, so they must only be played by an explicit tap.
  * Prefers task-specific spoken text when provided; otherwise uses bundled Aoede prompt clips.
  */
 export const PrimerInstruction: React.FC<PrimerInstructionProps> = ({
   promptId,
   soundEnabled,
-  autoPlay = true,
   spokenText,
   displayText,
   className = '',
@@ -34,18 +34,6 @@ export const PrimerInstruction: React.FC<PrimerInstructionProps> = ({
       speakPrimerPrompt(promptId, soundEnabled);
     }
   };
-
-  useEffect(() => {
-    if (!autoPlay || !soundEnabled) return;
-    const timer = window.setTimeout(() => {
-      if (spokenText) {
-        speakRussian(spokenText, soundEnabled, 0.88, 'sentence');
-      } else {
-        speakPrimerPrompt(promptId, soundEnabled);
-      }
-    }, 300);
-    return () => window.clearTimeout(timer);
-  }, [promptId, spokenText, soundEnabled, autoPlay]);
 
   return (
     <div

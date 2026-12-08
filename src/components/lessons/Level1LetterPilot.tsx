@@ -318,7 +318,7 @@ export const Level1LetterPilot: React.FC<Level1LetterPilotProps> = ({
               onClick={onOpenConsonants}
               className="btn-toy inline-flex min-h-11 items-center justify-center gap-2 rounded-2xl bg-sky-500 px-5 py-3 font-display font-extrabold text-white border-b-4 border-sky-700 hover:bg-sky-600 cursor-pointer"
             >
-              Перейти к согласной М в Букварь
+              Перейти к букварю с Умкой
               <ArrowRight className="h-4 w-4" />
             </button>
           )}
@@ -662,7 +662,7 @@ export const Level1LetterPilot: React.FC<Level1LetterPilotProps> = ({
                 onClick={onOpenConsonants}
                 className="btn-toy mt-5 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-2xl bg-sky-500 px-4 py-3 font-display font-extrabold text-white border-b-4 border-sky-700 hover:bg-sky-600 cursor-pointer"
               >
-                Перейти к согласной М в Букварь
+                Перейти к букварю с Умкой
                 <ArrowRight className="h-4 w-4" />
               </button>
             )}

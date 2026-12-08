@@ -288,7 +288,6 @@ export const LessonRunnerView: React.FC<LessonRunnerViewProps> = ({
         <WarmupLesson
           state={state}
           soundEnabled={state.settings.soundEnabled}
-          autoPlayIntro={state.settings.autoPlayLessonIntro}
           onAttempt={handleTrackedAttempt}
           onFinishWarmup={() => handleFinishMicroLesson(true)}
         />
@@ -320,7 +319,7 @@ export const LessonRunnerView: React.FC<LessonRunnerViewProps> = ({
               onUpdateLetterPilot={onUpdateLetterPilot}
               onExitToMap={onExitToMap}
               onBackToLessons={() => onSelectLessonStep('picker')}
-              onOpenConsonants={onOpenPrimerLesson ? () => onOpenPrimerLesson(8) : undefined}
+              onOpenConsonants={onOpenPrimerLesson ? () => onOpenPrimerLesson(1) : undefined}
             />
           )}
 

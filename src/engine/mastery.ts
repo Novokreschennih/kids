@@ -576,6 +576,34 @@ export function completeLearnerLevel(state: LearnerState, levelId: number): Lear
 }
 
 /**
+ * Remembers the step the child stopped on inside the current primer lesson so
+ * the lesson can resume where it left off. Replays of other lessons do not move
+ * the resume pointer.
+ */
+export function updatePrimerStep(
+  state: LearnerState,
+  lessonNumber: number,
+  stepIndex: number
+): LearnerState {
+  if (!Number.isInteger(lessonNumber) || lessonNumber < 1 || lessonNumber > 40) {
+    return state;
+  }
+  if (!Number.isInteger(stepIndex) || stepIndex < 0 || stepIndex > 6) {
+    return state;
+  }
+  const prevPrimer = state.primerCourse ?? DEFAULT_PRIMER_COURSE;
+  if (prevPrimer.currentLessonNumber !== lessonNumber) return state;
+  if (prevPrimer.currentStepIndex === stepIndex) return state;
+  return {
+    ...state,
+    primerCourse: {
+      ...prevPrimer,
+      currentStepIndex: stepIndex,
+    },
+  };
+}
+
+/**
  * Marks a primer lesson complete idempotently, advances the current lesson pointer
  * up to lesson 40, and awards firefly XP once per completed lesson.
  */

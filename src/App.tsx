@@ -22,6 +22,7 @@ import {
   LearnerState,
   recordPracticeAttempt,
   STEP_XP,
+  updatePrimerStep,
 } from './engine/mastery';
 import {
   getAudioInitState,
@@ -292,6 +293,10 @@ export default function App() {
     setState((prev) => completePrimerLesson(prev, lessonNumber));
   };
 
+  const handleUpdatePrimerStep = (lessonNumber: number, stepIndex: number) => {
+    setState((prev) => updatePrimerStep(prev, lessonNumber, stepIndex));
+  };
+
   const handleCompleteSession = (params: {
     hadAttempts: boolean;
     levelId: number;
@@ -534,6 +539,7 @@ export default function App() {
             initialLessonNumber={primerInitialLesson}
             onAttempt={handleAttempt}
             onCompleteLesson={handleCompletePrimerLesson}
+            onUpdateStep={handleUpdatePrimerStep}
             onOpenParentCurriculum={() => handleOpenParent('curriculum')}
             onBackToMap={() => {
               setPrimerInitialLesson(null);

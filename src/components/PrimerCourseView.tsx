@@ -7,7 +7,12 @@ import {
   Play,
   Sparkles,
 } from 'lucide-react';
-import { PRIMER_LESSONS, type PrimerLessonSpec } from '../engine/primerCourse';
+import {
+  highestUnlockedPilotLesson,
+  PILOT_LESSON_COUNT,
+  PRIMER_LESSONS,
+  type PrimerLessonSpec,
+} from '../engine/primerCourse';
 import type { ErrorPatternId, LearnerState } from '../engine/mastery';
 import { PrimerLessonRunner } from './lessons/PrimerLessonRunner';
 
@@ -24,6 +29,7 @@ interface PrimerCourseViewProps {
     unlockedWord?: string;
   }) => void;
   onCompleteLesson: (lessonNumber: number) => void;
+  onUpdateStep: (lessonNumber: number, stepIndex: number) => void;
   onOpenParentCurriculum?: () => void;
   onBackToMap: () => void;
 }
@@ -46,26 +52,39 @@ export const PrimerCourseView: React.FC<PrimerCourseViewProps> = ({
   initialLessonNumber = null,
   onAttempt,
   onCompleteLesson,
+  onUpdateStep,
   onOpenParentCurriculum,
   onBackToMap,
 }) => {
-  const [activeLessonNumber, setActiveLessonNumber] = useState<number | null>(
-    initialLessonNumber && initialLessonNumber >= 1 && initialLessonNumber <= 8
+  const completed = state.primerCourse.completedLessonNumbers.filter(
+    (n) => n >= 1 && n <= PILOT_LESSON_COUNT
+  );
+  const highestUnlocked = highestUnlockedPilotLesson(completed);
+  const resumePilotLesson = highestUnlocked;
+
+  const [activeLessonNumber, setActiveLessonNumber] = useState<number | null>(() =>
+    initialLessonNumber &&
+    initialLessonNumber >= 1 &&
+    initialLessonNumber <= PILOT_LESSON_COUNT &&
+    initialLessonNumber <= highestUnlocked
       ? initialLessonNumber
       : null
   );
 
-  const completed = state.primerCourse.completedLessonNumbers.filter((n) => n >= 1 && n <= 8);
-  const currentLesson = state.primerCourse.currentLessonNumber;
-  const resumePilotLesson = Math.min(8, Math.max(1, currentLesson));
-
   if (activeLessonNumber !== null) {
+    const savedStep =
+      state.primerCourse.currentLessonNumber === activeLessonNumber
+        ? state.primerCourse.currentStepIndex
+        : 0;
     return (
       <PrimerLessonRunner
+        key={activeLessonNumber}
         lessonNumber={activeLessonNumber}
+        initialStepIndex={savedStep}
         state={state}
         onAttempt={onAttempt}
         onCompleteLesson={onCompleteLesson}
+        onUpdateStep={(stepIndex) => onUpdateStep(activeLessonNumber, stepIndex)}
         onSelectLesson={(nextNum) => setActiveLessonNumber(nextNum)}
         onBackToCourse={() => setActiveLessonNumber(null)}
       />
@@ -124,13 +143,18 @@ export const PrimerCourseView: React.FC<PrimerCourseViewProps> = ({
         {PILOT_PLAYABLE_LESSONS.map((lesson) => {
           const isDone = completed.includes(lesson.lessonNumber);
           const isCurrent = resumePilotLesson === lesson.lessonNumber;
+          const isLocked =
+            !isDone && lesson.lessonNumber > highestUnlocked;
           return (
             <ChildPrimerLessonCard
               key={lesson.lessonNumber}
               lesson={lesson}
               isDone={isDone}
               isCurrent={isCurrent}
-              onPlay={() => setActiveLessonNumber(lesson.lessonNumber)}
+              isLocked={isLocked}
+              onPlay={() => {
+                if (!isLocked) setActiveLessonNumber(lesson.lessonNumber);
+              }}
             />
           );
         })}
@@ -161,6 +185,7 @@ interface ChildPrimerLessonCardProps {
   lesson: PrimerLessonSpec;
   isDone: boolean;
   isCurrent: boolean;
+  isLocked: boolean;
   onPlay: () => void;
 }
 
@@ -168,6 +193,7 @@ const ChildPrimerLessonCard: React.FC<ChildPrimerLessonCardProps> = ({
   lesson,
   isDone,
   isCurrent,
+  isLocked,
   onPlay,
 }) => {
   const badgeTone =
@@ -177,11 +203,13 @@ const ChildPrimerLessonCard: React.FC<ChildPrimerLessonCardProps> = ({
     <article
       data-testid={`primer-lesson-card-${lesson.lessonNumber}`}
       className={`flex flex-col justify-between rounded-3xl border-2 p-4 transition-shadow ${
-        isCurrent
-          ? 'border-amber-400 bg-[#FFF9EB] shadow-md ring-2 ring-amber-200/70'
-          : isDone
-            ? 'border-emerald-300 bg-emerald-50/45'
-            : 'border-[#E6D3AF] bg-[#FDFBF6]'
+        isLocked
+          ? 'border-slate-200 bg-slate-50/80 opacity-80'
+          : isCurrent
+            ? 'border-amber-400 bg-[#FFF9EB] shadow-md ring-2 ring-amber-200/70'
+            : isDone
+              ? 'border-emerald-300 bg-emerald-50/45'
+              : 'border-[#E6D3AF] bg-[#FDFBF6]'
       }`}
     >
       <div className="space-y-3">
@@ -190,7 +218,15 @@ const ChildPrimerLessonCard: React.FC<ChildPrimerLessonCardProps> = ({
             Урок {lesson.lessonNumber}
           </span>
           <div className="flex items-center gap-1.5">
-            {isCurrent && !isDone && (
+            {isLocked && (
+              <span
+                className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-slate-200 text-slate-500"
+                aria-label="Урок откроется после предыдущих"
+              >
+                <Lock className="h-3.5 w-3.5" />
+              </span>
+            )}
+            {isCurrent && !isDone && !isLocked && (
               <span className="rounded-full bg-amber-500 px-2.5 py-0.5 text-[11px] font-extrabold text-white">
                 Сейчас
               </span>
@@ -222,11 +258,16 @@ const ChildPrimerLessonCard: React.FC<ChildPrimerLessonCardProps> = ({
         <button
           type="button"
           data-testid={`start-primer-lesson-${lesson.lessonNumber}`}
+          disabled={isLocked}
           onClick={onPlay}
-          className="btn-toy w-full inline-flex min-h-11 items-center justify-center gap-1.5 rounded-2xl bg-sky-500 px-3 py-2 font-display text-sm font-extrabold text-white border-b-4 border-sky-700 hover:bg-sky-600 cursor-pointer"
+          className={`btn-toy w-full inline-flex min-h-11 items-center justify-center gap-1.5 rounded-2xl px-3 py-2 font-display text-sm font-extrabold border-b-4 ${
+            isLocked
+              ? 'cursor-not-allowed border-slate-300 bg-slate-200 text-slate-500'
+              : 'cursor-pointer border-sky-700 bg-sky-500 text-white hover:bg-sky-600'
+          }`}
         >
-          <Play className="h-4 w-4 fill-current" />
-          {isDone ? 'Повторить' : 'Играть'}
+          {isLocked ? <Lock className="h-4 w-4" /> : <Play className="h-4 w-4 fill-current" />}
+          {isLocked ? 'Сначала предыдущий урок' : isDone ? 'Повторить' : 'Играть'}
         </button>
       </div>
     </article>

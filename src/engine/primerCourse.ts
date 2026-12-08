@@ -670,12 +670,47 @@ export interface PilotLessonStepContent {
   };
 }
 
+export const PILOT_LESSON_COUNT = 8;
+
 export function canAdvancePrimerStep(stepDone: boolean): boolean {
   return stepDone;
 }
 
 export function canSelectPrimerStepTab(targetIdx: number, maxUnlockedIdx: number): boolean {
   return Number.isInteger(targetIdx) && targetIdx >= 0 && targetIdx <= maxUnlockedIdx;
+}
+
+/**
+ * The letter step is only complete when the child both traces the target letter
+ * and recognises it among similar letters. Lesson 1 has no target letter yet and
+ * only needs the recognition quiz.
+ */
+export function isLetterStepComplete(params: {
+  hasTargetLetter: boolean;
+  traced: boolean;
+  found: boolean;
+}): boolean {
+  return params.hasTargetLetter
+    ? params.traced && params.found
+    : params.found;
+}
+
+/**
+ * Linear pilot progression: a lesson opens only after every previous pilot
+ * lesson is complete. Completed lessons stay open for replay.
+ */
+export function highestUnlockedPilotLesson(
+  completedLessonNumbers: readonly number[],
+  total = PILOT_LESSON_COUNT
+): number {
+  const completed = new Set(
+    completedLessonNumbers.filter((n) => Number.isInteger(n) && n >= 1 && n <= total)
+  );
+  let next = 1;
+  while (next <= total && completed.has(next)) {
+    next += 1;
+  }
+  return Math.min(total, next);
 }
 
 export function buildPilotLessonContent(lessonNumber: number): PilotLessonStepContent | null {
@@ -702,8 +737,8 @@ export function buildPilotLessonContent(lessonNumber: number): PilotLessonStepCo
           ],
         },
         letterStep: {
-          promptId: 'listenRepeat',
-          findPromptId: 'choosePicture',
+          promptId: 'choosePicture',
+          findPromptId: 'listenRepeat',
           instructionText: 'Выбери слово, которое начинается со звука «ллл»',
           soundFocusWord: { label: 'Лимон', emoji: '🍋', iconKey: 'lemon' },
           letterChoices: ['Лимон', 'Дом', 'Рыба'],
@@ -736,7 +771,7 @@ export function buildPilotLessonContent(lessonNumber: number): PilotLessonStepCo
           ],
         },
         sentenceStep: {
-          promptId: 'readAloud',
+          promptId: 'listenRepeat',
           title: 'Повтори чистоговорку на слух',
           text: 'М‑М‑МАМА И М‑М‑МЫЛО',
           hint: 'Протяни первый звук «ммм» и назови слова чётко',
@@ -751,7 +786,7 @@ export function buildPilotLessonContent(lessonNumber: number): PilotLessonStepCo
           ],
         },
         reviewStep: {
-          promptId: 'wellDone',
+          promptId: 'answerQuestion',
           items: ['Первый звук', 'Рифма', 'Слоги'],
           challengeQuestion: 'Какое слово оканчивается на звук «т»?',
           choices: ['Зонт', 'Луна', 'Рыба'],

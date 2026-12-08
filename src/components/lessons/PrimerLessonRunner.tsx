@@ -12,6 +12,8 @@ import {
   canAdvancePrimerStep,
   canSelectPrimerStepTab,
   getPrimerStageMeta,
+  isLetterStepComplete,
+  PILOT_LESSON_COUNT,
 } from '../../engine/primerCourse';
 import { ErrorPatternId, LearnerState } from '../../engine/mastery';
 import { scrollPageToTop } from '../../utils/scroll';
@@ -34,6 +36,7 @@ const STEP_LABELS = [
 
 interface PrimerLessonRunnerProps {
   lessonNumber: number;
+  initialStepIndex?: number;
   state: LearnerState;
   onAttempt: (params: {
     itemId: string;
@@ -46,20 +49,27 @@ interface PrimerLessonRunnerProps {
   }) => void;
   onCompleteLesson: (lessonNumber: number) => void;
   onSelectLesson: (lessonNumber: number) => void;
+  onUpdateStep: (stepIndex: number) => void;
   onBackToCourse: () => void;
 }
 
 export const PrimerLessonRunner: React.FC<PrimerLessonRunnerProps> = ({
   lessonNumber,
+  initialStepIndex = 0,
   state,
   onAttempt,
   onCompleteLesson,
   onSelectLesson,
+  onUpdateStep,
   onBackToCourse,
 }) => {
   const pilot = useMemo(() => buildPilotLessonContent(lessonNumber), [lessonNumber]);
-  const [stepIndex, setStepIndex] = useState(0);
-  const [maxUnlockedStep, setMaxUnlockedStep] = useState(0);
+  const safeInitialStep = Math.min(
+    STEP_LABELS.length - 1,
+    Math.max(0, Number.isInteger(initialStepIndex) ? initialStepIndex : 0)
+  );
+  const [stepIndex, setStepIndex] = useState(safeInitialStep);
+  const [maxUnlockedStep, setMaxUnlockedStep] = useState(safeInitialStep);
   const [stepDone, setStepDone] = useState(false);
   const [feedback, setFeedback] = useState<{ ok: boolean; text: string } | null>(null);
   const [tracedLetter, setTracedLetter] = useState(false);
@@ -68,7 +78,6 @@ export const PrimerLessonRunner: React.FC<PrimerLessonRunnerProps> = ({
   const [showConfetti, setShowConfetti] = useState(false);
 
   const soundEnabled = state.settings.soundEnabled;
-  const autoPlayIntro = state.settings.autoPlayLessonIntro;
 
   if (!pilot) {
     return (
@@ -96,6 +105,7 @@ export const PrimerLessonRunner: React.FC<PrimerLessonRunnerProps> = ({
     setFeedback(null);
     setTracedLetter(false);
     setFoundLetterQuiz(false);
+    onUpdateStep(nextStep);
     scrollPageToTop();
   };
 
@@ -124,11 +134,12 @@ export const PrimerLessonRunner: React.FC<PrimerLessonRunnerProps> = ({
     level: number,
     successText: string,
     retryText: string,
-    unlockedWord?: string
+    unlockedWord?: string,
+    options?: { markStepDone?: boolean }
   ) => {
     if (isCorrect) {
       setFeedback({ ok: true, text: successText });
-      markCurrentStepDone();
+      if (options?.markStepDone !== false) markCurrentStepDone();
       onAttempt({
         itemId,
         label,
@@ -151,7 +162,7 @@ export const PrimerLessonRunner: React.FC<PrimerLessonRunnerProps> = ({
   };
 
   if (lessonFinished) {
-    const nextPilotNumber = lessonNumber < 8 ? lessonNumber + 1 : null;
+    const nextPilotNumber = lessonNumber < PILOT_LESSON_COUNT ? lessonNumber + 1 : null;
     return (
       <>
         <ConfettiBurst active={showConfetti} onComplete={() => setShowConfetti(false)} />
@@ -284,7 +295,6 @@ export const PrimerLessonRunner: React.FC<PrimerLessonRunnerProps> = ({
               spokenText={pilot.warmup.questionText}
               displayText={pilot.warmup.questionText}
               soundEnabled={soundEnabled}
-              autoPlay={autoPlayIntro}
             />
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               {pilot.warmup.options.map((opt) => (
@@ -347,7 +357,6 @@ export const PrimerLessonRunner: React.FC<PrimerLessonRunnerProps> = ({
               spokenText={pilot.letterStep.instructionText}
               displayText={pilot.letterStep.instructionText}
               soundEnabled={soundEnabled}
-              autoPlay={autoPlayIntro}
             />
 
             {pilot.targetPhoneme ? (
@@ -407,13 +416,27 @@ export const PrimerLessonRunner: React.FC<PrimerLessonRunnerProps> = ({
                             if (ok) {
                               setFoundLetterQuiz(true);
                             }
+                            if (
+                              ok &&
+                              isLetterStepComplete({
+                                hasTargetLetter: true,
+                                traced: tracedLetter,
+                                found: true,
+                              })
+                            ) {
+                              markCurrentStepDone();
+                            }
                             handleChoiceCheck(
                               ok,
                               pilot.targetPhoneme!.id,
                               pilot.targetPhoneme!.letter,
                               1,
-                              `Отлично! Это буква ${choice}.`,
-                              'Посмотри на букву слева и попробуй ещё раз.'
+                              ok && !tracedLetter
+                                ? `Буква ${choice} найдена! Теперь обведи её.`
+                                : `Отлично! Это буква ${choice}.`,
+                              'Посмотри на букву слева и попробуй ещё раз.',
+                              undefined,
+                              { markStepDone: false }
                             );
                           }}
                           className="btn-toy min-h-14 rounded-2xl border-2 border-b-4 border-[#DFC99B] bg-white font-display text-2xl font-black text-slate-900 hover:border-sky-400 cursor-pointer"
@@ -430,10 +453,20 @@ export const PrimerLessonRunner: React.FC<PrimerLessonRunnerProps> = ({
                   soundEnabled={soundEnabled}
                   onTraced={() => {
                     setTracedLetter(true);
-                    markCurrentStepDone();
+                    if (
+                      isLetterStepComplete({
+                        hasTargetLetter: true,
+                        traced: true,
+                        found: foundLetterQuiz,
+                      })
+                    ) {
+                      markCurrentStepDone();
+                    }
                     setFeedback({
                       ok: true,
-                      text: `Молодец! Буква ${pilot.targetPhoneme!.letter} обведена.`,
+                      text: foundLetterQuiz
+                        ? `Молодец! Буква ${pilot.targetPhoneme!.letter} обведена.`
+                        : `Буква ${pilot.targetPhoneme!.letter} обведена! Теперь найди её среди других.`,
                     });
                     onAttempt({
                       itemId: pilot.targetPhoneme!.id,
@@ -540,7 +573,6 @@ export const PrimerLessonRunner: React.FC<PrimerLessonRunnerProps> = ({
               spokenText={`${pilot.syllableStep.title}. ${pilot.syllableStep.quizPrompt}`}
               displayText={pilot.syllableStep.title}
               soundEnabled={soundEnabled}
-              autoPlay={autoPlayIntro}
             />
             <div className="flex flex-wrap gap-3">
               {pilot.syllableStep.cards.map((card) => (
@@ -611,7 +643,6 @@ export const PrimerLessonRunner: React.FC<PrimerLessonRunnerProps> = ({
               spokenText={pilot.wordStep.title}
               displayText={pilot.wordStep.title}
               soundEnabled={soundEnabled}
-              autoPlay={autoPlayIntro}
             />
             {pilot.wordStep.displayWords.length > 0 && (
               <div className="flex flex-wrap gap-2.5">
@@ -690,7 +721,6 @@ export const PrimerLessonRunner: React.FC<PrimerLessonRunnerProps> = ({
               spokenText={`${pilot.sentenceStep.title}. ${pilot.sentenceStep.hint}`}
               displayText={pilot.sentenceStep.title}
               soundEnabled={soundEnabled}
-              autoPlay={autoPlayIntro}
             />
             <div className="rounded-3xl border-2 border-[#E6D3AF] bg-[#FDFBF6] p-6 text-center space-y-3">
               <div className="font-display text-3xl sm:text-4xl font-black tracking-wide text-slate-900">
@@ -739,7 +769,6 @@ export const PrimerLessonRunner: React.FC<PrimerLessonRunnerProps> = ({
               spokenText={pilot.comprehensionStep.question}
               displayText={pilot.comprehensionStep.question}
               soundEnabled={soundEnabled}
-              autoPlay={autoPlayIntro}
             />
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               {pilot.comprehensionStep.options.map((opt) => (
@@ -802,7 +831,6 @@ export const PrimerLessonRunner: React.FC<PrimerLessonRunnerProps> = ({
               spokenText={pilot.reviewStep.challengeQuestion}
               displayText={pilot.reviewStep.challengeQuestion}
               soundEnabled={soundEnabled}
-              autoPlay={autoPlayIntro}
             />
             <div className="flex flex-wrap gap-2">
               {pilot.reviewStep.items.map((item) => (

@@ -258,7 +258,7 @@ export async function consumeAiQuota(
   const day = new Date().toISOString().slice(0, 10);
   const key = access.licenseKey;
 
-  for (let attempt = 0; attempt < 4; attempt += 1) {
+  for (let attempt = 0; attempt < 8; attempt += 1) {
     const entry = await store
       .getWithMetadata(key, { type: 'json', consistency: 'strong' })
       .catch(() => null);
@@ -269,16 +269,26 @@ export async function consumeAiQuota(
     counts[action] += 1;
 
     try {
-      if (entry) {
-        if (!entry.etag) continue;
-        await store.setJSON(key, { day, counts }, { onlyIfMatch: entry.etag });
-      } else {
-        await store.setJSON(key, { day, counts }, { onlyIfNew: true });
+      const result = entry
+        ? entry.etag
+          ? await store.setJSON(key, { day, counts }, { onlyIfMatch: entry.etag })
+          : null
+        : await store.setJSON(key, { day, counts }, { onlyIfNew: true });
+      if (result?.modified) {
+        return { limit, remaining: Math.max(0, limit - counts[action]) };
       }
-      return { limit, remaining: Math.max(0, limit - counts[action]) };
+      // The record changed between read and write; retry with fresh state.
     } catch {
       // Another request changed the record between read and write; retry.
     }
+  }
+
+  const finalEntry = await store
+    .getWithMetadata(key, { type: 'json', consistency: 'strong' })
+    .catch(() => null);
+  const finalCounts = readCounts(finalEntry?.data as QuotaRecord | null, day);
+  if (finalCounts[action] >= limit) {
+    throw new AiAccessError(429, QUOTA_EXHAUSTED_MESSAGE[action], 'quota_exceeded');
   }
 
   throw new AiAccessError(

@@ -332,7 +332,8 @@ export const ParentAccountCard: React.FC = () => {
         <p className="mt-1 text-xs text-slate-600">
           Оплата откроется на защищённой странице Monecle. На странице оплаты укажите email
           аккаунта <strong className="font-semibold text-slate-800">{session.email}</strong> —
-          лицензия появится здесь в течение минуты после оплаты.
+          лицензия появится здесь в течение минуты после оплаты. Затем нажмите
+          «Активировать на этом устройстве».
         </p>
         <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
           <button

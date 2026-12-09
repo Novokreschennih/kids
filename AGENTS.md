@@ -152,7 +152,7 @@ AI-разбор для родителя, TTS и PRO-лицензии.
 ```bash
 npm run dev      # tsx server.ts, локальный Express + Vite
 npm run lint     # tsc --noEmit
-npm test         # engine + speech tests
+npm test         # engine + speech + AI access tests
 npm run build    # vite build
 npm run preview  # preview dist
 
@@ -357,7 +357,9 @@ Production-эндпоинты закрыты гейтом `netlify/lib/access.ts
 - backend/Blobs недоступны — ответ 503, бесплатного обхода нет;
 - Netlify Blobs при `onlyIfNew`/`onlyIfMatch` не бросает исключение, а
   возвращает `{ modified: false }` — квоту нельзя считать записанной без
-  проверки `modified`, иначе параллельные запросы обойдут лимит.
+  проверки `modified`, иначе параллельные запросы обойдут лимит;
+- гейт и квоты покрыты тестами `netlify/lib/access.test.ts` (сценарии без
+  лицензии, без привязки, истёкшая лицензия, кэш, конфликты записи, лимит).
 
 Free-режим остаётся локальным: прогресс, статические клипы и браузерный
 `speechSynthesis` работают без аккаунта; рантайм-TTS и AI — только с

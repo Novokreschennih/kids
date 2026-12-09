@@ -1,6 +1,11 @@
 [build]
   publish = "."
 
+# The landing is a static site. Keep its own empty functions directory so a
+# deploy from this folder never ships the app's AI/TTS functions by accident.
+[functions]
+  directory = "functions"
+
 [[redirects]]
   from = "/partners"
   to = "https://app.slogomir.ru/partners"

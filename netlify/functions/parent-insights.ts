@@ -1,4 +1,9 @@
 import {
+  aiAccessErrorResponse,
+  consumeAiQuota,
+  requireAiAccess,
+} from '../lib/access';
+import {
   extractErrorStatus,
   generateJsonWithRetry,
   hasConfiguredAiTextProvider,
@@ -25,6 +30,13 @@ export default async (req: Request): Promise<Response> => {
   const ctx = body.context as Record<string, unknown> | undefined;
   if (!ctx || typeof ctx !== 'object') {
     return jsonResponse({ error: 'Отсутствуют данные прогресса для анализа.' }, 400);
+  }
+
+  try {
+    const access = await requireAiAccess(req);
+    await consumeAiQuota(access, 'insights');
+  } catch (error) {
+    return aiAccessErrorResponse(error);
   }
 
   try {

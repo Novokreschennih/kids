@@ -1,3 +1,14 @@
+import {
+  clearSession,
+  deviceId,
+  loadSession,
+  saveSession,
+  type AccountSession,
+} from './accountSession';
+
+export { clearSession, deviceId, loadSession, saveSession };
+export type Session = AccountSession;
+
 export interface AccountDevice {
   deviceId: string;
   deviceName: string;
@@ -22,11 +33,6 @@ export interface Account {
   licenses: AccountLicense[];
 }
 
-interface Session {
-  token: string;
-  email: string;
-}
-
 interface AuthResponse {
   token: string;
   account: Account;
@@ -36,9 +42,6 @@ const API_BASE = (
   import.meta.env.VITE_SLOGOMIR_API_URL ||
   'https://d5dpl74ujr4hjmhhvo5j.uvah0e6r.apigw.yandexcloud.net'
 ).replace(/\/+$/, '');
-
-const SESSION_KEY = 'slogomir_account_session_v1';
-const DEVICE_KEY = 'slogomir_device_id_v1';
 
 export class AccountApiError extends Error {
   readonly status: number;
@@ -52,64 +55,11 @@ export class AccountApiError extends Error {
   }
 }
 
-function readStorage(key: string): string {
-  if (typeof window === 'undefined') return '';
-  try {
-    return window.localStorage.getItem(key) || '';
-  } catch {
-    return '';
-  }
-}
-
-function writeStorage(key: string, value: string): void {
-  if (typeof window === 'undefined') return;
-  try {
-    window.localStorage.setItem(key, value);
-  } catch {
-    // Ignore storage quota errors.
-  }
-}
-
-export function deviceId(): string {
-  const existing = readStorage(DEVICE_KEY);
-  if (existing) return existing;
-  const next =
-    typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
-      ? crypto.randomUUID()
-      : `device-${Date.now()}-${Math.random().toString(36).slice(2)}`;
-  writeStorage(DEVICE_KEY, next);
-  return next;
-}
-
 export function deviceLabel(): string {
   if (typeof navigator === 'undefined') return 'Устройство';
   return /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent)
     ? 'Мобильное устройство'
     : 'Компьютер';
-}
-
-export function loadSession(): Session | null {
-  const raw = readStorage(SESSION_KEY);
-  if (!raw) return null;
-  try {
-    const parsed = JSON.parse(raw) as Partial<Session>;
-    return typeof parsed.token === 'string' && parsed.token ? { token: parsed.token, email: parsed.email || '' } : null;
-  } catch {
-    return null;
-  }
-}
-
-export function saveSession(session: Session): void {
-  writeStorage(SESSION_KEY, JSON.stringify(session));
-}
-
-export function clearSession(): void {
-  if (typeof window === 'undefined') return;
-  try {
-    window.localStorage.removeItem(SESSION_KEY);
-  } catch {
-    // Ignore storage errors.
-  }
 }
 
 async function request<T>(

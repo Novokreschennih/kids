@@ -49,6 +49,14 @@ All endpoints are JSON and require `Content-Type: application/json`.
 
 Protected routes use `Authorization: Bearer <token>`.
 
+## AI/TTS access checks
+
+Netlify Functions (`netlify/lib/access.ts`) call `GET /license/status` with the
+parent session token, then require an active license whose `devices` list
+contains the request's `X-Device-Id`. Daily per-license quotas are stored in
+Netlify Blobs. The backend stays the source of truth for accounts, licenses and
+device binding; no additional AI endpoint is required for this check.
+
 `/admin/licenses` additionally requires `x-admin-token` and
 `ALLOW_ADMIN_ISSUE=1`. The admin token is stored in Lockbox, never in this repo.
 

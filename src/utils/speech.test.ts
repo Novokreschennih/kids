@@ -48,7 +48,7 @@ import {
 
 function setupMockBrowserAudio(
   initialState: 'suspended' | 'running' = 'suspended',
-  options?: { withSpeechSynthesis?: boolean; withDecode?: boolean },
+  options?: { withSpeechSynthesis?: boolean; withDecode?: boolean; withAccountSession?: boolean },
 ) {
   const startedOscillators: Array<{ startTime: number; freq: number }> = [];
   const startedBuffers: number[] = [];
@@ -138,8 +138,26 @@ function setupMockBrowserAudio(
     }
   }
 
+  const storage = new Map<string, string>();
+  if (options?.withAccountSession !== false) {
+    storage.set(
+      'slogomir_account_session_v1',
+      JSON.stringify({ token: 'test-session-token', email: 'parent@example.com' })
+    );
+  }
+  const localStorage = {
+    getItem: (key: string) => storage.get(key) ?? null,
+    setItem: (key: string, value: string) => {
+      storage.set(key, value);
+    },
+    removeItem: (key: string) => {
+      storage.delete(key);
+    },
+  };
+
   const win: Record<string, unknown> = {
     AudioContext: MockAudioContext,
+    localStorage,
   };
 
   if (options?.withSpeechSynthesis) {
@@ -404,9 +422,11 @@ test('remote TTS receives speech kind and precise playback speed', async () => {
   __resetAudioForTests();
   setupMockBrowserAudio('running', { withSpeechSynthesis: true, withDecode: true });
   let requestBody: { text?: string; speed?: number; kind?: string } = {};
+  let requestHeaders: Record<string, string> = {};
   const originalFetch = globalThis.fetch;
   globalThis.fetch = (async (_input: RequestInfo | URL, init?: RequestInit) => {
     requestBody = JSON.parse(String(init?.body));
+    requestHeaders = (init?.headers || {}) as Record<string, string>;
     return {
       ok: true,
       json: async () => ({ audioBase64: btoa('RIFFmockwav'), mimeType: 'audio/wav' }),
@@ -421,6 +441,8 @@ test('remote TTS receives speech kind and precise playback speed', async () => {
       speed: 0.85,
       kind: 'sentence',
     });
+    assert.equal(requestHeaders.Authorization, 'Bearer test-session-token');
+    assert.match(requestHeaders['X-Device-Id'], /^[A-Za-z0-9._:-]{8,128}$/);
   } finally {
     globalThis.fetch = originalFetch;
   }
@@ -644,6 +666,31 @@ test('prefetchRussianSpeech warms cache and deduplicates concurrent requests', a
     speakRussian('собака спит', true, 0.85);
     await new Promise((r) => setTimeout(r, 20));
     assert.equal(fetchCalls, 2);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test('speakRussian keeps remote TTS off for signed-out users and uses browser speech', async () => {
+  __resetAudioForTests();
+  const mock = setupMockBrowserAudio('running', {
+    withSpeechSynthesis: true,
+    withAccountSession: false,
+  });
+
+  let fetchCalls = 0;
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = (async () => {
+    fetchCalls += 1;
+    throw new Error('licensed endpoint should not be called');
+  }) as unknown as typeof fetch;
+
+  try {
+    speakRussian('Незнакомое предложение без входа.', true);
+    await new Promise((r) => setTimeout(r, 30));
+
+    assert.equal(fetchCalls, 0);
+    assert.deepEqual(mock.getSpokenTexts(), ['Незнакомое предложение без входа.']);
   } finally {
     globalThis.fetch = originalFetch;
   }

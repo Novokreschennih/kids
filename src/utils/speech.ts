@@ -1,4 +1,5 @@
 import { PHONEMES, SYLLABLES } from '../engine/curriculum';
+import { getAiAuthHeaders } from './accountSession';
 import { LOCAL_PHRASE_CLIPS } from './localSpeechManifest';
 import { clearSpeechCacheMemoryForTests, getCachedSpeechAudio, setCachedSpeechAudio } from './speechCache';
 
@@ -508,6 +509,11 @@ async function fetchSpeechWavBuffer(
 
   if (typeof fetch !== 'function') return null;
 
+  // Runtime TTS is a licensed server feature. Signed-out users keep all
+  // bundled curriculum audio and gracefully fall back to browser speech.
+  const authHeaders = localPath ? {} : getAiAuthHeaders();
+  if (!localPath && !authHeaders.Authorization) return null;
+
   const remoteSignal =
     typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function'
       ? AbortSignal.timeout(12_000)
@@ -517,7 +523,7 @@ async function fetchSpeechWavBuffer(
     ? fetch(localPath).then(async (res) => (res.ok ? res.arrayBuffer() : null))
     : fetch('/api/tts', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', ...authHeaders },
         body: JSON.stringify({ text: trimmed, speed: rate, kind }),
         signal: remoteSignal,
       }).then(async (res) => {

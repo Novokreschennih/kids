@@ -2,6 +2,12 @@ import { createHash } from 'node:crypto';
 import { setDefaultResultOrder } from 'node:dns';
 import { getStore } from '@netlify/blobs';
 import {
+  aiAccessErrorResponse,
+  consumeAiQuota,
+  requireAiAccess,
+  type AiAccess,
+} from '../lib/access';
+import {
   PolzaApiError,
   TTS_INSTRUCTIONS,
   extractErrorStatus,
@@ -80,6 +86,13 @@ async function readJsonWithTimeout<T>(response: Response, timeoutMs: number): Pr
 export default async (req: Request): Promise<Response> => {
   if (req.method !== 'POST') {
     return jsonResponse({ error: 'Method not allowed' }, 405);
+  }
+
+  let access: AiAccess;
+  try {
+    access = await requireAiAccess(req);
+  } catch (error) {
+    return aiAccessErrorResponse(error);
   }
 
   let body: Record<string, unknown>;
@@ -192,6 +205,12 @@ export default async (req: Request): Promise<Response> => {
       fallback: 'browser',
       reason: 'tts_unconfigured',
     });
+  }
+
+  try {
+    await consumeAiQuota(access, 'tts');
+  } catch (error) {
+    return aiAccessErrorResponse(error);
   }
 
   try {

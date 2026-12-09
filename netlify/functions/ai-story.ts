@@ -1,4 +1,9 @@
 import {
+  aiAccessErrorResponse,
+  consumeAiQuota,
+  requireAiAccess,
+} from '../lib/access';
+import {
   extractErrorStatus,
   generateJsonWithRetry,
   hasConfiguredAiTextProvider,
@@ -32,6 +37,13 @@ export default async (req: Request): Promise<Response> => {
     ? body.masteredSyllables.filter((s): s is string => typeof s === 'string').slice(0, 20)
     : [];
   const theme = typeof body.theme === 'string' ? body.theme.trim().slice(0, 60) : '';
+
+  try {
+    const access = await requireAiAccess(req);
+    await consumeAiQuota(access, 'story');
+  } catch (error) {
+    return aiAccessErrorResponse(error);
+  }
 
   try {
     const prompt = [

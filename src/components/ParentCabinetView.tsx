@@ -26,6 +26,7 @@ import {
 import { OFFLINE_ACTIVITIES, PHONEMES, SYLLABLES } from '../engine/curriculum';
 import { PRIMER_LESSONS, PRIMER_STAGES } from '../engine/primerCourse';
 import { CHILD_GREETING_TEMPLATE } from '../engine/lessons';
+import { getAiAuthHeaders } from '../utils/accountSession';
 import { speakRussian } from '../utils/speech';
 import { useTheme } from '../theme/ThemeContext';
 import {
@@ -105,13 +106,20 @@ export const ParentCabinetView: React.FC<ParentCabinetViewProps> = ({
 
   const handleFetchAiInsights = async () => {
     if (aiLoading) return;
+    const authHeaders = getAiAuthHeaders();
+    if (!authHeaders.Authorization) {
+      setAiError(
+        'Войдите в аккаунт родителя с активной лицензией, чтобы получить персональный ИИ-разбор.'
+      );
+      return;
+    }
     setAiError(null);
     setAiLoading(true);
     try {
       const context = buildAiContextFromState(state);
       const res = await fetch('/api/ai/parent-insights', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', ...authHeaders },
         body: JSON.stringify({ context }),
       });
       const data = (await res.json()) as { insights?: ParentInsights; error?: string };

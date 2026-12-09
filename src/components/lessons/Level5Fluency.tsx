@@ -22,6 +22,7 @@ import {
 } from '../../engine/lessons';
 import { buildAiContextFromState, evaluateAsrAttempt, LearnerState } from '../../engine/mastery';
 import { StoryIllustration } from '../StoryIllustration';
+import { getAiAuthHeaders } from '../../utils/accountSession';
 import { scrollPageToTop } from '../../utils/scroll';
 import { loadAiStories, saveAiStory } from '../../utils/storyLibrary';
 import {
@@ -339,13 +340,20 @@ export const Level5Fluency: React.FC<Level5FluencyProps> = ({
 
   const handleGeneratePersonalStory = async () => {
     if (isGeneratingStory) return;
+    const authHeaders = getAiAuthHeaders();
+    if (!authHeaders.Authorization) {
+      setStoryGenError(
+        'Войдите в аккаунт родителя с активной лицензией, чтобы создавать личные истории.'
+      );
+      return;
+    }
     setStoryGenError(null);
     setIsGeneratingStory(true);
     try {
       const ctx = buildAiContextFromState(state);
       const res = await fetch('/api/ai/story', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', ...authHeaders },
         body: JSON.stringify({
           masteredLetters: ctx.masteredLetters,
           masteredSyllables: ctx.masteredSyllables,

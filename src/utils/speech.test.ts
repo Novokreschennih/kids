@@ -41,7 +41,9 @@ import {
   initAudioOnUserGesture,
   isAudioInitialized,
   playSoftChime,
+  playUiChime,
   prefetchRussianSpeech,
+  setUiSoundsEnabled,
   speakRussian,
   subscribeSpeechStatus,
 } from './speech';
@@ -222,6 +224,21 @@ test('playSoftChime checks isAudioInitialized, resumes suspended AudioContext, a
   // Upgrading to 'celebrate' adds sparkle top notes without repeating base notes
   playSoftChime('celebrate', true);
   assert.equal(mock.getStartedOscillators().length, 5);
+});
+
+test('interface chimes use the separate UI sounds preference', async () => {
+  __resetAudioForTests();
+  const mock = setupMockBrowserAudio('running');
+
+  setUiSoundsEnabled(false);
+  playUiChime('tap');
+  await new Promise((r) => setTimeout(r, 10));
+  assert.equal(mock.getStartedOscillators().length, 0);
+
+  setUiSoundsEnabled(true);
+  playUiChime('tap');
+  await new Promise((r) => setTimeout(r, 20));
+  assert.equal(mock.getStartedOscillators().length, 1);
 });
 
 test('speech cache keeps audio in memory when IndexedDB is unavailable', async () => {

@@ -10,7 +10,7 @@ import {
 } from '../../engine/lessons';
 import { StoryIllustration } from '../StoryIllustration';
 import { scrollPageToTop } from '../../utils/scroll';
-import { playSoftChime, speakRussian } from '../../utils/speech';
+import { playUiChime, speakRussian } from '../../utils/speech';
 import { LessonProgressDots } from './LessonProgressDots';
 import { LessonStepCompleteCard, LessonSubNav } from './LessonSubNav';
 
@@ -133,7 +133,7 @@ export const Level4Sentences: React.FC<Level4SentencesProps> = ({
     setInternalCompletedLessons((prev) => (prev.includes(activeLesson) ? prev : [...prev, activeLesson]));
     onLessonComplete?.(activeLesson);
     setLessonFinished(true);
-    playSoftChime('celebrate', soundEnabled);
+    playUiChime('celebrate');
     scrollPageToTop();
   };
 
@@ -158,7 +158,7 @@ export const Level4Sentences: React.FC<Level4SentencesProps> = ({
     const isCorrect = key === sentence.correctScene;
 
     if (isCorrect) {
-      playSoftChime('success', soundEnabled);
+      playUiChime('success');
       speakRussian(sentence.text, soundEnabled, 0.88, 'sentence');
       setResult('success');
       onAttempt({
@@ -169,7 +169,7 @@ export const Level4Sentences: React.FC<Level4SentencesProps> = ({
         responseMs: elapsed,
       });
     } else {
-      playSoftChime('gentle', soundEnabled);
+      playUiChime('gentle');
       speakRussian('Нажми на слова, чтобы проверить', soundEnabled, 0.9, 'sentence');
       setResult('retry');
       onAttempt({
@@ -203,7 +203,7 @@ export const Level4Sentences: React.FC<Level4SentencesProps> = ({
     const isCorrect = word === clozeItem.missingWord;
 
     if (isCorrect) {
-      playSoftChime('success', soundEnabled);
+      playUiChime('success');
       speakRussian(clozeItem.fullText, soundEnabled, 0.88, 'sentence');
       setClozeResult('success');
       onAttempt({
@@ -214,7 +214,7 @@ export const Level4Sentences: React.FC<Level4SentencesProps> = ({
         responseMs: elapsed,
       });
     } else {
-      playSoftChime('gentle', soundEnabled);
+      playUiChime('gentle');
       speakRussian('Послушай ещё раз!', soundEnabled, 0.9, 'sentence');
       setClozeResult('retry');
       onAttempt({
@@ -239,7 +239,7 @@ export const Level4Sentences: React.FC<Level4SentencesProps> = ({
       const elapsed = Date.now() - startTime;
       const isCorrect = isSentenceWordOrderCorrect(builderSentence, nextPlaced);
       if (isCorrect) {
-        playSoftChime('success', soundEnabled);
+        playUiChime('success');
         speakRussian(builderSentence.text, soundEnabled, 0.88, 'sentence');
         setBuilderResult('success');
         onAttempt({
@@ -250,7 +250,7 @@ export const Level4Sentences: React.FC<Level4SentencesProps> = ({
           responseMs: elapsed,
         });
       } else {
-        playSoftChime('gentle', soundEnabled);
+        playUiChime('gentle');
         speakRussian('Нажми на слова, чтобы проверить', soundEnabled, 0.9, 'sentence');
         setBuilderResult('retry');
         onAttempt({

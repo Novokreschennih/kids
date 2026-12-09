@@ -31,7 +31,14 @@ export interface ErrorRecord {
 export interface LearnerSettings {
   dyslexiaMode: boolean;
   highContrast: boolean;
+  /** Speech, praise and phonics audio inside lessons. */
   soundEnabled: boolean;
+  /** Short interface chimes on taps, correct answers and celebrations. */
+  uiSoundsEnabled: boolean;
+  /** Background music on the map and in the album. Off until a parent opts in. */
+  musicEnabled: boolean;
+  /** 0..1 gain applied to the background music bus. */
+  musicVolume: number;
   dailyLimitMinutes: number;
   localVoiceConsent: boolean;
   quietAnimations: boolean;
@@ -41,10 +48,15 @@ export interface LearnerSettings {
   themeId: string;
 }
 
+export const DEFAULT_MUSIC_VOLUME = 0.4;
+
 const DEFAULT_SETTINGS: LearnerSettings = {
   dyslexiaMode: false,
   highContrast: false,
   soundEnabled: true,
+  uiSoundsEnabled: true,
+  musicEnabled: false,
+  musicVolume: DEFAULT_MUSIC_VOLUME,
   dailyLimitMinutes: 15,
   localVoiceConsent: false,
   quietAnimations: false,
@@ -289,7 +301,16 @@ export function normalizeLearnerStateForToday(state: LearnerState, now = Date.no
 
   const pilot = state.letterPilot;
   const rawPrimer = (state as Partial<LearnerState>).primerCourse;
-  const mergedSettings = { ...DEFAULT_SETTINGS, ...state.settings };
+  const rawSettings = (state.settings ?? {}) as Partial<LearnerSettings>;
+  const mergedSettings = { ...DEFAULT_SETTINGS, ...rawSettings };
+  const normalizedUiSoundsEnabled =
+    typeof rawSettings.uiSoundsEnabled === 'boolean'
+      ? rawSettings.uiSoundsEnabled
+      : rawSettings.soundEnabled !== false;
+  const rawMusicVolume = Number(mergedSettings.musicVolume);
+  const normalizedMusicVolume = Number.isFinite(rawMusicVolume)
+    ? Math.min(1, Math.max(0, rawMusicVolume))
+    : DEFAULT_MUSIC_VOLUME;
   const completedLessonNumbers = Array.isArray(rawPrimer?.completedLessonNumbers)
     ? Array.from(
         new Set(
@@ -319,6 +340,9 @@ export function normalizeLearnerStateForToday(state: LearnerState, now = Date.no
     dailyActivity,
     settings: {
       ...mergedSettings,
+      uiSoundsEnabled: normalizedUiSoundsEnabled,
+      musicEnabled: mergedSettings.musicEnabled === true,
+      musicVolume: normalizedMusicVolume,
       themeId: typeof mergedSettings.themeId === 'string' ? mergedSettings.themeId.trim() : '',
     },
     letterPilot: {

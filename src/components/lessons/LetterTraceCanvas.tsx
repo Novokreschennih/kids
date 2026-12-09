@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { RotateCcw } from 'lucide-react';
 import { PhonemeUnit } from '../../engine/curriculum';
 import { evaluateStrokeTraceFromStrokes } from '../../engine/mastery';
-import { playSoftChime, speakRussian } from '../../utils/speech';
+import { playUiChime, speakRussian } from '../../utils/speech';
 
 interface LetterTraceCanvasProps {
   unit: PhonemeUnit;
@@ -124,7 +124,7 @@ export const LetterTraceCanvas: React.FC<LetterTraceCanvasProps> = ({
     hasTracedRef.current = true;
     setHasTraced(true);
     setShowHint(false);
-    playSoftChime('success', soundEnabled);
+    playUiChime('success');
     speakRussian('Отлично обведено!', soundEnabled, 0.9, 'sentence');
     onTraced?.();
   };

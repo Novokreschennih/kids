@@ -1,5 +1,6 @@
 import { PHONEMES, SYLLABLES } from '../engine/curriculum';
 import { getAiAuthHeaders } from './accountSession';
+import { duckMusic, releaseMusicDuck } from './audioDirector';
 import { LOCAL_PHRASE_CLIPS } from './localSpeechManifest';
 import { clearSpeechCacheMemoryForTests, getCachedSpeechAudio, setCachedSpeechAudio } from './speechCache';
 
@@ -18,6 +19,7 @@ let currentPlaybackSeq = 0;
 let cachedVoices: SpeechSynthesisVoice[] = [];
 let lastPositiveChimeAt = 0;
 let lastPositiveChimeKind: 'success' | 'celebrate' | null = null;
+let uiSoundsEnabled = true;
 const clientAudioCache = new Map<string, ArrayBuffer>();
 
 export type AudioInitState = 'uninitialized' | 'ready' | 'unavailable';
@@ -29,7 +31,20 @@ type AudioInitListener = (state: AudioInitState) => void;
 const initListeners = new Set<AudioInitListener>();
 
 function notifyListeners(text: string | null): void {
+  if (text) {
+    duckMusic('speech');
+  } else {
+    releaseMusicDuck('speech');
+  }
   listeners.forEach((fn) => fn(text));
+}
+
+export function setUiSoundsEnabled(enabled: boolean): void {
+  uiSoundsEnabled = enabled;
+}
+
+export function areUiSoundsEnabled(): boolean {
+  return uiSoundsEnabled;
 }
 
 function notifyInitListeners(state: AudioInitState): void {
@@ -171,6 +186,7 @@ export function __resetAudioForTests(): void {
   ttsCooldownUntil = 0;
   lastPositiveChimeAt = 0;
   lastPositiveChimeKind = null;
+  uiSoundsEnabled = true;
   clientAudioCache.clear();
   clearSpeechCacheMemoryForTests();
   if (speakTimer) {
@@ -179,7 +195,17 @@ export function __resetAudioForTests(): void {
   }
 }
 
-export function playSoftChime(kind: 'success' | 'tap' | 'gentle' | 'celebrate', enabled: boolean): void {
+export type ChimeKind = 'success' | 'tap' | 'gentle' | 'celebrate';
+
+/**
+ * Plays an interface chime using the parent's dedicated "interface sounds"
+ * preference. Speech remains controlled separately by `soundEnabled`.
+ */
+export function playUiChime(kind: ChimeKind): void {
+  playSoftChime(kind, uiSoundsEnabled);
+}
+
+export function playSoftChime(kind: ChimeKind, enabled: boolean): void {
   if (!enabled || typeof window === 'undefined') return;
 
   let effectiveNotes: number[] | null = null;
@@ -264,6 +290,7 @@ function cancelActiveSequence(): void {
 
 export function stopActiveSpeech(): void {
   cancelActiveSequence();
+  releaseMusicDuck('speech');
   if (speakTimer) {
     clearTimeout(speakTimer);
     speakTimer = null;
@@ -598,21 +625,27 @@ export async function playLocalSpeechSequence(
   if (!enabled || typeof Audio === 'undefined') return;
   stopActiveSpeech();
   const token = ++sequenceToken;
-  for (const path of paths) {
-    if (token !== sequenceToken) return;
-    await new Promise<void>((resolve) => {
-      const audio = new Audio(path);
-      activeSequenceAudio = audio;
-      activeSequenceResolve = resolve;
-      const done = () => {
-        if (activeSequenceAudio === audio) activeSequenceAudio = null;
-        if (activeSequenceResolve === resolve) activeSequenceResolve = null;
-        resolve();
-      };
-      audio.onended = done;
-      audio.onerror = done;
-      audio.play().catch(done);
-    });
+  const duckReason = `sequence:${token}`;
+  if (paths.length > 0) duckMusic(duckReason);
+  try {
+    for (const path of paths) {
+      if (token !== sequenceToken) return;
+      await new Promise<void>((resolve) => {
+        const audio = new Audio(path);
+        activeSequenceAudio = audio;
+        activeSequenceResolve = resolve;
+        const done = () => {
+          if (activeSequenceAudio === audio) activeSequenceAudio = null;
+          if (activeSequenceResolve === resolve) activeSequenceResolve = null;
+          resolve();
+        };
+        audio.onended = done;
+        audio.onerror = done;
+        audio.play().catch(done);
+      });
+    }
+  } finally {
+    releaseMusicDuck(duckReason);
   }
 }
 

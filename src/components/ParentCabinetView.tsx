@@ -12,6 +12,7 @@ import {
   Type,
   Eye,
   Volume2,
+  Music,
   Palette,
 } from 'lucide-react';
 import {
@@ -27,7 +28,7 @@ import { OFFLINE_ACTIVITIES, PHONEMES, SYLLABLES } from '../engine/curriculum';
 import { PRIMER_LESSONS, PRIMER_STAGES } from '../engine/primerCourse';
 import { CHILD_GREETING_TEMPLATE } from '../engine/lessons';
 import { getAiAuthHeaders } from '../utils/accountSession';
-import { speakRussian } from '../utils/speech';
+import { playUiChime, speakRussian } from '../utils/speech';
 import { useTheme } from '../theme/ThemeContext';
 import {
   buildAiContextFromState,
@@ -58,6 +59,9 @@ interface ParentCabinetViewProps {
   onToggleHints: () => void;
   onToggleAutoPlayLessonIntro: () => void;
   onToggleSetting: (key: 'dyslexiaMode' | 'highContrast' | 'soundEnabled') => void;
+  onToggleUiSounds: () => void;
+  onToggleMusic: () => void;
+  onUpdateMusicVolume: (volume: number) => void;
   onDeleteVoiceRecordings: () => void;
   onResetProgress: () => void;
   onSeedDemoProgress: () => void;
@@ -75,6 +79,9 @@ export const ParentCabinetView: React.FC<ParentCabinetViewProps> = ({
   onToggleHints,
   onToggleAutoPlayLessonIntro,
   onToggleSetting,
+  onToggleUiSounds,
+  onToggleMusic,
+  onUpdateMusicVolume,
   onDeleteVoiceRecordings,
   onResetProgress,
   onSeedDemoProgress,
@@ -1006,10 +1013,77 @@ export const ParentCabinetView: React.FC<ParentCabinetViewProps> = ({
                 Озвучка в уроках
               </strong>
               <span className="block text-xs text-slate-500">
-                Включает звуковые подсказки, похвалу Умки и озвучку букв, слогов и слов.
+                Включает голосовые подсказки, похвалу Умки и озвучку букв, слогов и слов. Не
+                отключает звуки интерфейса.
               </span>
             </span>
           </label>
+          <label className="flex items-start gap-3 text-sm text-slate-800 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={state.settings.uiSoundsEnabled}
+              onChange={onToggleUiSounds}
+              className="mt-1 w-4 h-4 accent-sky-600"
+            />
+            <span>
+              <strong className="inline-flex items-center gap-1.5 font-bold">
+                <Sparkles className="w-4 h-4 text-sky-600" />
+                Звуки интерфейса
+              </strong>
+              <span className="block text-xs text-slate-500">
+                Мягкие сигналы при выборе ответа, завершении шага и открытии урока. Не зависят от
+                озвучки заданий.
+              </span>
+            </span>
+          </label>
+          <div className="border-t border-slate-200 pt-4 space-y-3">
+            <label className="flex items-start gap-3 text-sm text-slate-800 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={state.settings.musicEnabled}
+                onChange={onToggleMusic}
+                className="mt-1 w-4 h-4 accent-sky-600"
+              />
+              <span>
+                <strong className="inline-flex items-center gap-1.5 font-bold">
+                  <Music className="w-4 h-4 text-sky-600" />
+                  Фоновая музыка
+                </strong>
+                <span className="block text-xs text-slate-500">
+                  Тихий эмбиент только на карте и в альбоме. В уроках, букваре и заданиях на слух
+                  музыки нет. По умолчанию выключена.
+                </span>
+              </span>
+            </label>
+            <div className="flex flex-wrap items-center gap-3">
+              <label htmlFor="music-volume-slider" className="text-sm font-semibold text-slate-800">
+                Громкость музыки: {Math.round(state.settings.musicVolume * 100)}%
+              </label>
+              <input
+                id="music-volume-slider"
+                type="range"
+                min={0}
+                max={100}
+                step={5}
+                value={Math.round(state.settings.musicVolume * 100)}
+                disabled={!state.settings.musicEnabled}
+                onChange={(e) => onUpdateMusicVolume(Number(e.target.value) / 100)}
+                className="w-full sm:w-56 accent-sky-600 cursor-pointer disabled:cursor-not-allowed disabled:opacity-50"
+              />
+              <button
+                type="button"
+                onClick={() => playUiChime('success')}
+                className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-sky-200 bg-sky-50 px-3 py-2 text-xs font-extrabold text-sky-800 hover:bg-sky-100 cursor-pointer"
+              >
+                <Volume2 className="h-4 w-4" />
+                Проверить звук
+              </button>
+            </div>
+            <p className="text-xs text-slate-500">
+              Музыка плавно приглушается, когда говорит Умка, и останавливается, если свернуть
+              вкладку.
+            </p>
+          </div>
         </section>
         </>
       )}

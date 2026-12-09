@@ -5,7 +5,7 @@ import { buildMissingSyllablePuzzle, LessonNumber } from '../../engine/lessons';
 import { LearnerState, orderItemsBySrs } from '../../engine/mastery';
 import { StoryIllustration } from '../StoryIllustration';
 import { scrollPageToTop } from '../../utils/scroll';
-import { playSoftChime, speakRussian } from '../../utils/speech';
+import { playUiChime, speakRussian } from '../../utils/speech';
 import { LessonProgressDots } from './LessonProgressDots';
 import { LessonStepCompleteCard, LessonSubNav } from './LessonSubNav';
 
@@ -125,7 +125,7 @@ export const Level3Words: React.FC<Level3WordsProps> = ({
     setInternalCompletedLessons((prev) => (prev.includes(activeLesson) ? prev : [...prev, activeLesson]));
     onLessonComplete?.(activeLesson);
     setLessonFinished(true);
-    playSoftChime('celebrate', soundEnabled);
+    playUiChime('celebrate');
     scrollPageToTop();
   };
 
@@ -143,7 +143,7 @@ export const Level3Words: React.FC<Level3WordsProps> = ({
     const isCorrect = key === current.illustrationKey;
 
     if (isCorrect) {
-      playSoftChime('success', soundEnabled);
+      playUiChime('success');
       speakRussian(current.word.toLowerCase(), soundEnabled, 0.85, 'word');
       setStatus('success');
       onAttempt({
@@ -155,7 +155,7 @@ export const Level3Words: React.FC<Level3WordsProps> = ({
         unlockedWord: current.word,
       });
     } else {
-      playSoftChime('gentle', soundEnabled);
+      playUiChime('gentle');
       speakRussian('Послушай слово ещё раз!', soundEnabled, 0.9, 'sentence');
       setStatus('retry');
       onAttempt({
@@ -179,7 +179,7 @@ export const Level3Words: React.FC<Level3WordsProps> = ({
       const assembled = next.join('');
       const elapsed = Date.now() - startTime;
       if (assembled === current.word) {
-        playSoftChime('success', soundEnabled);
+        playUiChime('success');
         speakRussian(current.word.toLowerCase(), soundEnabled, 0.85, 'word');
         setStatus('success');
         onAttempt({
@@ -191,7 +191,7 @@ export const Level3Words: React.FC<Level3WordsProps> = ({
           unlockedWord: current.word,
         });
       } else {
-        playSoftChime('gentle', soundEnabled);
+        playUiChime('gentle');
         speakRussian('Попробуй собрать слово ещё раз!', soundEnabled, 0.9, 'sentence');
         setStatus('retry');
       }
@@ -204,7 +204,7 @@ export const Level3Words: React.FC<Level3WordsProps> = ({
     const isCorrect = part === missingPuzzle.missingPart;
 
     if (isCorrect) {
-      playSoftChime('success', soundEnabled);
+      playUiChime('success');
       speakRussian(current.word.toLowerCase(), soundEnabled, 0.85, 'word');
       setStatus('success');
       onAttempt({
@@ -216,7 +216,7 @@ export const Level3Words: React.FC<Level3WordsProps> = ({
         unlockedWord: current.word,
       });
     } else {
-      playSoftChime('gentle', soundEnabled);
+      playUiChime('gentle');
       speakRussian('Послушай слово ещё раз!', soundEnabled, 0.9, 'sentence');
       setStatus('retry');
       onAttempt({

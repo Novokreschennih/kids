@@ -25,10 +25,17 @@ import {
   updatePrimerStep,
 } from './engine/mastery';
 import {
+  applyMusicSettings,
+  clampMusicVolume,
+  initMusicOnUserGesture,
+  setMusicScene,
+} from './utils/audioDirector';
+import {
   getAudioInitState,
   initAudioOnUserGesture,
   isAudioInitialized,
-  playSoftChime,
+  playUiChime,
+  setUiSoundsEnabled,
   subscribeAudioInit,
   subscribeSpeechStatus,
 } from './utils/speech';
@@ -125,6 +132,25 @@ export default function App() {
     saveLearnerState(state);
   }, [state]);
 
+  useEffect(() => {
+    setUiSoundsEnabled(state.settings.uiSoundsEnabled);
+  }, [state.settings.uiSoundsEnabled]);
+
+  useEffect(() => {
+    applyMusicSettings({
+      enabled: state.settings.musicEnabled,
+      volume: state.settings.musicVolume,
+    });
+  }, [state.settings.musicEnabled, state.settings.musicVolume]);
+
+  useEffect(() => {
+    const musicScene =
+      state.settings.musicEnabled && (activeTab === 'map' || activeTab === 'album')
+        ? 'map'
+        : null;
+    setMusicScene(musicScene);
+  }, [activeTab, state.settings.musicEnabled]);
+
   // The app no longer generates name audio. Remove the old IndexedDB cache once.
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -168,6 +194,7 @@ export default function App() {
     };
 
     const handleFirstInteraction = () => {
+      void initMusicOnUserGesture();
       if (isAudioInitialized()) {
         cleanup();
         return;
@@ -195,7 +222,7 @@ export default function App() {
       setAlbumBanner(true);
       setCelebrationTick((t) => t + 1);
       if (isAudioInitialized()) {
-        playSoftChime('celebrate', state.settings.soundEnabled);
+        playUiChime('celebrate');
       }
     }
     prevWordsCountRef.current = nextCount;
@@ -222,6 +249,7 @@ export default function App() {
     if (!isAudioInitialized()) {
       void initAudioOnUserGesture();
     }
+    playUiChime('tap');
     setIsWarmupMode(false);
     setActiveLevel(levelId);
     setLessonStep('picker');
@@ -237,6 +265,7 @@ export default function App() {
     if (!isAudioInitialized()) {
       void initAudioOnUserGesture();
     }
+    playUiChime('tap');
     setIsWarmupMode(true);
     setLessonStep('active');
     scrollPageToTop();
@@ -260,7 +289,7 @@ export default function App() {
         Boolean(params.unlockedWord) && !state.unlockedWords.includes(params.unlockedWord!);
       triggerCelebration();
       setCelebrationTick((t) => t + 1);
-      playSoftChime(isNewWordCollected ? 'celebrate' : 'success', state.settings.soundEnabled);
+      playUiChime(isNewWordCollected ? 'celebrate' : 'success');
     }
     setState((prev) => {
       const recorded = recordPracticeAttempt(prev, params);
@@ -282,6 +311,7 @@ export default function App() {
     if (!isAudioInitialized()) {
       void initAudioOnUserGesture();
     }
+    playUiChime('tap');
     setPrimerInitialLesson(lessonNumber);
     scrollPageToTop();
     setActiveTab('primer');
@@ -323,6 +353,43 @@ export default function App() {
       settings: {
         ...prev.settings,
         [key]: !prev.settings[key],
+      },
+    }));
+  };
+
+  const handleToggleUiSounds = () => {
+    setState((prev) => ({
+      ...prev,
+      settings: {
+        ...prev.settings,
+        uiSoundsEnabled: !prev.settings.uiSoundsEnabled,
+      },
+    }));
+  };
+
+  const handleToggleMusic = () => {
+    const enabling = !state.settings.musicEnabled;
+    if (enabling) {
+      void initMusicOnUserGesture();
+      if (!isAudioInitialized()) {
+        void initAudioOnUserGesture();
+      }
+    }
+    setState((prev) => ({
+      ...prev,
+      settings: {
+        ...prev.settings,
+        musicEnabled: !prev.settings.musicEnabled,
+      },
+    }));
+  };
+
+  const handleUpdateMusicVolume = (volume: number) => {
+    setState((prev) => ({
+      ...prev,
+      settings: {
+        ...prev.settings,
+        musicVolume: clampMusicVolume(volume),
       },
     }));
   };
@@ -612,6 +679,9 @@ export default function App() {
                 }))
               }
               onToggleSetting={handleToggleSetting}
+              onToggleUiSounds={handleToggleUiSounds}
+              onToggleMusic={handleToggleMusic}
+              onUpdateMusicVolume={handleUpdateMusicVolume}
               onToggleVoiceConsent={() =>
                 setState((prev) => ({
                   ...prev,

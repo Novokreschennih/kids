@@ -5,7 +5,7 @@ import { getLevel0TasksForLesson, LessonNumber } from '../../engine/lessons';
 import { getSyllableDotCount, LearnerState, orderItemsBySrs } from '../../engine/mastery';
 import { StoryIllustration } from '../StoryIllustration';
 import { scrollPageToTop } from '../../utils/scroll';
-import { playSoftChime, speakRussian } from '../../utils/speech';
+import { playUiChime, speakRussian } from '../../utils/speech';
 import { LessonProgressDots } from './LessonProgressDots';
 import { LessonStepCompleteCard, LessonSubNav } from './LessonSubNav';
 
@@ -141,7 +141,7 @@ export const Level0Hearing: React.FC<Level0HearingProps> = ({
   };
 
   const handleClap = () => {
-    playSoftChime('tap', soundEnabled);
+    playUiChime('tap');
     setClaps((prev) => (prev >= 5 ? 1 : prev + 1));
   };
 
@@ -152,7 +152,7 @@ export const Level0Hearing: React.FC<Level0HearingProps> = ({
     const elapsed = Date.now() - startTime;
 
     if (isCorrect) {
-      playSoftChime('success', soundEnabled);
+      playUiChime('success');
       speakRussian('Молодец! Верно!', soundEnabled, 0.9, 'sentence');
       setFeedback({ kind: 'success', text: 'Верно!' });
       onAttempt({
@@ -163,7 +163,7 @@ export const Level0Hearing: React.FC<Level0HearingProps> = ({
         responseMs: elapsed,
       });
     } else {
-      playSoftChime('gentle', soundEnabled);
+      playUiChime('gentle');
       speakRussian('Послушай ещё раз!', soundEnabled, 0.9, 'sentence');
       setFeedback({ kind: 'retry', text: 'Слушай ещё раз' });
       onAttempt({
@@ -181,7 +181,7 @@ export const Level0Hearing: React.FC<Level0HearingProps> = ({
       setInternalCompletedLessons((prev) => (prev.includes(activeLesson) ? prev : [...prev, activeLesson]));
       onLessonComplete?.(activeLesson);
       setLessonFinished(true);
-      playSoftChime('celebrate', soundEnabled);
+      playUiChime('celebrate');
       scrollPageToTop();
       return;
     }

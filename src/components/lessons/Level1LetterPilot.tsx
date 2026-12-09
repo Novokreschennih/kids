@@ -17,7 +17,7 @@ import { scrollPageToTop } from '../../utils/scroll';
 import {
   getLocalSpeechClipPath,
   playLocalSpeechSequence,
-  playSoftChime,
+  playUiChime,
   speakRussian,
   stopActiveSpeech,
 } from '../../utils/speech';
@@ -183,7 +183,7 @@ export const Level1LetterPilot: React.FC<Level1LetterPilotProps> = ({
   };
 
   const advanceTrial = () => {
-    playSoftChime('success', soundEnabled);
+    playUiChime('success');
     speakRussian('Молодец! Верно!', soundEnabled, 0.9, 'sentence');
 
     if (trial + 1 < 3) {
@@ -249,7 +249,7 @@ export const Level1LetterPilot: React.FC<Level1LetterPilotProps> = ({
       window.setTimeout(advanceTrial, 450);
     } else {
       setQuizStatus('retry');
-      playSoftChime('gentle', soundEnabled);
+      playUiChime('gentle');
       speakRussian('Послушай ещё раз!', soundEnabled, 0.9, 'sentence');
       reportAttempt(false, 'mirror_confusion');
     }
@@ -265,7 +265,7 @@ export const Level1LetterPilot: React.FC<Level1LetterPilotProps> = ({
       window.setTimeout(advanceTrial, 500);
     } else {
       setDominoStatus('retry');
-      playSoftChime('gentle', soundEnabled);
+      playUiChime('gentle');
       speakRussian('Послушай ещё раз!', soundEnabled, 0.9, 'sentence');
       reportAttempt(false, 'meaning_skip');
     }
@@ -276,14 +276,14 @@ export const Level1LetterPilot: React.FC<Level1LetterPilotProps> = ({
     if (!isTarget) {
       setWrongTile(tileId);
       window.setTimeout(() => setWrongTile(null), 450);
-      playSoftChime('gentle', soundEnabled);
+      playUiChime('gentle');
       reportAttempt(false, 'mirror_confusion');
       return;
     }
     if (foundTiles.includes(tileId)) return;
     const next = [...foundTiles, tileId];
     setFoundTiles(next);
-    playSoftChime('tap', soundEnabled);
+    playUiChime('tap');
     if (next.length >= 2) {
       reportAttempt(true);
       window.setTimeout(advanceTrial, 500);

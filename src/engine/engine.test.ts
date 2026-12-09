@@ -596,6 +596,56 @@ test('theme choice defaults to empty and survives state normalization', () => {
   assert.equal(normalized.settings.themeId, 'heroes');
 });
 
+test('audio settings default safely and normalize legacy or out-of-range values', () => {
+  const initial = createInitialLearnerState(1_000);
+  assert.equal(initial.settings.uiSoundsEnabled, true);
+  assert.equal(initial.settings.musicEnabled, false);
+  assert.equal(initial.settings.musicVolume, 0.4);
+
+  const legacySettings = { ...initial.settings } as Record<string, unknown>;
+  delete legacySettings.uiSoundsEnabled;
+  delete legacySettings.musicEnabled;
+  delete legacySettings.musicVolume;
+  const legacy = normalizeLearnerStateForToday(
+    { ...initial, settings: legacySettings as unknown as typeof initial.settings },
+    1_000
+  );
+  assert.equal(legacy.settings.uiSoundsEnabled, true);
+  assert.equal(legacy.settings.musicEnabled, false);
+  assert.equal(legacy.settings.musicVolume, 0.4);
+
+  const legacyMuted = normalizeLearnerStateForToday(
+    {
+      ...initial,
+      settings: { ...legacySettings, soundEnabled: false } as unknown as typeof initial.settings,
+    },
+    1_000
+  );
+  assert.equal(legacyMuted.settings.uiSoundsEnabled, false);
+
+  const clamped = normalizeLearnerStateForToday(
+    {
+      ...initial,
+      settings: {
+        ...initial.settings,
+        uiSoundsEnabled: false,
+        musicEnabled: true,
+        musicVolume: 5,
+      },
+    },
+    1_000
+  );
+  assert.equal(clamped.settings.uiSoundsEnabled, false);
+  assert.equal(clamped.settings.musicEnabled, true);
+  assert.equal(clamped.settings.musicVolume, 1);
+
+  const negative = normalizeLearnerStateForToday(
+    { ...initial, settings: { ...initial.settings, musicVolume: -2 } },
+    1_000
+  );
+  assert.equal(negative.settings.musicVolume, 0);
+});
+
 test('primer course defines 40 sequential lessons across 7 stages and all 33 letters in methodological order', () => {
   assert.equal(PRIMER_STAGES.length, 7);
   assert.equal(PRIMER_LESSONS.length, 40);

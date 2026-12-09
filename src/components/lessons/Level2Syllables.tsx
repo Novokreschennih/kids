@@ -4,7 +4,7 @@ import { PHONEMES, SYLLABLES, SyllableUnit } from '../../engine/curriculum';
 import { CLOSED_SYLLABLES, getLevel2AudioCatchChoices, LessonNumber } from '../../engine/lessons';
 import { LearnerState, orderItemsBySrs } from '../../engine/mastery';
 import { scrollPageToTop } from '../../utils/scroll';
-import { playSoftChime, speakRussian } from '../../utils/speech';
+import { playUiChime, speakRussian } from '../../utils/speech';
 import { TutorHint } from '../TutorHint';
 import { LessonProgressDots } from './LessonProgressDots';
 import { LessonStepCompleteCard, LessonSubNav } from './LessonSubNav';
@@ -178,7 +178,7 @@ export const Level2Syllables: React.FC<Level2SyllablesProps> = ({
     setInternalCompletedLessons((prev) => (prev.includes(activeLesson) ? prev : [...prev, activeLesson]));
     onLessonComplete?.(activeLesson);
     setLessonFinished(true);
-    playSoftChime('celebrate', soundEnabled);
+    playUiChime('celebrate');
     scrollPageToTop();
   };
 
@@ -263,7 +263,7 @@ export const Level2Syllables: React.FC<Level2SyllablesProps> = ({
     setMerged(true);
     setDragProgress(1);
     setIsDragging(false);
-    playSoftChime('tap', soundEnabled);
+    playUiChime('tap');
     speakRussian(current.syllable.toLowerCase(), soundEnabled, 0.78, 'syllable');
   };
 
@@ -308,7 +308,7 @@ export const Level2Syllables: React.FC<Level2SyllablesProps> = ({
       setMerged(true);
       setDragProgress(1);
       setIsDragging(false);
-      playSoftChime('tap', soundEnabled);
+      playUiChime('tap');
       speakRussian(current.syllable.toLowerCase(), soundEnabled, 0.78, 'syllable');
     }
   };
@@ -330,7 +330,7 @@ export const Level2Syllables: React.FC<Level2SyllablesProps> = ({
     setActiveSoundTile(null);
 
     if (chosen.id === current.id) {
-      playSoftChime('success', soundEnabled);
+      playUiChime('success');
       speakRussian(chosen.syllable.toLowerCase(), soundEnabled, 0.8, 'syllable');
       setQuizState('correct');
       onAttempt({
@@ -341,7 +341,7 @@ export const Level2Syllables: React.FC<Level2SyllablesProps> = ({
         responseMs: elapsed,
       });
     } else {
-      playSoftChime('gentle', soundEnabled);
+      playUiChime('gentle');
       speakRussian('Послушай ещё раз!', soundEnabled, 0.9, 'sentence');
       setQuizState('retry');
       onAttempt({
@@ -381,7 +381,7 @@ export const Level2Syllables: React.FC<Level2SyllablesProps> = ({
   const handleClosedChoice = (choice: string) => {
     const elapsed = Date.now() - startTime;
     if (choice === closedUnit.syllable) {
-      playSoftChime('success', soundEnabled);
+      playUiChime('success');
       speakRussian(closedUnit.spokenText, soundEnabled, 0.78, 'word');
       setClosedQuizState('correct');
       onAttempt({
@@ -392,7 +392,7 @@ export const Level2Syllables: React.FC<Level2SyllablesProps> = ({
         responseMs: elapsed,
       });
     } else {
-      playSoftChime('gentle', soundEnabled);
+      playUiChime('gentle');
       speakRussian('Послушай ещё раз!', soundEnabled, 0.9, 'sentence');
       setClosedQuizState('retry');
       onAttempt({
@@ -410,7 +410,7 @@ export const Level2Syllables: React.FC<Level2SyllablesProps> = ({
     setCatchSelectedId(choice.id);
     const elapsed = Date.now() - startTime;
     if (choice.id === catchTarget.id) {
-      playSoftChime('success', soundEnabled);
+      playUiChime('success');
       speakRussian(choice.syllable.toLowerCase(), soundEnabled, 0.8, 'syllable');
       setCatchState('correct');
       onAttempt({
@@ -421,7 +421,7 @@ export const Level2Syllables: React.FC<Level2SyllablesProps> = ({
         responseMs: elapsed,
       });
     } else {
-      playSoftChime('gentle', soundEnabled);
+      playUiChime('gentle');
       speakRussian('Послушай ещё раз!', soundEnabled, 0.9, 'sentence');
       setCatchState('retry');
       onAttempt({
@@ -831,7 +831,7 @@ export const Level2Syllables: React.FC<Level2SyllablesProps> = ({
                 type="button"
                 onClick={() => {
                   setClosedMerged(true);
-                  playSoftChime('tap', soundEnabled);
+                  playUiChime('tap');
                   speakRussian(closedUnit.spokenText, soundEnabled, 0.78, 'word');
                 }}
                 className="btn-toy inline-flex min-h-11 items-center gap-2 px-6 py-3 rounded-2xl bg-indigo-500 text-white font-display font-extrabold border-b-4 border-indigo-700 hover:bg-indigo-600 cursor-pointer"

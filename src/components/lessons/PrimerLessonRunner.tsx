@@ -17,7 +17,7 @@ import {
 } from '../../engine/primerCourse';
 import { ErrorPatternId, LearnerState } from '../../engine/mastery';
 import { scrollPageToTop } from '../../utils/scroll';
-import { playSoftChime, speakRussian } from '../../utils/speech';
+import { playUiChime, speakRussian } from '../../utils/speech';
 import { ConfettiBurst } from '../ConfettiBurst';
 import { PrimerInstruction } from '../PrimerInstruction';
 import { StoryIllustration } from '../StoryIllustration';
@@ -123,7 +123,7 @@ export const PrimerLessonRunner: React.FC<PrimerLessonRunnerProps> = ({
       setLessonFinished(true);
       setShowConfetti(true);
       onCompleteLesson(lessonNumber);
-      playSoftChime('celebrate', soundEnabled);
+      playUiChime('celebrate');
       scrollPageToTop();
     }
   };
@@ -151,7 +151,7 @@ export const PrimerLessonRunner: React.FC<PrimerLessonRunnerProps> = ({
       });
     } else {
       setFeedback({ ok: false, text: retryText });
-      playSoftChime('gentle', soundEnabled);
+      playUiChime('gentle');
       onAttempt({
         itemId,
         label,

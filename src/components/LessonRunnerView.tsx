@@ -4,7 +4,7 @@ import { getPetProgress } from '../engine/gamification';
 import { LessonNumber } from '../engine/lessons';
 import { ErrorPatternId, isCurriculumLevelComplete, LearnerState, LetterPilotProgress } from '../engine/mastery';
 import { scrollPageToTop } from '../utils/scroll';
-import { playSoftChime } from '../utils/speech';
+import { playUiChime } from '../utils/speech';
 import { ConfettiBurst } from './ConfettiBurst';
 import { FireflyIcon } from './FireflyIcon';
 import { LessonPickerView } from './LessonPickerView';
@@ -106,7 +106,7 @@ export const LessonRunnerView: React.FC<LessonRunnerViewProps> = ({
     scrollPageToTop();
     if (isLevelSuccess) {
       triggerConfetti();
-      playSoftChime('celebrate', state.settings.soundEnabled);
+      playUiChime('celebrate');
     }
   };
 

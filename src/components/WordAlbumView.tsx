@@ -5,7 +5,7 @@ import { getCompanionChapters } from '../engine/gamification';
 import { LearnerState } from '../engine/mastery';
 import { ConfettiBurst } from './ConfettiBurst';
 import { StoryIllustration } from './StoryIllustration';
-import { isAudioInitialized, playSoftChime, speakRussian } from '../utils/speech';
+import { isAudioInitialized, playUiChime, speakRussian } from '../utils/speech';
 
 interface WordAlbumViewProps {
   state: LearnerState;
@@ -23,7 +23,7 @@ export const WordAlbumView: React.FC<WordAlbumViewProps> = ({ state, onGoToWords
     if (allWordsUnlocked) {
       setShowConfetti(true);
       if (isAudioInitialized()) {
-        playSoftChime('celebrate', state.settings.soundEnabled);
+        playUiChime('celebrate');
       }
     }
   }, [allWordsUnlocked, state.settings.soundEnabled]);

@@ -14,7 +14,7 @@ import {
   LearnerState,
   WarmupExercise,
 } from '../../engine/mastery';
-import { playSoftChime, speakRussian } from '../../utils/speech';
+import { playUiChime, speakRussian } from '../../utils/speech';
 import { StoryIllustration } from '../StoryIllustration';
 import { FireflyIcon } from '../FireflyIcon';
 import { scrollPageToTop } from '../../utils/scroll';
@@ -184,7 +184,7 @@ export const WarmupLesson: React.FC<WarmupLessonProps> = ({
         speakRussian('Молодец! Верно!', soundEnabled, 0.9, 'sentence');
       }
     } else {
-      playSoftChime('gentle', soundEnabled);
+      playUiChime('gentle');
       setStatus('retry');
       if (retryTimerRef.current !== null) {
         window.clearTimeout(retryTimerRef.current);

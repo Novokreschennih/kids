@@ -26,7 +26,7 @@ import { getAiAuthHeaders } from '../../utils/accountSession';
 import { scrollPageToTop } from '../../utils/scroll';
 import { loadAiStories, saveAiStory } from '../../utils/storyLibrary';
 import {
-  playSoftChime,
+  playUiChime,
   speakRussian,
   startRussianRecognition,
   SpeechRecognitionHandle,
@@ -182,7 +182,7 @@ export const Level5Fluency: React.FC<Level5FluencyProps> = ({
     setInternalCompletedLessons((prev) => (prev.includes(activeLesson) ? prev : [...prev, activeLesson]));
     onLessonComplete?.(activeLesson);
     setLessonFinished(true);
-    playSoftChime('celebrate', soundEnabled);
+    playUiChime('celebrate');
     scrollPageToTop();
   };
 
@@ -265,7 +265,7 @@ export const Level5Fluency: React.FC<Level5FluencyProps> = ({
         const evaluated = evaluateAsrAttempt(currentSentence, transcript, confidence);
         setAsrFeedback({ ...evaluated, transcript });
         if (evaluated.status === 'accepted') {
-          playSoftChime('success', soundEnabled);
+          playUiChime('success');
         }
       },
       onError: () => {
@@ -305,7 +305,7 @@ export const Level5Fluency: React.FC<Level5FluencyProps> = ({
   };
 
   const handleParentConfirm = () => {
-    playSoftChime('success', soundEnabled);
+    playUiChime('success');
     setAsrFeedback({
       status: 'accepted',
       feedback: 'Чтение подтверждено! Молодец, что читаешь выразительно.',
@@ -330,11 +330,11 @@ export const Level5Fluency: React.FC<Level5FluencyProps> = ({
       responseMs: 2500,
     });
     if (isCorrect) {
-      playSoftChime('success', soundEnabled);
+      playUiChime('success');
       setQuestionSolved(true);
       onStoryComplete(story.id);
     } else {
-      playSoftChime('gentle', soundEnabled);
+      playUiChime('gentle');
     }
   };
 
@@ -409,11 +409,11 @@ export const Level5Fluency: React.FC<Level5FluencyProps> = ({
         responseMs: 2500,
       });
       if (isCorrect) {
-        playSoftChime('success', soundEnabled);
+        playUiChime('success');
         setSeqResult('success');
         onStoryComplete(seqStory.id);
       } else {
-        playSoftChime('gentle', soundEnabled);
+        playUiChime('gentle');
         speakRussian('Послушай ещё раз!', soundEnabled, 0.9, 'sentence');
         setSeqResult('retry');
       }
@@ -439,12 +439,12 @@ export const Level5Fluency: React.FC<Level5FluencyProps> = ({
       responseMs: 2200,
     });
     if (isCorrect) {
-      playSoftChime('success', soundEnabled);
+      playUiChime('success');
       speakRussian('Молодец! Верно!', soundEnabled, 0.9, 'sentence');
       setClaimResult('success');
       onStoryComplete(claim.storyId);
     } else {
-      playSoftChime('gentle', soundEnabled);
+      playUiChime('gentle');
       speakRussian('Послушай ещё раз!', soundEnabled, 0.9, 'sentence');
       setClaimResult('retry');
     }

@@ -15,7 +15,7 @@ import {
 } from '../../engine/mastery';
 import { StoryIllustration } from '../StoryIllustration';
 import { scrollPageToTop } from '../../utils/scroll';
-import { playSoftChime, speakRussian } from '../../utils/speech';
+import { playUiChime, speakRussian } from '../../utils/speech';
 import { LessonStepCompleteCard, LessonSubNav } from './LessonSubNav';
 
 const SAMPLE_WORD_ILLUSTRATIONS: Record<string, IllustrationKey> = {
@@ -229,7 +229,7 @@ export const Level1Letters: React.FC<Level1LettersProps> = ({
   const finishCurrentLesson = () => {
     setCompletedLessons((prev) => (prev.includes(activeLesson) ? prev : [...prev, activeLesson]));
     setLessonFinished(true);
-    playSoftChime('celebrate', soundEnabled);
+    playUiChime('celebrate');
     scrollPageToTop();
   };
 
@@ -273,7 +273,7 @@ export const Level1Letters: React.FC<Level1LettersProps> = ({
     ctx.stroke();
     if (!hasTraced && evaluateStrokeTraceCoverage(unit.strokes, paintedPointsRef.current)) {
       setHasTraced(true);
-      playSoftChime('success', soundEnabled);
+      playUiChime('success');
       speakRussian('Отлично обведено!', soundEnabled, 0.9, 'sentence');
     }
   };
@@ -302,7 +302,7 @@ export const Level1Letters: React.FC<Level1LettersProps> = ({
   const handleQuizSelect = (chosen: PhonemeUnit) => {
     const elapsed = Date.now() - startTime;
     if (chosen.id === unit.id) {
-      playSoftChime('success', soundEnabled);
+      playUiChime('success');
       speakRussian(chosen.soundCue, soundEnabled, 0.78, 'phoneme');
       setQuizResult('correct');
       onAttempt({
@@ -313,7 +313,7 @@ export const Level1Letters: React.FC<Level1LettersProps> = ({
         responseMs: elapsed,
       });
     } else {
-      playSoftChime('gentle', soundEnabled);
+      playUiChime('gentle');
       speakRussian('Послушай ещё раз!', soundEnabled, 0.9, 'sentence');
       setQuizResult('retry');
       const isMirror = Boolean(unit.mirrorPairs?.includes(chosen.letter));
@@ -332,7 +332,7 @@ export const Level1Letters: React.FC<Level1LettersProps> = ({
     setDominoSelectedId(optId);
     const elapsed = Date.now() - startTime;
     if (isCorrect) {
-      playSoftChime('success', soundEnabled);
+      playUiChime('success');
       speakRussian(audioText, soundEnabled, 0.85, 'word');
       setDominoStatus('success');
       onAttempt({
@@ -343,7 +343,7 @@ export const Level1Letters: React.FC<Level1LettersProps> = ({
         responseMs: elapsed,
       });
     } else {
-      playSoftChime('gentle', soundEnabled);
+      playUiChime('gentle');
       speakRussian('Послушай ещё раз!', soundEnabled, 0.9, 'sentence');
       setDominoStatus('retry');
       onAttempt({
@@ -365,7 +365,7 @@ export const Level1Letters: React.FC<Level1LettersProps> = ({
       const nextFound = [...foundTileIds, tileId];
       setFoundTileIds(nextFound);
       setWrongTileId(null);
-      playSoftChime('success', soundEnabled);
+      playUiChime('success');
       if (nextFound.length >= detectiveRound.targetCount) {
         speakRussian('Молодец! Верно!', soundEnabled, 0.9, 'sentence');
         onAttempt({
@@ -380,7 +380,7 @@ export const Level1Letters: React.FC<Level1LettersProps> = ({
       }
     } else {
       setWrongTileId(tileId);
-      playSoftChime('gentle', soundEnabled);
+      playUiChime('gentle');
       speakRussian('Послушай ещё раз!', soundEnabled, 0.9, 'sentence');
       const isMirror = Boolean(detectiveTarget.mirrorPairs?.includes(letter));
       onAttempt({

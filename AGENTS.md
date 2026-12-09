@@ -64,6 +64,16 @@ AI-разбор для родителя, TTS и PRO-лицензии.
   умолчанию `true`) отключает автоматическое вступление. В «Разминке дня» и
   шагах Букваря текст задания и целевые единицы **не** запускаются сами:
   инструкция и звук играют только по явному нажатию.
+- Музыка и звуки интерфейса: `src/utils/audioDirector.ts` — отдельная шина
+  фоновой музыки. Оригинальный эмбиент `public/audio/music/map-ambient.mp3`
+  (32 с, синтезирован скриптом `scripts/generate-ambient-music.ts`) звучит
+  только на карте и в альбоме, по умолчанию **выключен**. В уроках, Букваре,
+  разминке и кабинете родителя музыки нет. Музыка плавно приглушается при
+  речи/TTS, ставится на паузу при скрытой вкладке и запускается только после
+  жеста пользователя. Настройки `uiSoundsEnabled`, `musicEnabled` и
+  `musicVolume` (0–1) хранятся в `LearnerSettings`; старые сохранения
+  нормализуются безопасно. Короткие сигналы интерфейса (`playUiChime`) не
+  зависят от настройки озвучки уроков `soundEnabled`.
 - Level 1 — пилот буквенных юнитов: 5 гласных (А, О, У, Ы, И), для каждой
   3 шага (знакомство → домино → сыщик) по 3 попытки. Прогресс —
   `LearnerState.letterPilot`, компонент `Level1LetterPilot`, данные
@@ -152,7 +162,7 @@ AI-разбор для родителя, TTS и PRO-лицензии.
 ```bash
 npm run dev      # tsx server.ts, локальный Express + Vite
 npm run lint     # tsc --noEmit
-npm test         # engine + speech + AI access tests
+npm test         # engine + speech + audio director + AI access tests
 npm run build    # vite build
 npm run preview  # preview dist
 

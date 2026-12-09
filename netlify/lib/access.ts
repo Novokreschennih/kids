@@ -2,7 +2,6 @@ import { getStore } from '@netlify/blobs';
 import { jsonResponse } from './polza';
 
 const DEFAULT_API_BASE = 'https://d5dpl74ujr4hjmhhvo5j.uvah0e6r.apigw.yandexcloud.net';
-const API_BASE = (process.env.SLOGOMIR_API_URL || DEFAULT_API_BASE).replace(/\/+$/, '');
 const ENTITLEMENT_TTL_MS = 60_000;
 const ENTITLEMENT_TIMEOUT_MS = 5_000;
 const QUOTA_STORE = 'slogomir-ai-quota';
@@ -62,6 +61,10 @@ interface EntitlementCacheEntry extends AiAccess {
 
 const entitlementCache = new Map<string, EntitlementCacheEntry>();
 
+function apiBase(): string {
+  return (process.env.SLOGOMIR_API_URL || DEFAULT_API_BASE).replace(/\/+$/, '');
+}
+
 function bearerToken(req: Request): string {
   const header = (req.headers.get('authorization') || '').trim();
   const match = /^Bearer\s+(.+)$/i.exec(header);
@@ -104,7 +107,7 @@ function hasDevice(license: LicensePayload, deviceId: string): boolean {
 async function fetchEntitlement(token: string, deviceId: string): Promise<AiAccess> {
   let response: Response;
   try {
-    response = await fetch(`${API_BASE}/license/status`, {
+    response = await fetch(`${apiBase()}/license/status`, {
       method: 'GET',
       headers: {
         Authorization: `Bearer ${token}`,
@@ -225,6 +228,19 @@ interface QuotaRecord {
   counts?: unknown;
 }
 
+/** Minimal Blobs surface used by the quota writer; injectable for tests. */
+export interface QuotaStore {
+  getWithMetadata(
+    key: string,
+    options: { type: 'json'; consistency: 'strong' }
+  ): Promise<{ data: unknown; etag?: string } | null>;
+  setJSON(
+    key: string,
+    value: unknown,
+    options: { onlyIfNew?: true; onlyIfMatch?: string }
+  ): Promise<{ modified?: boolean } | void>;
+}
+
 function readCounts(record: QuotaRecord | null, day: string): Record<AiAction, number> {
   const counts = record?.counts as Partial<Record<AiAction, unknown>> | undefined;
   const sameDay = record?.day === day;
@@ -241,12 +257,13 @@ function readCounts(record: QuotaRecord | null, day: string): Record<AiAction, n
  */
 export async function consumeAiQuota(
   access: AiAccess,
-  action: AiAction
+  action: AiAction,
+  storeOverride?: QuotaStore
 ): Promise<{ limit: number; remaining: number }> {
   const limit = dailyLimit(action);
-  let store: ReturnType<typeof getStore>;
+  let store: QuotaStore;
   try {
-    store = getStore(QUOTA_STORE, { consistency: 'strong' });
+    store = storeOverride ?? (getStore(QUOTA_STORE, { consistency: 'strong' }) as QuotaStore);
   } catch {
     throw new AiAccessError(
       503,

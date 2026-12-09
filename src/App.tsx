@@ -146,7 +146,7 @@ export default function App() {
   useEffect(() => {
     const musicScene =
       state.settings.musicEnabled && (activeTab === 'map' || activeTab === 'album')
-        ? 'map'
+        ? activeTab
         : null;
     setMusicScene(musicScene);
   }, [activeTab, state.settings.musicEnabled]);

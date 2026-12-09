@@ -12,18 +12,27 @@ export type MusicScene = 'map' | 'album';
 
 export const MUSIC_DEFAULT_VOLUME = 0.4;
 
-const MUSIC_URL = '/audio/music/map-ambient.mp3';
-/** Skip the crossfaded intro on first start so music becomes audible quickly. */
-const MUSIC_START_OFFSET_SECONDS = 4;
+type MusicTrack = {
+  url: string;
+  /** Start position inside the loop, in seconds. */
+  startOffset: number;
+};
+
+const MUSIC_TRACKS: Record<MusicScene, MusicTrack> = {
+  // Skip the crossfaded intro on the map track so music becomes audible quickly.
+  map: { url: '/audio/music/map-ambient.mp3', startOffset: 4 },
+  album: { url: '/audio/music/album-ambient.mp3', startOffset: 0 },
+};
 const MUSIC_DUCK_FACTOR = 0.2;
 const FADE_TIME_CONSTANT = 0.08;
 const STOP_FADE_SECONDS = 0.35;
 
 let context: AudioContext | null = null;
 let musicGain: GainNode | null = null;
-let musicBuffer: AudioBuffer | null = null;
 let musicSource: AudioBufferSourceNode | null = null;
-let loadPromise: Promise<AudioBuffer | null> | null = null;
+let musicSourceGain: GainNode | null = null;
+const musicBuffers = new Map<MusicScene, AudioBuffer>();
+const loadPromises = new Map<MusicScene, Promise<AudioBuffer | null>>();
 let userActivated = false;
 let pageHidden = typeof document !== 'undefined' ? document.hidden === true : false;
 let currentScene: MusicScene | null = null;
@@ -115,27 +124,34 @@ function handleVisibilityChange(): void {
     .catch(() => undefined);
 }
 
-async function loadMusicBuffer(ctx: AudioContext): Promise<AudioBuffer | null> {
-  if (musicBuffer) return musicBuffer;
-  if (loadPromise) return loadPromise;
+async function loadMusicBuffer(
+  ctx: AudioContext,
+  scene: MusicScene,
+): Promise<AudioBuffer | null> {
+  const cached = musicBuffers.get(scene);
+  if (cached) return cached;
+  const pending = loadPromises.get(scene);
+  if (pending) return pending;
 
-  loadPromise = fetch(MUSIC_URL)
+  const promise = fetch(MUSIC_TRACKS[scene].url)
     .then((res) => (res.ok ? res.arrayBuffer() : null))
     .then((raw) => (raw ? ctx.decodeAudioData(raw) : null))
     .then((buffer) => {
-      if (buffer) musicBuffer = buffer;
+      if (buffer) musicBuffers.set(scene, buffer);
       return buffer;
     })
     .catch(() => null)
     .finally(() => {
-      loadPromise = null;
+      loadPromises.delete(scene);
     });
 
-  return loadPromise;
+  loadPromises.set(scene, promise);
+  return promise;
 }
 
 async function ensureMusicSource(): Promise<void> {
-  if (!shouldPlay()) return;
+  const scene = currentScene;
+  if (!shouldPlay() || scene === null) return;
   const ctx = getOrCreateContext();
   if (!ctx) return;
 
@@ -148,28 +164,43 @@ async function ensureMusicSource(): Promise<void> {
   }
   if (!shouldPlay()) return;
 
-  const buffer = await loadMusicBuffer(ctx);
-  if (!buffer || !shouldPlay() || musicSource) return;
+  const buffer = await loadMusicBuffer(ctx, scene);
+  if (!buffer || !shouldPlay() || currentScene !== scene || musicSource) return;
 
+  const track = MUSIC_TRACKS[scene];
   try {
     const source = ctx.createBufferSource();
     source.buffer = buffer;
     source.loop = true;
     source.onended = () => {
-      if (musicSource === source) musicSource = null;
+      if (musicSource === source) {
+        musicSource = null;
+        musicSourceGain = null;
+      }
     };
-    if (musicGain) source.connect(musicGain);
+
+    // Per-source gain lets the old scene fade out independently while the
+    // new scene starts, without dropping the shared volume/duck gain.
+    const sourceGain = ctx.createGain();
+    sourceGain.gain.value = 1;
+    if (musicGain) sourceGain.connect(musicGain);
+    source.connect(sourceGain);
+
     applyGain();
-    source.start(0, buffer.duration > MUSIC_START_OFFSET_SECONDS ? MUSIC_START_OFFSET_SECONDS : 0);
+    source.start(0, buffer.duration > track.startOffset ? track.startOffset : 0);
     musicSource = source;
+    musicSourceGain = sourceGain;
   } catch {
     musicSource = null;
+    musicSourceGain = null;
   }
 }
 
 function stopMusicSource(): void {
   const source = musicSource;
+  const sourceGain = musicSourceGain;
   musicSource = null;
+  musicSourceGain = null;
   if (!source) {
     applyGain();
     return;
@@ -179,8 +210,11 @@ function stopMusicSource(): void {
   if (ctx) {
     try {
       const now = ctx.currentTime;
-      musicGain?.gain.cancelScheduledValues(now);
-      musicGain?.gain.setTargetAtTime(0, now, 0.06);
+      if (sourceGain) {
+        sourceGain.gain.cancelScheduledValues(now);
+        sourceGain.gain.setTargetAtTime(0, now, 0.06);
+      }
+      applyGain();
       source.stop(now + STOP_FADE_SECONDS);
       return;
     } catch {
@@ -217,11 +251,10 @@ export function setMusicVolume(volume: number): void {
 export function setMusicScene(scene: MusicScene | null): void {
   if (currentScene === scene) return;
   currentScene = scene;
-  if (!scene) {
-    stopMusicSource();
-  } else {
-    void ensureMusicSource();
-  }
+  // Fade out the previous scene before loading the next one; this also makes
+  // a map -> album switch replace the loop instead of keeping the old source.
+  stopMusicSource();
+  if (scene) void ensureMusicSource();
 }
 
 export function applyMusicSettings(settings: { enabled: boolean; volume: number }): void {
@@ -296,9 +329,10 @@ export function __resetAudioDirectorForTests(): void {
   visibilityListenerAttached = false;
   context = null;
   musicGain = null;
-  musicBuffer = null;
   musicSource = null;
-  loadPromise = null;
+  musicSourceGain = null;
+  musicBuffers.clear();
+  loadPromises.clear();
   userActivated = false;
   pageHidden = false;
   currentScene = null;

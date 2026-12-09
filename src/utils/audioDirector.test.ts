@@ -29,6 +29,7 @@ function setupMockMusicBrowser() {
 
   const gainTargets: number[] = [];
   const sources: MockSource[] = [];
+  const fetchUrls: string[] = [];
   const documentListeners = new Map<string, () => void>();
   let resumed = 0;
   let suspended = 0;
@@ -100,14 +101,18 @@ function setupMockMusicBrowser() {
     AudioContext: MockAudioContext,
   };
   (globalThis as unknown as { document: unknown }).document = fakeDocument;
-  (globalThis as unknown as { fetch: typeof fetch }).fetch = (async () => ({
-    ok: true,
-    arrayBuffer: async () => new ArrayBuffer(8),
-  })) as unknown as typeof fetch;
+  (globalThis as unknown as { fetch: typeof fetch }).fetch = (async (input: unknown) => {
+    fetchUrls.push(String(input));
+    return {
+      ok: true,
+      arrayBuffer: async () => new ArrayBuffer(8),
+    };
+  }) as unknown as typeof fetch;
 
   return {
     gainTargets,
     sources,
+    fetchUrls,
     fakeDocument,
     getResumed: () => resumed,
     getSuspended: () => suspended,
@@ -129,6 +134,41 @@ test('music waits for a user gesture and starts the loop on the map', async () =
   assert.equal(mock.sources.length, 1);
   assert.equal(mock.sources[0].loop, true);
   assert.deepEqual(mock.sources[0].started, [{ when: 0, offset: 4 }]);
+});
+
+test('the album screen uses its own loop from the beginning', async () => {
+  const mock = setupMockMusicBrowser();
+
+  applyMusicSettings({ enabled: true, volume: 0.5 });
+  setMusicScene('album');
+  await initMusicOnUserGesture();
+
+  assert.deepEqual(mock.fetchUrls, ['/audio/music/album-ambient.mp3']);
+  assert.equal(mock.sources.length, 1);
+  assert.equal(mock.sources[0].loop, true);
+  assert.deepEqual(mock.sources[0].started, [{ when: 0, offset: 0 }]);
+});
+
+test('switching from the map to the album stops the old loop and starts the new one', async () => {
+  const mock = setupMockMusicBrowser();
+
+  applyMusicSettings({ enabled: true, volume: 0.5 });
+  setMusicScene('map');
+  await initMusicOnUserGesture();
+  assert.equal(mock.sources.length, 1);
+
+  setMusicScene('album');
+  await new Promise((resolve) => setTimeout(resolve, 10));
+
+  assert.deepEqual(mock.fetchUrls, [
+    '/audio/music/map-ambient.mp3',
+    '/audio/music/album-ambient.mp3',
+  ]);
+  assert.equal(mock.sources.length, 2);
+  assert.equal(mock.sources[0].stoppedAt, 10.35);
+  assert.deepEqual(mock.sources[1].started, [{ when: 0, offset: 0 }]);
+  assert.equal(getMusicDebugState().scene, 'album');
+  assert.equal(getMusicDebugState().hasSource, true);
 });
 
 test('music stays off when disabled and stops when the scene is left', async () => {

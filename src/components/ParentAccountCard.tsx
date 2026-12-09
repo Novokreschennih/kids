@@ -157,6 +157,22 @@ export const ParentAccountCard: React.FC = () => {
     }
   };
 
+  const handleActivateStoredLicense = async (targetLicenseKey: string) => {
+    if (!session || busy) return;
+    setBusy(`activate:${targetLicenseKey}`);
+    setError(null);
+    setNotice(null);
+    try {
+      const result = await activateLicense(session.token, targetLicenseKey);
+      setAccount(result.account);
+      setNotice('Лицензия активирована на этом устройстве.');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Не удалось активировать лицензию.');
+    } finally {
+      setBusy(null);
+    }
+  };
+
   const handleDeactivate = async (targetLicenseKey: string, targetDeviceId: string) => {
     if (!session || busy) return;
     setBusy(`device:${targetDeviceId}`);
@@ -352,7 +368,16 @@ export const ParentAccountCard: React.FC = () => {
         </div>
       ) : account?.licenses.length ? (
         <div className="mt-5 space-y-4">
-          {account.licenses.map((license) => (
+          {account.licenses.map((license) => {
+            const currentDeviceId = deviceId();
+            const boundToThisDevice = license.devices.some(
+              (device) => device.deviceId === currentDeviceId
+            );
+            const canActivateHere =
+              license.status === 'active' &&
+              !boundToThisDevice &&
+              license.devices.length < license.maxDevices;
+            return (
             <div key={license.licenseKey} className="rounded-2xl border border-slate-200 bg-slate-50/70 p-4">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
@@ -382,6 +407,30 @@ export const ParentAccountCard: React.FC = () => {
                 </div>
                 <div>Профили детей: до {license.childLimit}</div>
               </div>
+              {license.status === 'active' && !boundToThisDevice && (
+                <div className="mt-3">
+                  {canActivateHere ? (
+                    <button
+                      type="button"
+                      onClick={() => handleActivateStoredLicense(license.licenseKey)}
+                      disabled={Boolean(busy)}
+                      className="btn-toy inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-xl border border-emerald-300 bg-emerald-50 px-3 py-2 text-xs font-extrabold text-emerald-900 hover:bg-emerald-100 disabled:opacity-60 cursor-pointer"
+                    >
+                      {busy === `activate:${license.licenseKey}` ? (
+                        <Loader2 className="h-4 w-4 animate-spin" />
+                      ) : (
+                        <KeyRound className="h-4 w-4" />
+                      )}
+                      Активировать на этом устройстве
+                    </button>
+                  ) : (
+                    <div className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-900">
+                      Достигнут лимит устройств. Отвяжите одно из устройств ниже, чтобы
+                      активировать лицензию здесь.
+                    </div>
+                  )}
+                </div>
+              )}
               <div className="mt-3 space-y-2">
                 {license.devices.map((device) => (
                   <div key={device.deviceId} className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-white border border-slate-200 px-3 py-2">
@@ -408,7 +457,8 @@ export const ParentAccountCard: React.FC = () => {
                 )}
               </div>
             </div>
-          ))}
+            );
+          })}
         </div>
       ) : (
         <div className="mt-5 rounded-2xl border border-dashed border-sky-300 bg-sky-50/60 p-4 text-sm text-slate-700">

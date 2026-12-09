@@ -28,7 +28,10 @@
 
 ```bash
 node deliverables/album-ambient/synthesize-album-ambient.mjs deliverables/album-ambient
+cp deliverables/album-ambient/album-ambient-v2.mp3 public/audio/music/album-ambient.mp3
 ```
 
 Скрипт воспроизводим (фиксированные seed), требует `ffmpeg` с `libmp3lame`.
-MIDI-файлы и осциллограммы приложены для проверки структуры.
+MIDI-файлы и осциллограммы приложены для проверки структуры. Декодирование
+проверено в Chromium при 32 кГц: длительность ровно 46.08 с, без ведущей и
+хвостовой тишины.

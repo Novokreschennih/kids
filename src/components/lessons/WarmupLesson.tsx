@@ -64,6 +64,10 @@ const LABELS_RU: Record<IllustrationKey, string> = {
   screw: 'Винт',
   smoke: 'Дым',
   sofa: 'Диван',
+  water: 'Вода',
+  mint: 'Мята',
+  pit: 'Яма',
+  uncle: 'Дядя',
 };
 
 const NON_SINGLE_SOUND_IDS = new Set(['ph_hard_sign', 'ph_soft_sign']);

@@ -72,7 +72,11 @@ export type IllustrationKey =
   | 'cotton'
   | 'screw'
   | 'smoke'
-  | 'sofa';
+  | 'sofa'
+  | 'water'
+  | 'mint'
+  | 'pit'
+  | 'uncle';
 
 export interface WordUnit {
   id: string;

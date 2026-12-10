@@ -35,6 +35,10 @@ const IMAGE_MAP: Partial<Record<IllustrationKey, string>> = {
   screw: '/src/assets/images/word_card_screw.jpg',
   smoke: '/src/assets/images/word_card_smoke.jpg',
   sofa: '/src/assets/images/word_card_sofa.jpg',
+  water: '/src/assets/images/word_card_water.jpg',
+  mint: '/src/assets/images/word_card_mint.jpg',
+  pit: '/src/assets/images/word_card_pit.jpg',
+  uncle: '/src/assets/images/word_card_uncle.jpg',
 };
 
 export const StoryIllustration: React.FC<StoryIllustrationProps> = ({

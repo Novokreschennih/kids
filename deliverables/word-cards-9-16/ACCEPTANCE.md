@@ -4,12 +4,12 @@
 
 ## Итог
 
-Принято **12 из 16** карточек. Все 8 калибровочных карточек входят в партию:
+Принято **16 из 16** карточек. Все 8 калибровочных карточек входят в партию:
 `dad`, `bow`, `peony`, `banana`, `fog`, `python`, `willow`, `sofa`.
 
-Не приняты и ждут третьей партии: `water` (вода), `mint` (мята),
-`pit` (яма), `uncle` (дядя). В `manifest.csv` они честно помечены
-`pending_batch_3`; файлов для них в партии нет.
+Третья партия догружена и принята: `water` (вода), `mint` (мята),
+`pit` (яма), `uncle` (дядя). В `manifest.csv` все четыре строки переведены
+в `ready`; для визуальной сверки добавлен `contact-sheet.jpg`.
 
 ## Принятые файлы
 
@@ -27,6 +27,10 @@
 | `screw` | винт | 13 | `word_card_screw.jpg` | `src/assets/images/word_card_screw.jpg` |
 | `smoke` | дым | 14 | `word_card_smoke.jpg` | `src/assets/images/word_card_smoke.jpg` |
 | `sofa` | диван | 14 | `word_card_sofa.jpg` | `src/assets/images/word_card_sofa.jpg` |
+| `water` | вода | 14 | `word_card_water.jpg` | `src/assets/images/word_card_water.jpg` |
+| `mint` | мята | 16 | `word_card_mint.jpg` | `src/assets/images/word_card_mint.jpg` |
+| `pit` | яма | 16 | `word_card_pit.jpg` | `src/assets/images/word_card_pit.jpg` |
+| `uncle` | дядя | 16 | `word_card_uncle.jpg` | `src/assets/images/word_card_uncle.jpg` |
 
 ## Проверка
 
@@ -42,8 +46,8 @@
 
 ## Что изменено в коде
 
-- 12 ключей добавлены в `IllustrationKey` (`src/engine/curriculum.ts`).
-- Поставки скопированы в `src/assets/images/word_card_<key>.jpg`.
+- 16 ключей добавлены в `IllustrationKey` (`src/engine/curriculum.ts`).
+- Все поставки скопированы в `src/assets/images/word_card_<key>.jpg`.
 - Пути добавлены в `IMAGE_MAP` (`src/components/StoryIllustration.tsx`).
 - Русские подписи добавлены в `LABELS_RU` (`Level3Words`, `WarmupLesson`).
 
@@ -51,8 +55,9 @@
 контент уроков 9–16 будет собираться после приёмки пилота. Ключи и файлы
 подготовлены заранее.
 
-## Что нужно для полной партии
+## Статус полной партии
 
-Догрузить `water`, `mint`, `pit`, `uncle` по тем же спецификациям и обновить
-`manifest.csv` на `ready`. После этого добавить оставшиеся 4 ключа и проверить
-уроки 14 и 16 на реальном контенте.
+Партия 9–16 собрана полностью: 16 из 16 карточек приняты и интегрированы.
+`contact-sheet.jpg` — только материал для визуальной сверки, в приложение
+не входит. Осталось проверить уроки 14 и 16 на реальном контенте, когда они
+станут играбельными.

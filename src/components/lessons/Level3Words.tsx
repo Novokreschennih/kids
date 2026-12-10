@@ -60,6 +60,10 @@ const LABELS_RU: Record<IllustrationKey, string> = {
   screw: 'Винт',
   smoke: 'Дым',
   sofa: 'Диван',
+  water: 'Вода',
+  mint: 'Мята',
+  pit: 'Яма',
+  uncle: 'Дядя',
 };
 
 export const Level3Words: React.FC<Level3WordsProps> = ({

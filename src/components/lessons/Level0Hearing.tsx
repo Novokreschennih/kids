@@ -113,6 +113,12 @@ export const Level0Hearing: React.FC<Level0HearingProps> = ({
   const task = tasks[taskIdx] ?? tasks[0];
   const isLast = taskIdx >= tasks.length - 1;
   const isSyllableTask = Boolean(task?.isSyllableTask);
+  const optionGridClass =
+    isSyllableTask || task?.options.length === 3
+      ? 'grid-cols-3'
+      : task && task.options.length === 4
+        ? 'grid-cols-2 sm:grid-cols-4'
+        : 'grid-cols-2 sm:grid-cols-3';
 
   const switchLesson = (lesson: LessonNumber) => {
     setActiveLesson(lesson);
@@ -281,7 +287,7 @@ export const Level0Hearing: React.FC<Level0HearingProps> = ({
               )}
             </div>
 
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-5">
+            <div className={`grid gap-3 sm:gap-5 ${optionGridClass}`}>
               {task.options.map((opt) => {
                 const isSelected = selectedId === opt.id;
                 const isPreviewed = previewId === opt.id;

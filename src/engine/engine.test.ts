@@ -454,6 +454,28 @@ test('auditory tasks expand to 12 items, awardStepXp increments XP safely, and b
   );
 });
 
+test('auditory picture tasks offer four distinct options with one correct answer', () => {
+  const pictureKinds = new Set(['first_sound', 'last_sound', 'rhyme']);
+  for (const task of AUDITORY_TASKS) {
+    if (pictureKinds.has(task.kind)) {
+      assert.equal(task.options.length, 4, `${task.id} should offer four picture options`);
+      assert.equal(
+        new Set(task.options.map((opt) => opt.id)).size,
+        4,
+        `${task.id} should have unique option ids`
+      );
+      assert.equal(
+        task.options.filter((opt) => opt.isCorrect).length,
+        1,
+        `${task.id} should have exactly one correct option`
+      );
+    }
+    if (task.kind === 'syllable_count') {
+      assert.equal(task.options.length, 3, `${task.id} should keep three count options`);
+    }
+  }
+});
+
 test('every level 0-5 defines 3 distinct progressive lessons with consistent datasets', () => {
   assert.equal(AUDITORY_TASKS.length, 15);
   assert.equal(WORDS.length, 12);

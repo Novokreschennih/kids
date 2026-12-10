@@ -88,6 +88,12 @@ export const WarmupLesson: React.FC<WarmupLessonProps> = ({
     currentExercise?.kind === 'auditory'
       ? AUDITORY_TASKS.find((t) => t.id === currentExercise.id) ?? AUDITORY_TASKS[0]
       : null;
+  const auditoryOptionGridClass =
+    auditoryTask?.kind === 'syllable_count'
+      ? 'grid-cols-3'
+      : auditoryTask && auditoryTask.options.length === 4
+        ? 'grid-cols-2 sm:grid-cols-4'
+        : 'grid-cols-3';
 
   const phonemeUnit =
     currentExercise?.kind === 'phoneme'
@@ -264,7 +270,7 @@ export const WarmupLesson: React.FC<WarmupLessonProps> = ({
               </h2>
             </div>
 
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-5">
+            <div className={`grid gap-3 sm:gap-5 ${auditoryOptionGridClass}`}>
               {auditoryTask.options.map((opt) => {
                 const isSelected = selectedOptionId === opt.id;
                 const dotCount =

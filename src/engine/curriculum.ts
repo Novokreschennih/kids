@@ -657,6 +657,7 @@ export const AUDITORY_TASKS: AuditoryTask[] = [
       { id: 'opt_soap', label: 'Мыло', audioText: 'мыло', iconKey: 'soap', isCorrect: true },
       { id: 'opt_moon', label: 'Луна', audioText: 'луна', iconKey: 'moon', isCorrect: false },
       { id: 'opt_cat', label: 'Кот', audioText: 'кот', iconKey: 'cat', isCorrect: false },
+      { id: 'opt_house', label: 'Дом', audioText: 'дом', iconKey: 'house', isCorrect: false },
     ],
   },
   {
@@ -670,6 +671,7 @@ export const AUDITORY_TASKS: AuditoryTask[] = [
       { id: 'opt_house', label: 'Дом', audioText: 'дом', iconKey: 'house', isCorrect: false },
       { id: 'opt_lemon', label: 'Лимон', audioText: 'лимон', iconKey: 'lemon', isCorrect: true },
       { id: 'opt_fish', label: 'Рыба', audioText: 'рыба', iconKey: 'fish', isCorrect: false },
+      { id: 'opt_cat', label: 'Кот', audioText: 'кот', iconKey: 'cat', isCorrect: false },
     ],
   },
   {
@@ -682,6 +684,7 @@ export const AUDITORY_TASKS: AuditoryTask[] = [
       { id: 'opt_cat_r', label: 'Кот', audioText: 'кот', iconKey: 'cat', isCorrect: false },
       { id: 'opt_snowball_r', label: 'Ком', audioText: 'ком', iconKey: 'snowball', isCorrect: true },
       { id: 'opt_sun_r', label: 'Солнце', audioText: 'солнце', iconKey: 'sun', isCorrect: false },
+      { id: 'opt_fish_r', label: 'Рыба', audioText: 'рыба', iconKey: 'fish', isCorrect: false },
     ],
   },
   {
@@ -708,6 +711,7 @@ export const AUDITORY_TASKS: AuditoryTask[] = [
       { id: 'opt_fox_l', label: 'Лиса', audioText: 'лиса', iconKey: 'fox', isCorrect: false },
       { id: 'opt_umb_l', label: 'Зонт', audioText: 'зонт', iconKey: 'umbrella', isCorrect: true },
       { id: 'opt_moon_l', label: 'Луна', audioText: 'луна', iconKey: 'moon', isCorrect: false },
+      { id: 'opt_house_l', label: 'Дом', audioText: 'дом', iconKey: 'house', isCorrect: false },
     ],
   },
   {
@@ -734,6 +738,7 @@ export const AUDITORY_TASKS: AuditoryTask[] = [
       { id: 'opt_sun_7', label: 'Солнце', audioText: 'солнце', iconKey: 'sun', isCorrect: true },
       { id: 'opt_fish_7', label: 'Рыба', audioText: 'рыба', iconKey: 'fish', isCorrect: false },
       { id: 'opt_cat_7', label: 'Кот', audioText: 'кот', iconKey: 'cat', isCorrect: false },
+      { id: 'opt_house_7', label: 'Дом', audioText: 'дом', iconKey: 'house', isCorrect: false },
     ],
   },
   {
@@ -747,6 +752,7 @@ export const AUDITORY_TASKS: AuditoryTask[] = [
       { id: 'opt_house_8', label: 'Дом', audioText: 'дом', iconKey: 'house', isCorrect: false },
       { id: 'opt_fish_8', label: 'Рыба', audioText: 'рыба', iconKey: 'fish', isCorrect: true },
       { id: 'opt_soap_8', label: 'Мыло', audioText: 'мыло', iconKey: 'soap', isCorrect: false },
+      { id: 'opt_cat_8', label: 'Кот', audioText: 'кот', iconKey: 'cat', isCorrect: false },
     ],
   },
   {
@@ -760,6 +766,7 @@ export const AUDITORY_TASKS: AuditoryTask[] = [
       { id: 'opt_house_9', label: 'Дом', audioText: 'дом', iconKey: 'house', isCorrect: false },
       { id: 'opt_umb_9', label: 'Зонт', audioText: 'зонт', iconKey: 'umbrella', isCorrect: false },
       { id: 'opt_moon_9', label: 'Луна', audioText: 'луна', iconKey: 'moon', isCorrect: true },
+      { id: 'opt_soap_9', label: 'Мыло', audioText: 'мыло', iconKey: 'soap', isCorrect: false },
     ],
   },
   {
@@ -786,6 +793,7 @@ export const AUDITORY_TASKS: AuditoryTask[] = [
       { id: 'opt_cat_11', label: 'Кот', audioText: 'кот', iconKey: 'cat', isCorrect: true },
       { id: 'opt_fox_11', label: 'Лиса', audioText: 'лиса', iconKey: 'fox', isCorrect: false },
       { id: 'opt_soap_11', label: 'Мыло', audioText: 'мыло', iconKey: 'soap', isCorrect: false },
+      { id: 'opt_house_11', label: 'Дом', audioText: 'дом', iconKey: 'house', isCorrect: false },
     ],
   },
   {
@@ -811,6 +819,7 @@ export const AUDITORY_TASKS: AuditoryTask[] = [
       { id: 'opt_frame_13', label: 'Рама', audioText: 'рама', iconKey: 'frame', isCorrect: true },
       { id: 'opt_soap_13', label: 'Мыло', audioText: 'мыло', iconKey: 'soap', isCorrect: false },
       { id: 'opt_cat_13', label: 'Кот', audioText: 'кот', iconKey: 'cat', isCorrect: false },
+      { id: 'opt_fish_13', label: 'Рыба', audioText: 'рыба', iconKey: 'fish', isCorrect: false },
     ],
   },
   {

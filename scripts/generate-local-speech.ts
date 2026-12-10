@@ -1,3 +1,12 @@
+/**
+ * Generates the bundled WAV clips for the base phonics curriculum: isolated
+ * letter sounds and syllables. The same Gemini/Aoede voice is used across the
+ * app, so these clips match the rest of the lesson audio.
+ *
+ * Run: npx tsx scripts/generate-local-speech.ts --provider polza
+ *      (POLZA_TTS_MODEL=google/gemini-3.8-flash-tts; Gemini ignores `speed`,
+ *      pace is controlled by the per-clip instructions.)
+ */
 import 'dotenv/config';
 import { execFile } from 'node:child_process';
 import { mkdir, readFile, rm, unlink, writeFile } from 'node:fs/promises';
@@ -92,6 +101,19 @@ const letterNames: Record<string, string> = {
 const iotatedVowelIds = new Set(['ph_e', 'ph_yo', 'ph_yu', 'ph_ya']);
 const noSoundLetterIds = new Set(['ph_hard_sign', 'ph_soft_sign']);
 const sustainedConsonants = new Set(['М', 'Н', 'Л', 'Р', 'С', 'В', 'Ш']);
+/**
+ * Gemini tends to add a tiny vowel after stop consonants. These clips need an
+ * explicit "no vowel" prompt; otherwise «п» turns into «по».
+ */
+const plosiveIds = new Set(['ph_p', 'ph_b', 'ph_t', 'ph_d', 'ph_k', 'ph_g', 'ph_ts', 'ph_ch']);
+/**
+ * A few syllables still drift toward the voiced counterpart. These overrides
+ * keep the same Aoede voice but make the target articulation explicit.
+ */
+const syllablePromptOverrides: Record<string, string> = {
+  syl_pa:
+    'Произнеси русский слог «па»: сначала глухой взрывной согласный [п] без голоса, затем открытый гласный [а]. Не заменяй «п» на звонкий «б» и не произноси «ба».',
+};
 
 const extraWordSyllables = [
   { text: 'ло', fileName: 'syl_lo.wav', phonetic: 'lo' },
@@ -171,13 +193,23 @@ function polzaInstructions(clip: Clip): string {
   if (iotatedVowelIds.has(clip.id)) {
     return `Это фонетическое упражнение. Произнеси только звуки «${clip.polzaText}», слышные в начале слова «${clip.sampleWord}». Не называй букву и не произноси слово целиком. Не добавляй пояснений или повторов. Длительность — не более 3 секунд.`;
   }
+  if (clip.id === 'ph_r') {
+    return 'Это изолированный русский раскатистый согласный для урока чтения. Произнеси только долгое «ррр»: кончик языка вибрирует, а гласного призвука быть не должно. Не произноси «ра», «ро», «ар» и не называй букву. Длительность — около 1–2 секунд.';
+  }
+  if (plosiveIds.has(clip.id)) {
+    const letterName = clip.letter ? letterNames[clip.letter] : undefined;
+    return `Это изолированный русский взрывной согласный для урока чтения. Произнеси только один очень короткий шумный взрыв звука «${clip.polzaText}», как он слышится перед гласным в слове «${clip.sampleWord}». Не добавляй ни одного гласного: не произноси «па», «по», «пу», «ба», «бо», «та», «то» и подобные слоги.${letterName ? ` Не называй букву «${letterName}».` : ''} Длительность — не более 1 секунды.`;
+  }
+  if (syllablePromptOverrides[clip.id]) {
+    return syllablePromptOverrides[clip.id];
+  }
   if (clip.kind === 'phoneme') {
     const letterName = clip.letter ? letterNames[clip.letter] : undefined;
-    return `Это изолированный русский звук для урока чтения, а не слово и не название буквы. Произнеси только «${clip.polzaText}» так, как этот звук слышен в начале слова «${clip.sampleWord}», но само слово не произноси.${letterName ? ` Никогда не говори название буквы «${letterName}».` : ''} Не добавляй гласный призвук, другие звуки, пояснения или повторы. Тянущийся звук произноси плавно и непрерывно не более 3 секунд, взрывной — один раз и очень коротко. Голос естественный, тёплый и ясный.`;
+    return `Это изолированный русский звук для урока чтения, а не слово и не название буквы. Произнеси только «${clip.polzaText}» так, как этот звук слышен в начале слова «${clip.sampleWord}», но само слово не произноси.${letterName ? ` Никогда не говори название буквы «${letterName}».` : ''} Не добавляй гласный призвук, другие звуки, пояснения или повторы. Тянущийся звук произноси плавно и непрерывно, около 1–2 секунд; взрывной — один раз и очень коротко. Говори не спеша. Голос естественный, тёплый и ясный.`;
   }
   return clip.merge
-    ? 'Это упражнение слогослияния для ребёнка. Сначала плавно протяни согласный звук, если он тянется, и соедини его с гласным без паузы. Знак тире не озвучивай. Затем после короткой паузы один раз ясно произнеси получившийся слог целиком. Не называй буквы, не добавляй слов, пояснений и дополнительных повторов. Общая длительность — не более 6 секунд.'
-    : 'Произнеси один русский слог слитно и ясно, без паузы между согласным и гласным. Не называй отдельные буквы и не добавляй других слов, пояснений или повторов. Длительность — не более 2 секунд.';
+    ? 'Это упражнение слогослияния для ребёнка. Сначала плавно протяни согласный звук (около 1–2 секунд), если он тянется, и соедини его с гласным без паузы. Знак тире не озвучивай. Затем после короткой паузы один раз ясно произнеси получившийся слог целиком. Не называй буквы, не добавляй слов, пояснений и дополнительных повторов. Общая длительность — не более 6 секунд.'
+    : 'Произнеси один русский слог слитно и ясно, не спеша, без паузы между согласным и гласным. Не называй отдельные буквы и не добавляй других слов, пояснений или повторов. Длительность — не более 2 секунд.';
 }
 
 async function generateWithEspeak(clip: Clip): Promise<Buffer> {
@@ -202,20 +234,29 @@ async function generateWithPolza(clip: Clip): Promise<Buffer> {
   const apiKey = process.env.POLZA_AI_API_KEY;
   if (!apiKey) throw new Error('Для генерации через Polza задайте POLZA_AI_API_KEY в .env');
 
+  const model = process.env.POLZA_TTS_MODEL || 'openai/gpt-4o-mini-tts';
+  const isGemini = model.toLowerCase().includes('gemini');
+  // Gemini TTS ignores `speed` and only supports named voices; Aoede is the
+  // single voice used across all bundled clips.
+  const voice = isGemini ? 'Aoede' : (process.env.POLZA_TTS_VOICE || 'alloy');
+  const body: Record<string, unknown> = {
+    model,
+    input: clip.polzaText,
+    voice,
+    response_format: 'wav',
+    instructions: polzaInstructions(clip),
+  };
+  if (!isGemini) {
+    body.speed = clip.merge ? 0.72 : 0.82;
+  }
+
   const response = await fetch('https://polza.ai/api/v1/audio/speech', {
     method: 'POST',
     headers: {
       Authorization: `Bearer ${apiKey}`,
       'Content-Type': 'application/json',
     },
-    body: JSON.stringify({
-      model: process.env.POLZA_TTS_MODEL || 'openai/gpt-4o-mini-tts',
-      input: clip.polzaText,
-      voice: process.env.POLZA_TTS_VOICE || 'alloy',
-      response_format: 'wav',
-      speed: clip.merge ? 0.72 : 0.82,
-      instructions: polzaInstructions(clip),
-    }),
+    body: JSON.stringify(body),
   });
 
   if (!response.ok) {

@@ -19,8 +19,7 @@ type MusicTrack = {
 };
 
 const MUSIC_TRACKS: Record<MusicScene, MusicTrack> = {
-  // Skip the crossfaded intro on the map track so music becomes audible quickly.
-  map: { url: '/audio/music/map-ambient.mp3', startOffset: 4 },
+  map: { url: '/audio/music/map-ambient.mp3', startOffset: 0 },
   album: { url: '/audio/music/album-ambient.mp3', startOffset: 0 },
 };
 const MUSIC_DUCK_FACTOR = 0.2;

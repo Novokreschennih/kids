@@ -133,7 +133,7 @@ test('music waits for a user gesture and starts the loop on the map', async () =
 
   assert.equal(mock.sources.length, 1);
   assert.equal(mock.sources[0].loop, true);
-  assert.deepEqual(mock.sources[0].started, [{ when: 0, offset: 4 }]);
+  assert.deepEqual(mock.sources[0].started, [{ when: 0, offset: 0 }]);
 });
 
 test('the album screen uses its own loop from the beginning', async () => {

@@ -65,9 +65,9 @@ AI-разбор для родителя, TTS и PRO-лицензии.
   шагах Букваря текст задания и целевые единицы **не** запускаются сами:
   инструкция и звук играют только по явному нажатию.
 - Музыка и звуки интерфейса: `src/utils/audioDirector.ts` — отдельная шина
-  фоновой музыки. Оригинальные эмбиент-лупы: карта —
-  `public/audio/music/map-ambient.mp3` (32 с, скрипт
-  `scripts/generate-ambient-music.ts`), альбом —
+  фоновой музыки. Оригинальные лупы: карта — весёлая детская тема
+  `public/audio/music/map-ambient.mp3` (32 с, 120 BPM, C-dur, скрипт
+  `scripts/generate-map-music.ts`), альбом — спокойный эмбиент
   `public/audio/music/album-ambient.mp3` (46 с, скрипт
   `deliverables/album-ambient/synthesize-album-ambient.mjs`, см. README там же).
   Музыка звучит только на карте и в альбоме, по умолчанию **выключена**.

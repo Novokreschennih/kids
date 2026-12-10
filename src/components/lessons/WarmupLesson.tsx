@@ -52,6 +52,18 @@ const LABELS_RU: Record<IllustrationKey, string> = {
   burrow: 'Нора',
   forest: 'Лес',
   umbrella: 'Зонт',
+  dad: 'Папа',
+  peony: 'Пион',
+  banana: 'Банан',
+  note: 'Нота',
+  bow: 'Бант',
+  fog: 'Туман',
+  python: 'Питон',
+  willow: 'Ива',
+  cotton: 'Вата',
+  screw: 'Винт',
+  smoke: 'Дым',
+  sofa: 'Диван',
 };
 
 const NON_SINGLE_SOUND_IDS = new Set(['ph_hard_sign', 'ph_soft_sign']);

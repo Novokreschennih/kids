@@ -60,7 +60,19 @@ export type IllustrationKey =
   | 'fox'
   | 'burrow'
   | 'forest'
-  | 'umbrella';
+  | 'umbrella'
+  | 'dad'
+  | 'peony'
+  | 'banana'
+  | 'note'
+  | 'bow'
+  | 'fog'
+  | 'python'
+  | 'willow'
+  | 'cotton'
+  | 'screw'
+  | 'smoke'
+  | 'sofa';
 
 export interface WordUnit {
   id: string;

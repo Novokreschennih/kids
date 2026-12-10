@@ -23,6 +23,18 @@ const IMAGE_MAP: Partial<Record<IllustrationKey, string>> = {
   ball: '/src/assets/images/word_card_ball_1796115876120.jpg',
   snowball: '/src/assets/images/word_card_snowball_1796213796360.jpg',
   forest: '/src/assets/images/scenes/forest.webp',
+  dad: '/src/assets/images/word_card_dad.jpg',
+  peony: '/src/assets/images/word_card_peony.jpg',
+  banana: '/src/assets/images/word_card_banana.jpg',
+  note: '/src/assets/images/word_card_note.jpg',
+  bow: '/src/assets/images/word_card_bow.jpg',
+  fog: '/src/assets/images/word_card_fog.jpg',
+  python: '/src/assets/images/word_card_python.jpg',
+  willow: '/src/assets/images/word_card_willow.jpg',
+  cotton: '/src/assets/images/word_card_cotton.jpg',
+  screw: '/src/assets/images/word_card_screw.jpg',
+  smoke: '/src/assets/images/word_card_smoke.jpg',
+  sofa: '/src/assets/images/word_card_sofa.jpg',
 };
 
 export const StoryIllustration: React.FC<StoryIllustrationProps> = ({

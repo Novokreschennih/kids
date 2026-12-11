@@ -22,6 +22,8 @@ import {
   stopActiveSpeech,
 } from '../../utils/speech';
 import { StoryIllustration } from '../StoryIllustration';
+import { ConceptHint } from '../ConceptHint';
+import { LEVEL_CONCEPTS } from '../../engine/concepts';
 import { LessonProgressDots } from './LessonProgressDots';
 import { LetterTraceCanvas } from './LetterTraceCanvas';
 
@@ -345,6 +347,8 @@ export const Level1LetterPilot: React.FC<Level1LetterPilotProps> = ({
 
   return (
     <div className="space-y-3 sm:space-y-5" data-testid="level-1-letter-pilot">
+      <ConceptHint concepts={LEVEL_CONCEPTS[1] ?? []} soundEnabled={soundEnabled} compact />
+
       {!hideHeaderOverview && (
         <section className="hc-surface overflow-hidden rounded-3xl border-2 border-[#DFC99B] bg-[#FDFBF6]/95 p-5 sm:p-7 shadow-sm">
           <div className="flex flex-wrap items-center justify-between gap-3">

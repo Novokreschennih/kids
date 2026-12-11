@@ -6,6 +6,8 @@ import { LearnerState, orderItemsBySrs } from '../../engine/mastery';
 import { scrollPageToTop } from '../../utils/scroll';
 import { playUiChime, speakRussian } from '../../utils/speech';
 import { TutorHint } from '../TutorHint';
+import { ConceptHint } from '../ConceptHint';
+import { LEVEL_CONCEPTS } from '../../engine/concepts';
 import { LessonProgressDots } from './LessonProgressDots';
 import { LessonStepCompleteCard, LessonSubNav } from './LessonSubNav';
 
@@ -447,6 +449,10 @@ export const Level2Syllables: React.FC<Level2SyllablesProps> = ({
           autoPlayIntro={autoPlayIntro}
           onSelectLesson={switchLesson}
         />
+      )}
+
+      {!lessonFinished && (
+        <ConceptHint concepts={LEVEL_CONCEPTS[2] ?? []} soundEnabled={soundEnabled} compact />
       )}
 
       {lessonFinished ? (

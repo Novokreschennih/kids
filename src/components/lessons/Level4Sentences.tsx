@@ -9,6 +9,8 @@ import {
   ScrambledWordToken,
 } from '../../engine/lessons';
 import { StoryIllustration } from '../StoryIllustration';
+import { ConceptHint } from '../ConceptHint';
+import { LEVEL_CONCEPTS } from '../../engine/concepts';
 import { scrollPageToTop } from '../../utils/scroll';
 import { playUiChime, speakRussian } from '../../utils/speech';
 import { LessonProgressDots } from './LessonProgressDots';
@@ -285,6 +287,10 @@ export const Level4Sentences: React.FC<Level4SentencesProps> = ({
           autoPlayIntro={autoPlayIntro}
           onSelectLesson={switchLesson}
         />
+      )}
+
+      {!lessonFinished && (
+        <ConceptHint concepts={LEVEL_CONCEPTS[4] ?? []} soundEnabled={soundEnabled} compact />
       )}
 
       {lessonFinished ? (

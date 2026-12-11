@@ -4,6 +4,8 @@ import { IllustrationKey, WORDS, WordUnit } from '../../engine/curriculum';
 import { buildMissingSyllablePuzzle, LessonNumber } from '../../engine/lessons';
 import { LearnerState, orderItemsBySrs } from '../../engine/mastery';
 import { StoryIllustration } from '../StoryIllustration';
+import { ConceptHint } from '../ConceptHint';
+import { LEVEL_CONCEPTS } from '../../engine/concepts';
 import { scrollPageToTop } from '../../utils/scroll';
 import { playUiChime, speakRussian } from '../../utils/speech';
 import { LessonProgressDots } from './LessonProgressDots';
@@ -272,6 +274,10 @@ export const Level3Words: React.FC<Level3WordsProps> = ({
           autoPlayIntro={autoPlayIntro}
           onSelectLesson={switchLesson}
         />
+      )}
+
+      {!lessonFinished && (
+        <ConceptHint concepts={LEVEL_CONCEPTS[3] ?? []} soundEnabled={soundEnabled} compact />
       )}
 
       {lessonFinished ? (

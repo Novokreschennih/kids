@@ -25,6 +25,7 @@ import {
   STORY_CLAIMS,
 } from '../src/engine/lessons';
 import { PRIMER_PROMPTS } from '../src/engine/primerPrompts';
+import { CONCEPTS } from '../src/engine/concepts';
 import { buildPilotLessonContent } from '../src/engine/primerCourse';
 import {
   PILOT_LETTER_IDS,
@@ -528,6 +529,17 @@ function buildClipSpecs(): StaticClipSpec[] {
   // Common UI feedback & default greetings
   for (const phrase of UI_FEEDBACK_PHRASES) {
     register(phrase, 'sentence', 0.9, 'ui');
+  }
+
+  // Short methodological concepts for child hints and the parent mini-dictionary.
+  for (const concept of Object.values(CONCEPTS)) {
+    register(
+      concept.childText,
+      'sentence',
+      0.88,
+      'concept',
+      'Объясни коротко и тепло ребёнку 5–6 лет. Говори не спеша, без дополнительных слов.'
+    );
   }
 
   // Fixed parts of personalized intros. Only the child's name needs runtime TTS.

@@ -28,6 +28,7 @@ import {
 } from '../engine/letterPilot';
 import { buildPilotLessonContent } from '../engine/primerCourse';
 import { PRIMER_PROMPTS } from '../engine/primerPrompts';
+import { CONCEPTS } from '../engine/concepts';
 import { LOCAL_PHRASE_CLIPS } from './localSpeechManifest';
 import {
   clearSpeechCacheMemoryForTests,
@@ -563,8 +564,16 @@ test('all repeated curriculum prompts, words, sentences, stories, and UI feedbac
   }
 });
 
-test('all pilot task and transition clips are present', () => {
-  for (const [letterIndex, letterId] of PILOT_LETTER_IDS.entries()) {
+test('every child-facing concept explanation has a bundled clip on disk', () => {
+  for (const concept of Object.values(CONCEPTS)) {
+    const clipPath = getLocalSpeechClipPath(concept.childText, 'sentence');
+    assert.ok(clipPath, `Missing concept clip for "${concept.id}": ${concept.childText}`);
+    const filePath = fileURLToPath(new URL(`../../public${clipPath}`, import.meta.url));
+    assert.ok(existsSync(filePath), `Missing concept clip file for ${concept.id}: ${filePath}`);
+  }
+});
+
+test('all pilot task and transition clips are present', () => {  for (const [letterIndex, letterId] of PILOT_LETTER_IDS.entries()) {
     const unit = pilotLetter(letterId);
     assert.ok(unit, `Missing pilot letter ${letterId}`);
 

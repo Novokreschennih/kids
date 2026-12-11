@@ -19,6 +19,8 @@ import { ErrorPatternId, LearnerState } from '../../engine/mastery';
 import { scrollPageToTop } from '../../utils/scroll';
 import { playUiChime, speakRussian } from '../../utils/speech';
 import { ConfettiBurst } from '../ConfettiBurst';
+import { ConceptHint } from '../ConceptHint';
+import { ConceptId, PRIMER_STEP_CONCEPTS } from '../../engine/concepts';
 import { PrimerInstruction } from '../PrimerInstruction';
 import { StoryIllustration } from '../StoryIllustration';
 import { UmkaAvatar } from '../UmkaAvatar';
@@ -287,6 +289,14 @@ export const PrimerLessonRunner: React.FC<PrimerLessonRunnerProps> = ({
             Шаг {stepIndex + 1} из {STEP_LABELS.length}
           </span>
         </div>
+
+        {PRIMER_STEP_CONCEPTS[stepIndex] && (
+          <ConceptHint
+            concepts={[PRIMER_STEP_CONCEPTS[stepIndex] as ConceptId]}
+            soundEnabled={soundEnabled}
+            compact
+          />
+        )}
 
         {/* STEP 0: Warmup */}
         {stepIndex === 0 && (

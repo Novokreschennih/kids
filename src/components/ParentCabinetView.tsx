@@ -26,6 +26,7 @@ import {
 } from 'recharts';
 import { OFFLINE_ACTIVITIES, PHONEMES, SYLLABLES } from '../engine/curriculum';
 import { PRIMER_LESSONS, PRIMER_STAGES } from '../engine/primerCourse';
+import { CONCEPT_LIST } from '../engine/concepts';
 import { CHILD_GREETING_TEMPLATE } from '../engine/lessons';
 import { getAiAuthHeaders } from '../utils/accountSession';
 import { playUiChime, speakRussian } from '../utils/speech';
@@ -652,6 +653,45 @@ export const ParentCabinetView: React.FC<ParentCabinetViewProps> = ({
               Уроки 1–8 уже открыты для ребёнка в детском режиме («Букварь»); уроки 9–40 показывают
               полный слоговой и словесный план, где каждое слово строится только из уже пройденных букв.
             </p>
+          </section>
+
+          <section className="bg-white border border-slate-200 rounded-2xl p-6 space-y-4">
+            <div>
+              <h2 className="text-lg font-bold text-slate-900">
+                Мини-словарь: как объяснить ребёнку
+              </h2>
+              <p className="text-sm text-slate-600">
+                Короткие формулировки для взрослых и детей. Ребёнку достаточно одной фразы —
+                кнопкой озвучивается именно детский вариант.
+              </p>
+            </div>
+            <div className="grid gap-3 sm:grid-cols-2">
+              {CONCEPT_LIST.map((concept) => (
+                <div
+                  key={concept.id}
+                  data-testid={`parent-concept-${concept.id}`}
+                  className="rounded-2xl border border-slate-200 bg-slate-50/60 p-4 space-y-2"
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <h3 className="text-sm font-extrabold text-slate-900">{concept.title}</h3>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        speakRussian(concept.childText, state.settings.soundEnabled, 0.88, 'sentence')
+                      }
+                      aria-label={`Послушать объяснение: ${concept.title}`}
+                      className="inline-flex min-h-9 min-w-9 items-center justify-center rounded-xl border border-sky-200 bg-sky-50 px-2 text-sky-700 hover:bg-sky-100 cursor-pointer"
+                    >
+                      <Volume2 className="h-4 w-4" />
+                    </button>
+                  </div>
+                  <p className="text-sm text-slate-700">{concept.parentText}</p>
+                  <p className="text-xs font-semibold text-sky-800">
+                    Ребёнку: «{concept.childText}»
+                  </p>
+                </div>
+              ))}
+            </div>
           </section>
 
           {PRIMER_STAGES.map((stage) => {

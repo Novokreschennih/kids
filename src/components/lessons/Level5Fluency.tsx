@@ -22,6 +22,8 @@ import {
 } from '../../engine/lessons';
 import { buildAiContextFromState, evaluateAsrAttempt, LearnerState } from '../../engine/mastery';
 import { StoryIllustration } from '../StoryIllustration';
+import { ConceptHint } from '../ConceptHint';
+import { LEVEL_CONCEPTS } from '../../engine/concepts';
 import { getAiAuthHeaders } from '../../utils/accountSession';
 import { scrollPageToTop } from '../../utils/scroll';
 import { loadAiStories, saveAiStory } from '../../utils/storyLibrary';
@@ -462,6 +464,10 @@ export const Level5Fluency: React.FC<Level5FluencyProps> = ({
           autoPlayIntro={autoPlayIntro}
           onSelectLesson={switchLesson}
         />
+      )}
+
+      {!lessonFinished && (
+        <ConceptHint concepts={LEVEL_CONCEPTS[5] ?? []} soundEnabled={soundEnabled} compact />
       )}
 
       {lessonFinished ? (

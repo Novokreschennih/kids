@@ -657,3 +657,111 @@
     transform: translate(calc(var(--hint-x2) - 21px), calc(var(--hint-y2) + 8px));
   }
 }
+
+/* ───────────── «Приключение: Тропа Умки» ───────────── */
+
+.adv-stage {
+  aspect-ratio: 16 / 9;
+  max-height: min(76dvh, 660px);
+  background: #cfefff;
+  cursor: default;
+}
+
+/* На узких экранах сцена выше: карточки ворот знаний не закрывают героя и паузу. */
+@media (max-width: 640px) {
+  .adv-stage {
+    aspect-ratio: 1 / 1;
+    max-height: min(64dvh, 560px);
+  }
+}
+
+.adv-option {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-height: 62px;
+  padding: 8px 10px;
+  border-radius: 18px;
+  border: 2px solid #e3c995;
+  border-bottom-width: 4px;
+  background: #ffffff;
+  color: #0f172a;
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: manipulation;
+  transition: transform 0.08s ease, border-color 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
+}
+
+.adv-option:hover {
+  border-color: #7dd3fc;
+  background: #f8fcff;
+}
+
+.adv-option:active {
+  transform: translateY(1px);
+}
+
+.adv-option-picture {
+  min-height: 82px;
+}
+
+.adv-option-hi {
+  border-color: #38bdf8;
+  background: #eff9ff;
+  box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.25);
+}
+
+.adv-shake {
+  animation: advShake 0.45s ease;
+  border-color: #fca5a5;
+  background: #fff5f5;
+}
+
+@keyframes advShake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-6px); }
+  40% { transform: translateX(6px); }
+  60% { transform: translateX(-4px); }
+  80% { transform: translateX(4px); }
+}
+
+.adv-touch-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 62px;
+  height: 62px;
+  border-radius: 9999px;
+  border: 2px solid rgba(255, 255, 255, 0.8);
+  background: rgba(15, 23, 42, 0.42);
+  color: #ffffff;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.25);
+}
+
+.adv-touch-btn:active {
+  background: rgba(56, 189, 248, 0.6);
+}
+
+.adv-touch-jump {
+  width: 76px;
+  height: 76px;
+  background: rgba(245, 158, 11, 0.58);
+}
+
+.adv-touch-jump:active {
+  background: rgba(245, 158, 11, 0.85);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .adv-shake { animation: none; }
+}
+
+.quiet-animations .adv-shake {
+  animation: none;
+}

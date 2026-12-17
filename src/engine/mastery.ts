@@ -1,4 +1,5 @@
 import { AUDITORY_TASKS, LEVELS, PHONEMES, SENTENCES, STORIES, SYLLABLES, WORDS } from './curriculum';
+import { ADVENTURE_COURSE_VERSION, ADVENTURE_LEVEL_COUNT, highestUnlockedAdventureLevel } from './adventure';
 
 export type ErrorPatternId =
   | 'letter_name_trap'
@@ -114,6 +115,32 @@ const DEFAULT_PRIMER_COURSE: PrimerCourseProgress = {
 
 export const PRIMER_LESSON_COMPLETION_XP = 15;
 
+export interface AdventureProgress {
+  courseVersion: number;
+  /** Пройденные поляны «Тропы Умки» (1–8). */
+  completedLevelNumbers: number[];
+  /** Лучшее число звёзд за поляну (1–3). */
+  starsByLevel: Record<number, number>;
+  /** Лучшее число собранных жёлудей за поляну. */
+  acornsByLevel: Record<number, number>;
+  /** Следующая поляна, открытая для игры. */
+  currentLevelNumber: number;
+  tutorialSeen: boolean;
+}
+
+export const ADVENTURE_LEVEL_COMPLETION_XP = 15;
+
+export function createInitialAdventureProgress(): AdventureProgress {
+  return {
+    courseVersion: ADVENTURE_COURSE_VERSION,
+    completedLevelNumbers: [],
+    starsByLevel: {},
+    acornsByLevel: {},
+    currentLevelNumber: 1,
+    tutorialSeen: false,
+  };
+}
+
 export interface LearnerState {
   childName: string;
   currentLevel: number;
@@ -132,6 +159,7 @@ export interface LearnerState {
   settings: LearnerSettings;
   letterPilot: LetterPilotProgress;
   primerCourse: PrimerCourseProgress;
+  adventure: AdventureProgress;
 }
 
 const ONE_DAY_MS = 24 * 60 * 60 * 1000;
@@ -283,6 +311,117 @@ export function createInitialLearnerState(now = Date.now()): LearnerState {
       ...DEFAULT_PRIMER_COURSE,
       completedLessonNumbers: [],
     },
+    adventure: createInitialAdventureProgress(),
+  };
+}
+
+/**
+ * Безопасно нормализует прогресс «Приключения». Старые сохранения без поля
+ * `adventure` получают пустую первую поляну, прогресс остальных режимов не трогаем.
+ */
+export function normalizeAdventureProgress(
+  raw: Partial<AdventureProgress> | null | undefined
+): AdventureProgress {
+  const source = raw && typeof raw === 'object' ? raw : {};
+  const completed = Array.isArray(source.completedLevelNumbers)
+    ? Array.from(
+        new Set(
+          source.completedLevelNumbers.filter(
+            (n): n is number =>
+              typeof n === 'number' && Number.isInteger(n) && n >= 1 && n <= ADVENTURE_LEVEL_COUNT
+          )
+        )
+      ).sort((a, b) => a - b)
+    : [];
+  const rawStars = source.starsByLevel && typeof source.starsByLevel === 'object' ? source.starsByLevel : {};
+  const rawAcorns = source.acornsByLevel && typeof source.acornsByLevel === 'object' ? source.acornsByLevel : {};
+  const starsByLevel: Record<number, number> = {};
+  const acornsByLevel: Record<number, number> = {};
+  for (const levelNumber of completed) {
+    const rawStar = Number((rawStars as Record<string, unknown>)[String(levelNumber)]);
+    starsByLevel[levelNumber] = Number.isFinite(rawStar)
+      ? Math.min(3, Math.max(1, Math.round(rawStar)))
+      : 1;
+    const rawAcorn = Number((rawAcorns as Record<string, unknown>)[String(levelNumber)]);
+    acornsByLevel[levelNumber] = Number.isFinite(rawAcorn)
+      ? Math.min(2, Math.max(0, Math.round(rawAcorn)))
+      : 0;
+  }
+  return {
+    courseVersion:
+      typeof source.courseVersion === 'number' && source.courseVersion >= 1
+        ? source.courseVersion
+        : ADVENTURE_COURSE_VERSION,
+    completedLevelNumbers: completed,
+    starsByLevel,
+    acornsByLevel,
+    currentLevelNumber: highestUnlockedAdventureLevel(completed),
+    tutorialSeen: source.tutorialSeen === true,
+  };
+}
+
+export interface AdventureTotals {
+  completed: number;
+  totalLevels: number;
+  stars: number;
+  maxStars: number;
+}
+
+export function getAdventureTotals(progress: Partial<AdventureProgress> | null | undefined): AdventureTotals {
+  const normalized = normalizeAdventureProgress(progress);
+  const stars = normalized.completedLevelNumbers.reduce(
+    (sum, levelNumber) => sum + (normalized.starsByLevel[levelNumber] ?? 1),
+    0
+  );
+  return {
+    completed: normalized.completedLevelNumbers.length,
+    totalLevels: ADVENTURE_LEVEL_COUNT,
+    stars,
+    maxStars: ADVENTURE_LEVEL_COUNT * 3,
+  };
+}
+
+/**
+ * Идемпотентно завершает поляну «Приключения»: сохраняет лучшие звёзды и жёлуди,
+ * открывает следующую поляну и один раз начисляет огоньки опыта.
+ */
+export function completeAdventureLevel(
+  state: LearnerState,
+  levelNumber: number,
+  result: { stars: number; acorns: number },
+  bonusXp = ADVENTURE_LEVEL_COMPLETION_XP,
+  now = Date.now()
+): LearnerState {
+  if (!Number.isInteger(levelNumber) || levelNumber < 1 || levelNumber > ADVENTURE_LEVEL_COUNT) {
+    return state;
+  }
+  const prev = normalizeAdventureProgress(state.adventure);
+  const alreadyCompleted = prev.completedLevelNumbers.includes(levelNumber);
+  const stars = Math.min(3, Math.max(1, Math.round(Number.isFinite(result.stars) ? result.stars : 1)));
+  const acorns = Math.min(2, Math.max(0, Math.round(Number.isFinite(result.acorns) ? result.acorns : 0)));
+  const completedLevelNumbers = alreadyCompleted
+    ? prev.completedLevelNumbers
+    : [...prev.completedLevelNumbers, levelNumber].sort((a, b) => a - b);
+  const safeBonus = !alreadyCompleted && Number.isFinite(bonusXp) && bonusXp > 0 ? Math.floor(bonusXp) : 0;
+  return {
+    ...state,
+    experience: (Number.isFinite(state.experience) ? Math.max(0, state.experience) : 0) + safeBonus,
+    totalSessionsCompleted: state.totalSessionsCompleted + (alreadyCompleted ? 0 : 1),
+    lastPracticeDate: getTodayDateKey(now),
+    adventure: {
+      courseVersion: ADVENTURE_COURSE_VERSION,
+      completedLevelNumbers,
+      starsByLevel: {
+        ...prev.starsByLevel,
+        [levelNumber]: Math.max(prev.starsByLevel[levelNumber] ?? 0, stars),
+      },
+      acornsByLevel: {
+        ...prev.acornsByLevel,
+        [levelNumber]: Math.max(prev.acornsByLevel[levelNumber] ?? 0, acorns),
+      },
+      currentLevelNumber: highestUnlockedAdventureLevel(completedLevelNumbers),
+      tutorialSeen: prev.tutorialSeen,
+    },
   };
 }
 
@@ -301,6 +440,9 @@ export function normalizeLearnerStateForToday(state: LearnerState, now = Date.no
 
   const pilot = state.letterPilot;
   const rawPrimer = (state as Partial<LearnerState>).primerCourse;
+  const normalizedAdventure = normalizeAdventureProgress(
+    (state as Partial<LearnerState>).adventure
+  );
   const rawSettings = (state.settings ?? {}) as Partial<LearnerSettings>;
   const mergedSettings = { ...DEFAULT_SETTINGS, ...rawSettings };
   const normalizedUiSoundsEnabled =
@@ -362,6 +504,7 @@ export function normalizeLearnerStateForToday(state: LearnerState, now = Date.no
       completedLessonNumbers,
       currentStepIndex,
     },
+    adventure: normalizedAdventure,
   };
   const storedCompletedLevels = Array.isArray(state.completedLevelIds)
     ? Array.from(

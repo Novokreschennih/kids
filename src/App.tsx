@@ -1,5 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
-import { BookOpen, Lock, Map, Play, Volume2 } from 'lucide-react';
+import { BookOpen, Gamepad2, Lock, Map, Play, Volume2 } from 'lucide-react';
 import { CompanionPet } from './components/CompanionPet';
 import { ConfettiBurst, triggerCelebration } from './components/ConfettiBurst';
 import { InstallPrompt } from './components/InstallPrompt';
@@ -7,12 +7,14 @@ import { JourneyMapView } from './components/JourneyMapView';
 import { LessonRunnerView } from './components/LessonRunnerView';
 import { ParentGateModal } from './components/ParentGateModal';
 import { PrimerCourseView } from './components/PrimerCourseView';
+import { AdventureView } from './components/AdventureView';
 import { StorybookBackdrop, type StoryScene } from './components/StorybookBackdrop';
 import { WordAlbumView } from './components/WordAlbumView';
 import { WORDS } from './engine/curriculum';
 import { LessonNumber } from './engine/lessons';
 import {
   awardStepXp,
+  completeAdventureLevel,
   completeLearnerLevel,
   completePrimerLesson,
   createInitialLearnerState,
@@ -59,7 +61,7 @@ const PartnerProgramView = lazy(() =>
   }))
 );
 
-type ActiveTab = 'map' | 'primer' | 'lesson' | 'album' | 'parent';
+type ActiveTab = 'map' | 'primer' | 'adventure' | 'lesson' | 'album' | 'parent';
 
 export default function App() {
   const [state, setState] = useState<LearnerState>(() => loadLearnerState());
@@ -76,6 +78,9 @@ export default function App() {
       if (params.get('autostart') === 'primer') {
         return 'primer';
       }
+      if (params.get('autostart') === 'adventure') {
+        return 'adventure';
+      }
       if (params.get('autostart') === '1') {
         return 'lesson';
       }
@@ -85,6 +90,11 @@ export default function App() {
   const [primerInitialLesson, setPrimerInitialLesson] = useState<number | null>(() => {
     if (typeof window === 'undefined') return null;
     const raw = Number(new URLSearchParams(window.location.search).get('primerLesson'));
+    return Number.isInteger(raw) && raw >= 1 && raw <= 8 ? raw : null;
+  });
+  const [adventureInitialLevel, setAdventureInitialLevel] = useState<number | null>(() => {
+    if (typeof window === 'undefined') return null;
+    const raw = Number(new URLSearchParams(window.location.search).get('adventureLevel'));
     return Number.isInteger(raw) && raw >= 1 && raw <= 8 ? raw : null;
   });
   const [activeLevel, setActiveLevel] = useState<number>(() => loadLearnerState().currentLevel);
@@ -323,6 +333,27 @@ export default function App() {
     setState((prev) => completePrimerLesson(prev, lessonNumber));
   };
 
+  const handleOpenAdventure = (levelNumber: number | null = null) => {
+    if (!isAudioInitialized()) {
+      void initAudioOnUserGesture();
+    }
+    playUiChime('tap');
+    setAdventureInitialLevel(levelNumber);
+    scrollPageToTop();
+    setActiveTab('adventure');
+  };
+
+  const handleCompleteAdventureLevel = (
+    levelNumber: number,
+    result: { stars: number; acorns: number; mistakes: number }
+  ) => {
+    triggerCelebration();
+    setCelebrationTick((t) => t + 1);
+    setState((prev) =>
+      completeAdventureLevel(prev, levelNumber, { stars: result.stars, acorns: result.acorns })
+    );
+  };
+
   const handleUpdatePrimerStep = (lessonNumber: number, stepIndex: number) => {
     setState((prev) => updatePrimerStep(prev, lessonNumber, stepIndex));
   };
@@ -397,7 +428,9 @@ export default function App() {
   const storyScene: StoryScene =
     activeTab === 'parent'
       ? 'parent'
-      : activeTab === 'map'
+      : activeTab === 'adventure'
+        ? 'forest'
+        : activeTab === 'map'
         ? activeLevel >= 5
           ? 'castle'
           : activeLevel >= 3
@@ -497,6 +530,21 @@ export default function App() {
 
             <button
               type="button"
+              onClick={() => handleOpenAdventure(null)}
+              data-testid="nav-adventure-btn"
+              className={`inline-flex items-center gap-1 sm:gap-1.5 text-[11px] sm:text-sm font-bold transition-colors whitespace-nowrap shrink-0 cursor-pointer py-2 border-b-2 ${
+                activeTab === 'adventure'
+                  ? 'text-sky-800 border-sky-500'
+                  : 'text-slate-600 border-transparent hover:text-sky-700'
+              }`}
+            >
+              <Gamepad2 className="w-3.5 h-3.5 sm:w-4 sm:h-4 hidden sm:inline" />
+              <span className="sm:hidden">Игра</span>
+              <span className="hidden sm:inline">Приключение</span>
+            </button>
+
+            <button
+              type="button"
               onClick={() => {
                 scrollPageToTop();
                 setActiveTab('album');
@@ -574,7 +622,7 @@ export default function App() {
           <div
             role="status"
             data-testid="speech-active-indicator"
-            className={activeTab === 'lesson' || activeTab === 'primer'
+            className={activeTab === 'lesson' || activeTab === 'primer' || activeTab === 'adventure'
               ? 'sr-only'
               : 'mb-4 inline-flex items-center gap-2 rounded-xl border border-sky-200 bg-sky-50 px-4 py-2 text-xs font-semibold text-sky-900'}
           >
@@ -610,6 +658,19 @@ export default function App() {
             onOpenParentCurriculum={() => handleOpenParent('curriculum')}
             onBackToMap={() => {
               setPrimerInitialLesson(null);
+              scrollPageToTop();
+              setActiveTab('map');
+            }}
+          />
+        )}
+
+        {activeTab === 'adventure' && (
+          <AdventureView
+            state={state}
+            initialLevelNumber={adventureInitialLevel}
+            onCompleteLevel={handleCompleteAdventureLevel}
+            onBackToMap={() => {
+              setAdventureInitialLevel(null);
               scrollPageToTop();
               setActiveTab('map');
             }}

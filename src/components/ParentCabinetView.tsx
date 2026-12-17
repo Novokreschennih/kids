@@ -34,12 +34,15 @@ import { useTheme } from '../theme/ThemeContext';
 import {
   buildAiContextFromState,
   DailyExercisePoint,
+  getAdventureTotals,
   getDailyExerciseSeries,
   getDueSrsItems,
   getErrorSummaries,
   getParentRecommendations,
   LearnerState,
+  normalizeAdventureProgress,
 } from '../engine/mastery';
+import { ADVENTURE_LEVELS } from '../engine/adventure';
 import {
   loadParentReport,
   saveParentReport,
@@ -111,6 +114,12 @@ export const ParentCabinetView: React.FC<ParentCabinetViewProps> = ({
   const totalExercisesInRange = dailySeries.reduce((acc, d) => acc + d.total, 0);
   const totalCorrectInRange = dailySeries.reduce((acc, d) => acc + d.correct, 0);
   const activeDaysInRange = dailySeries.filter((d) => d.total > 0).length;
+  const adventureProgress = normalizeAdventureProgress(state.adventure);
+  const adventureTotals = getAdventureTotals(adventureProgress);
+  const adventureAcorns = adventureProgress.completedLevelNumbers.reduce(
+    (sum, levelNumber) => sum + Math.min(2, adventureProgress.acornsByLevel[levelNumber] ?? 0),
+    0
+  );
 
   const handleFetchAiInsights = async () => {
     if (aiLoading) return;
@@ -349,6 +358,72 @@ export const ParentCabinetView: React.FC<ParentCabinetViewProps> = ({
                 </div>
               </div>
             )}
+          </section>
+
+          {/* Приключение: Тропа Умки */}
+          <section
+            className="bg-white border border-slate-200 rounded-2xl p-6 space-y-4"
+            data-testid="parent-adventure-section"
+          >
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div className="space-y-1">
+                <h2 className="text-lg font-bold text-slate-900">Приключение: Тропа Умки</h2>
+                <p className="text-sm text-slate-600">
+                  Игровая тропа по первым 8 урокам Букваря: чтение через «ворота знаний» в лесу.
+                  Поляны открываются по порядку, за каждую можно получить до 3 звёзд.
+                </p>
+              </div>
+              <span className="rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-900 whitespace-nowrap">
+                Полян: {adventureTotals.completed} из {adventureTotals.totalLevels}
+              </span>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2 text-xs font-semibold text-slate-700">
+              <span className="rounded-full border border-amber-200 bg-amber-50 px-3 py-1">
+                Звёзды: {adventureTotals.stars} из {adventureTotals.maxStars}
+              </span>
+              <span className="rounded-full border border-slate-200 bg-slate-50 px-3 py-1">
+                Жёлуди: {adventureAcorns} из {adventureTotals.totalLevels * 2}
+              </span>
+              <span className="rounded-full border border-slate-200 bg-slate-50 px-3 py-1">
+                Сейчас: поляна {adventureProgress.currentLevelNumber} · {adventureProgress.completedLevelNumbers.length >= adventureTotals.totalLevels ? 'все пройдены' : 'в пути'}
+              </span>
+            </div>
+
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
+              {ADVENTURE_LEVELS.map((level) => {
+                const isDone = adventureProgress.completedLevelNumbers.includes(level.levelNumber);
+                const stars = adventureProgress.starsByLevel[level.levelNumber] ?? 0;
+                return (
+                  <div
+                    key={level.levelNumber}
+                    className={`rounded-xl border p-3 ${
+                      isDone ? 'border-emerald-200 bg-emerald-50/50' : 'border-slate-200 bg-slate-50/60'
+                    }`}
+                  >
+                    <div className="text-[11px] font-semibold text-slate-500">
+                      Поляна {level.levelNumber}
+                      {level.letter ? ` · буква ${level.letter}` : ' · первые звуки'}
+                    </div>
+                    <div className="text-sm font-bold text-slate-900">{level.title}</div>
+                    <div className="mt-1 text-xs font-semibold text-amber-700">
+                      {isDone ? (
+                        <span aria-label={`Звёзд: ${stars} из 3`}>
+                          {'★'.repeat(stars)}
+                          <span className="text-slate-300">{'★'.repeat(Math.max(0, 3 - stars))}</span>
+                        </span>
+                      ) : (
+                        <span className="text-slate-400">ещё не пройдена</span>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+            <p className="text-xs text-slate-500">
+              Правила звёзд: 1 — пройти поляну, +1 — собрать оба жёлудя, +1 — ответить без ошибок в воротах знаний.
+              Ошибки не наказываются: ребёнок слышит подсказку и пробует снова.
+            </p>
           </section>
 
           {/* Daily Exercises Recharts Visualization */}

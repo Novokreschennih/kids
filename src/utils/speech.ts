@@ -270,6 +270,95 @@ export function playSoftChime(kind: ChimeKind, enabled: boolean): void {
   });
 }
 
+export type AdventureSfxKind =
+  | 'jump'
+  | 'land'
+  | 'bounce'
+  | 'acorn'
+  | 'gateOpen'
+  | 'mergeStep'
+  | 'finish';
+
+/**
+ * Plays distinct soft synthesized SFX for «Тропа Умки», gated by the parent's
+ * separate UI sounds preference (`uiSoundsEnabled`).
+ */
+export function playAdventureSfx(kind: AdventureSfxKind): void {
+  if (!uiSoundsEnabled || typeof window === 'undefined') return;
+
+  const schedule = (ctx: AudioContext) => {
+    try {
+      const now = ctx.currentTime;
+      const playTone = (
+        type: OscillatorType,
+        freqStart: number,
+        freqEnd: number,
+        offset: number,
+        duration: number,
+        peakGain: number
+      ) => {
+        const startAt = now + offset;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freqStart, startAt);
+        if (Math.abs(freqEnd - freqStart) > 1) {
+          osc.frequency.exponentialRampToValueAtTime(Math.max(40, freqEnd), startAt + duration);
+        }
+        gain.gain.setValueAtTime(0.001, startAt);
+        gain.gain.exponentialRampToValueAtTime(peakGain, startAt + Math.min(0.02, duration * 0.25));
+        gain.gain.exponentialRampToValueAtTime(0.001, startAt + duration);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(startAt);
+        osc.stop(startAt + duration + 0.02);
+      };
+
+      switch (kind) {
+        case 'jump':
+          playTone('sine', 260, 470, 0, 0.12, 0.05);
+          break;
+        case 'land':
+          playTone('triangle', 155, 92, 0, 0.07, 0.035);
+          break;
+        case 'bounce':
+          playTone('sine', 210, 580, 0, 0.14, 0.085);
+          playTone('sine', 580, 450, 0.12, 0.12, 0.055);
+          break;
+        case 'acorn':
+          playTone('sine', 783.99, 783.99, 0, 0.16, 0.07);
+          playTone('sine', 1046.5, 1046.5, 0.06, 0.2, 0.08);
+          playTone('triangle', 1318.51, 1318.51, 0.12, 0.18, 0.045);
+          break;
+        case 'mergeStep':
+          playTone('triangle', 523.25, 587.33, 0, 0.14, 0.075);
+          break;
+        case 'gateOpen':
+          [392, 493.88, 587.33, 783.99].forEach((freq, idx) => {
+            playTone('sine', freq, freq, idx * 0.065, 0.28, 0.07);
+          });
+          break;
+        case 'finish':
+          [523.25, 659.25, 783.99, 1046.5, 1318.51].forEach((freq, idx) => {
+            playTone('sine', freq, freq, idx * 0.085, 0.34, 0.085);
+          });
+          break;
+      }
+    } catch {
+      // Ignore Web Audio errors
+    }
+  };
+
+  if (isAudioInitialized() && audioCtx?.state === 'running') {
+    schedule(audioCtx);
+    return;
+  }
+
+  void ensureRunningAudioContext().then((ctx) => {
+    if (ctx) schedule(ctx);
+  });
+}
+
 function cancelActiveSequence(): void {
   sequenceToken++;
   const audio = activeSequenceAudio;
@@ -289,6 +378,7 @@ function cancelActiveSequence(): void {
 }
 
 export function stopActiveSpeech(): void {
+  const hadActive = Boolean(activeSequenceAudio || activeSourceNode || activeHtmlAudio || activeUtterance);
   cancelActiveSequence();
   releaseMusicDuck('speech');
   if (speakTimer) {
@@ -323,6 +413,9 @@ export function stopActiveSpeech(): void {
     }
   }
   activeUtterance = null;
+  if (hadActive) {
+    notifyListeners(null);
+  }
 }
 
 function base64ToArrayBuffer(base64: string): ArrayBuffer {
@@ -626,7 +719,10 @@ export async function playLocalSpeechSequence(
   stopActiveSpeech();
   const token = ++sequenceToken;
   const duckReason = `sequence:${token}`;
-  if (paths.length > 0) duckMusic(duckReason);
+  if (paths.length > 0) {
+    duckMusic(duckReason);
+    notifyListeners('sequence');
+  }
   try {
     for (const path of paths) {
       if (token !== sequenceToken) return;
@@ -646,6 +742,9 @@ export async function playLocalSpeechSequence(
     }
   } finally {
     releaseMusicDuck(duckReason);
+    if (token === sequenceToken) {
+      notifyListeners(null);
+    }
   }
 }
 

@@ -680,8 +680,9 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
+  width: 100%;
   gap: 2px;
-  min-height: 62px;
+  min-height: 64px;
   padding: 8px 10px;
   border-radius: 18px;
   border: 2px solid #e3c995;
@@ -705,7 +706,15 @@
 }
 
 .adv-option-picture {
-  min-height: 82px;
+  min-height: 98px;
+  padding: 8px 8px 7px;
+}
+
+@media (max-width: 640px) {
+  .adv-option-picture {
+    min-height: 88px;
+    padding: 6px 6px 6px;
+  }
 }
 
 .adv-option-hi {

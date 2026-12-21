@@ -1,5 +1,10 @@
 import { AUDITORY_TASKS, LEVELS, PHONEMES, SENTENCES, STORIES, SYLLABLES, WORDS } from './curriculum';
-import { ADVENTURE_COURSE_VERSION, ADVENTURE_LEVEL_COUNT, highestUnlockedAdventureLevel } from './adventure';
+import {
+  ADVENTURE_COURSE_VERSION,
+  ADVENTURE_LEVEL_COUNT,
+  ADVENTURE_MAX_ACORNS,
+  highestUnlockedAdventureLevel,
+} from './adventure';
 
 export type ErrorPatternId =
   | 'letter_name_trap'
@@ -344,7 +349,7 @@ export function normalizeAdventureProgress(
       : 1;
     const rawAcorn = Number((rawAcorns as Record<string, unknown>)[String(levelNumber)]);
     acornsByLevel[levelNumber] = Number.isFinite(rawAcorn)
-      ? Math.min(2, Math.max(0, Math.round(rawAcorn)))
+      ? Math.min(ADVENTURE_MAX_ACORNS, Math.max(0, Math.round(rawAcorn)))
       : 0;
   }
   return {
@@ -398,7 +403,7 @@ export function completeAdventureLevel(
   const prev = normalizeAdventureProgress(state.adventure);
   const alreadyCompleted = prev.completedLevelNumbers.includes(levelNumber);
   const stars = Math.min(3, Math.max(1, Math.round(Number.isFinite(result.stars) ? result.stars : 1)));
-  const acorns = Math.min(2, Math.max(0, Math.round(Number.isFinite(result.acorns) ? result.acorns : 0)));
+  const acorns = Math.min(ADVENTURE_MAX_ACORNS, Math.max(0, Math.round(Number.isFinite(result.acorns) ? result.acorns : 0)));
   const completedLevelNumbers = alreadyCompleted
     ? prev.completedLevelNumbers
     : [...prev.completedLevelNumbers, levelNumber].sort((a, b) => a - b);

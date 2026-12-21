@@ -3,8 +3,12 @@ import { ArrowLeft, ArrowRight, ChevronRight, Pause, Play, RotateCcw, Star, Volu
 import {
   ADVENTURE_LEVEL_COUNT,
   computeAdventureStars,
+  getChapterForLevel,
+  isChapterFinalLevel,
+  resolveAdventureSpeechSequence,
   type AdventureChoiceGate,
   type AdventureMergeGate,
+  type AdventureSpeechRole,
 } from '../../engine/adventure';
 import {
   ADVENTURE_SIM,
@@ -21,12 +25,29 @@ import {
   type AdventureSimState,
 } from '../../engine/adventureSim';
 import {
+  computeOwlTarget,
+  createOwlFlightState,
+  stepOwlFlight,
+  type OwlFlightState,
+} from '../../adventure/owlMotion';
+import {
   clampAdventureCameraX,
   getAdventureViewMetrics,
   renderAdventureScene,
   screenToAdventureWorld,
+  type AdventureParticle,
 } from '../../adventure/renderAdventure';
-import { playUiChime, speakRussian, stopActiveSpeech } from '../../utils/speech';
+import {
+  getLocalSpeechClipPath,
+  playAdventureSfx,
+  playLocalSpeechSequence,
+  playUiChime,
+  speakRussian,
+  stopActiveSpeech,
+  subscribeSpeechStatus,
+} from '../../utils/speech';
+import { StoryIllustration } from '../StoryIllustration';
+import { UmkaAvatar } from '../UmkaAvatar';
 
 interface AdventureRunnerViewProps {
   levelNumber: number;
@@ -90,6 +111,8 @@ export const AdventureRunnerView: React.FC<AdventureRunnerViewProps> = ({
   onPlayLevel,
 }) => {
   const layout = useMemo(() => createAdventureLevelLayout(levelNumber), [levelNumber]);
+  const chapter = useMemo(() => getChapterForLevel(levelNumber), [levelNumber]);
+  const chapterFinal = isChapterFinalLevel(levelNumber);
   const spec = layout.spec;
   const simRef = useRef<AdventureSimState | null>(null);
   if (!simRef.current) simRef.current = createAdventureSim(layout);
@@ -99,14 +122,18 @@ export const AdventureRunnerView: React.FC<AdventureRunnerViewProps> = ({
   const [paused, setPaused] = useState(false);
   const [highlight, setHighlight] = useState(0);
   const [touchMode, setTouchMode] = useState(false);
+  const [isSpeaking, setIsSpeaking] = useState(false);
 
   const pausedRef = useRef(false);
   const highlightRef = useRef(0);
+  const speakingRef = useRef(false);
   const keysRef = useRef({ left: false, right: false, jumpHeld: false });
   const jumpPressedRef = useRef(false);
   const stageRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const viewRef = useRef({ camX: layout.startX, time: 0 });
+  const owlRef = useRef<OwlFlightState | null>(null);
+  const particlesRef = useRef<AdventureParticle[]>([]);
   const finishedHandledRef = useRef(false);
 
   const soundEnabledRef = useRef(soundEnabled);
@@ -150,20 +177,131 @@ export const AdventureRunnerView: React.FC<AdventureRunnerViewProps> = ({
     speakRussian(text, true, rate, kind);
   }, []);
 
+  const sayAdventure = useCallback((text: string, role: AdventureSpeechRole) => {
+    if (!soundEnabledRef.current) return;
+    const seq = resolveAdventureSpeechSequence(text, role, (val, kind) =>
+      getLocalSpeechClipPath(val, kind)
+    );
+    if (seq && seq.length > 0) {
+      if (seq.length === 1) {
+        // Одиночный клип удобно воспроизводить через speakRussian (учитывает кеш и индикатор речи).
+        const kind =
+          role === 'prompt'
+            ? 'sentence'
+            : /^[а-яё]$/i.test(text.trim())
+              ? 'phoneme'
+              : getLocalSpeechClipPath(text, 'word')
+                ? 'word'
+                : 'syllable';
+        speakRussian(text, true, 0.9, kind);
+      } else {
+        void playLocalSpeechSequence(seq, true);
+      }
+      return;
+    }
+    speakRussian(text, true, 0.9, role === 'prompt' ? 'sentence' : 'word');
+  }, []);
+
   const speakGatePrompt = useCallback(
     (gateIndex: number) => {
       const gate = spec.gates[gateIndex];
-      if (gate) say(gate.prompt, 0.9, 'sentence');
+      if (!gate) return;
+      if (gate.kind === 'choice' && gate.promptAudioParts && gate.promptAudioParts.length > 0) {
+        if (!soundEnabledRef.current) return;
+        const paths = gate.promptAudioParts
+          .map((part) => getLocalSpeechClipPath(part.text, part.kind))
+          .filter((p): p is string => Boolean(p));
+        if (paths.length > 0) {
+          void playLocalSpeechSequence(paths, true);
+          return;
+        }
+      }
+      sayAdventure(gate.prompt, 'prompt');
     },
-    [spec, say]
+    [spec, sayAdventure]
+  );
+
+  const spawnParticles = useCallback(
+    (kind: 'jump' | 'land' | 'bounce' | 'acorn' | 'open' | 'finish', x: number, y: number) => {
+      if (quietRef.current) return;
+      const list = particlesRef.current;
+      const add = (
+        count: number,
+        colors: readonly string[],
+        vxSpread: number,
+        vyMin: number,
+        vyMax: number,
+        sizeMin: number,
+        sizeMax: number,
+        lifeMin: number,
+        lifeMax: number
+      ) => {
+        for (let i = 0; i < count; i++) {
+          const t = count > 1 ? i / (count - 1) - 0.5 : 0;
+          const jitter = ((i * 37) % 11) / 10 - 0.5;
+          const maxLife = lifeMin + ((i * 19) % 10) / 10 * (lifeMax - lifeMin);
+          list.push({
+            x: x + t * 0.35 + jitter * 0.14,
+            y: y + Math.abs(jitter) * 0.16,
+            vx: t * vxSpread * 2 + jitter * vxSpread * 0.55,
+            vy: vyMin + ((i * 23) % 10) / 10 * (vyMax - vyMin),
+            life: maxLife,
+            maxLife,
+            size: sizeMin + ((i * 13) % 10) / 10 * (sizeMax - sizeMin),
+            color: colors[i % colors.length],
+          });
+        }
+      };
+
+      switch (kind) {
+        case 'jump':
+          add(6, ['#fff6df', '#e9d8b4', '#d8f0c2'], 1.9, 0.5, 1.9, 0.08, 0.14, 0.28, 0.48);
+          break;
+        case 'land':
+          add(5, ['#fff6df', '#e2c99d'], 2.2, 0.35, 1.4, 0.07, 0.13, 0.24, 0.4);
+          break;
+        case 'bounce':
+          add(10, ['#ff7f72', '#ffd166', '#fff8e1'], 3.2, 1.8, 4.4, 0.09, 0.17, 0.38, 0.65);
+          break;
+        case 'acorn':
+          add(11, ['#ffd166', '#fff3b0', '#f59e0b'], 2.8, 1.2, 3.8, 0.08, 0.15, 0.42, 0.72);
+          break;
+        case 'open':
+          add(14, ['#6ee7b7', '#ffd166', '#93c5fd', '#fff8e1'], 3.1, 1.4, 4.8, 0.09, 0.18, 0.55, 0.95);
+          break;
+        case 'finish':
+          add(24, ['#ffd166', '#f472b6', '#34d399', '#60a5fa', '#fb923c'], 4.2, 2.2, 6.2, 0.1, 0.2, 0.85, 1.45);
+          break;
+      }
+
+      if (list.length > 90) {
+        list.splice(0, list.length - 90);
+      }
+    },
+    []
   );
 
   const handleEvents = useCallback(
     (events: AdventureSimEvent[]) => {
+      const current = simRef.current;
+      const fallbackX = current?.player.x ?? layout.startX;
+      const fallbackY = current?.player.y ?? layout.groundTop;
       for (const event of events) {
         switch (event.type) {
           case 'gateArm':
             if (typeof event.gateIndex === 'number') speakGatePrompt(event.gateIndex);
+            break;
+          case 'jump':
+            playAdventureSfx('jump');
+            spawnParticles('jump', event.x ?? fallbackX, (event.y ?? fallbackY) + 0.08);
+            break;
+          case 'land':
+            playAdventureSfx('land');
+            spawnParticles('land', event.x ?? fallbackX, (event.y ?? fallbackY) + 0.06);
+            break;
+          case 'bounce':
+            playAdventureSfx('bounce');
+            spawnParticles('bounce', event.x ?? fallbackX, (event.y ?? fallbackY) + 0.65);
             break;
           case 'wrong':
             playUiChime('gentle');
@@ -173,28 +311,36 @@ export const AdventureRunnerView: React.FC<AdventureRunnerViewProps> = ({
             playUiChime('success');
             say('Молодец!', 0.95);
             break;
+          case 'open': {
+            playAdventureSfx('gateOpen');
+            const glade = typeof event.gateIndex === 'number' ? layout.glades[event.gateIndex] : undefined;
+            spawnParticles('open', glade ? glade.barrierX : fallbackX, layout.groundTop + 2.0);
+            break;
+          }
           case 'mergeStep':
-            playUiChime('tap');
+            playAdventureSfx('mergeStep');
             break;
           case 'mergeHint':
             playUiChime('gentle');
             break;
           case 'acorn':
-            playUiChime('tap');
+            playAdventureSfx('acorn');
+            spawnParticles('acorn', event.x ?? fallbackX, event.y ?? fallbackY + 0.6);
             break;
           case 'fall':
             playUiChime('gentle');
             say('Попробуй ещё раз.', 0.95);
             break;
           case 'finish':
-            playUiChime('celebrate');
+            playAdventureSfx('finish');
+            spawnParticles('finish', layout.finishX, layout.groundTop + 2.2);
             break;
           default:
             break;
         }
       }
     },
-    [say, speakGatePrompt]
+    [layout, say, spawnParticles, speakGatePrompt]
   );
 
   const markFinished = useCallback(
@@ -249,6 +395,7 @@ export const AdventureRunnerView: React.FC<AdventureRunnerViewProps> = ({
     let acc = 0;
     let camX = layout.startX;
     let prevVersion = -1;
+    owlRef.current = createOwlFlightState(layout);
 
     const loop = (now: number) => {
       raf = requestAnimationFrame(loop);
@@ -315,16 +462,63 @@ export const AdventureRunnerView: React.FC<AdventureRunnerViewProps> = ({
       }
       viewRef.current.camX = camX;
       viewRef.current.time += dtReal;
+      // Автономный полёт совёнка Умки (разведывает тропу, подлетает к воротам и смотрит на Тишу).
+      const owl = owlRef.current ?? createOwlFlightState(layout);
+      owlRef.current = owl;
+      if (!pausedRef.current) {
+        const owlTarget = computeOwlTarget(
+          layout,
+          current,
+          viewRef.current.time,
+          speakingRef.current,
+          quietRef.current
+        );
+        stepOwlFlight(owl, owlTarget, dtReal, quietRef.current);
+      }
+
       // Лёгкие data-атрибуты для автотестов и отладки (без влияния на игру).
       const xKey = current.player.x.toFixed(2);
       if (stage.dataset.advX !== xKey) stage.dataset.advX = xKey;
+      const owlXKey = owl.x.toFixed(2);
+      if (stage.dataset.advOwlX !== owlXKey) stage.dataset.advOwlX = owlXKey;
+      if (stage.dataset.advOwlMode !== owl.mode) stage.dataset.advOwlMode = owl.mode;
+      const speakKey = speakingRef.current ? '1' : '0';
+      if (stage.dataset.advSpeaking !== speakKey) stage.dataset.advSpeaking = speakKey;
       const stateKey = current.finished ? 'finished' : pausedRef.current ? 'paused' : 'play';
       if (stage.dataset.advState !== stateKey) stage.dataset.advState = stateKey;
+      // Обновляем лёгкие игровые частицы (отключаются в «спокойных анимациях»).
+      const particles = particlesRef.current;
+      if (quietRef.current) {
+        if (particles.length > 0) particles.length = 0;
+      } else if (!pausedRef.current && particles.length > 0) {
+        for (let i = particles.length - 1; i >= 0; i--) {
+          const pt = particles[i];
+          pt.life -= dtReal;
+          if (pt.life <= 0) {
+            particles.splice(i, 1);
+            continue;
+          }
+          pt.x += pt.vx * dtReal;
+          pt.y += pt.vy * dtReal;
+          pt.vy -= 9.5 * dtReal;
+        }
+      }
+
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       renderAdventureScene(ctx, layout, current, camX, viewRef.current.time, {
         width: cssW,
         height: cssH,
         quiet: quietRef.current,
+        particles,
+        owl: {
+          x: owl.x,
+          y: owl.y,
+          facing: owl.facing,
+          vx: owl.vx,
+          tilt: owl.tilt,
+          mode: owl.mode,
+          speaking: speakingRef.current,
+        },
       });
     };
 
@@ -332,9 +526,16 @@ export const AdventureRunnerView: React.FC<AdventureRunnerViewProps> = ({
     return () => cancelAnimationFrame(raf);
   }, [layout, handleEvents, markFinished]);
 
-  // ── очистка речи при уходе с поляны ──
+  // ── статус речи Умки для анимации на canvas и карточках ──
   useEffect(() => {
+    const unsub = subscribeSpeechStatus((text) => {
+      const active = Boolean(text);
+      speakingRef.current = active;
+      setIsSpeaking(active);
+    });
     return () => {
+      unsub();
+      speakingRef.current = false;
       stopActiveSpeech();
     };
   }, []);
@@ -545,9 +746,12 @@ export const AdventureRunnerView: React.FC<AdventureRunnerViewProps> = ({
         </button>
         <div className="text-center flex-1 min-w-0 order-first sm:order-none basis-full sm:basis-auto">
           <div className="text-[11px] sm:text-xs font-extrabold uppercase tracking-wider text-emerald-700">
-            Поляна {levelNumber} из {ADVENTURE_LEVEL_COUNT}
+            Глава {chapter.id} · Поляна {levelNumber} из {ADVENTURE_LEVEL_COUNT}
           </div>
           <h2 className="font-display text-lg sm:text-2xl font-black text-slate-900 truncate">{spec.title}</h2>
+          <div className="text-[11px] font-bold text-slate-600 truncate">
+            {chapter.storyRewardEmoji} Цель: {chapter.storyGoal}
+          </div>
         </div>
         <div className="inline-flex items-center gap-1.5 rounded-2xl border border-[#DFC99B] bg-[#FDFBF6]/95 px-3 py-1.5 text-xs sm:text-sm font-extrabold text-slate-800 whitespace-nowrap">
           <span aria-hidden>🌰</span>
@@ -611,18 +815,28 @@ export const AdventureRunnerView: React.FC<AdventureRunnerViewProps> = ({
         {/* Подсказка к мосту-слиянию */}
         {activeMergeGate && !paused && !ui.finished && (
           <div className="pointer-events-none absolute inset-x-0 top-12 sm:top-14 flex flex-col items-center gap-1 px-2">
-            <div className="pointer-events-auto inline-flex max-w-xl items-center gap-2 rounded-2xl border-2 border-[#D4B47A] bg-[#FFFDF6]/95 px-3 py-1.5 shadow-md">
-              <span aria-hidden className="text-base leading-none">🦉</span>
-              <p
-                className="font-display text-xs sm:text-sm font-black leading-snug text-slate-900"
-                data-testid="adventure-gate-prompt"
-              >
-                {activeMergeGate.prompt}
-              </p>
+            <div className="pointer-events-auto inline-flex max-w-xl items-center gap-2.5 rounded-2xl border-2 border-[#D4B47A] bg-[#FFFDF6]/95 px-3 py-1.5 shadow-md">
+              <UmkaAvatar
+                size="sm"
+                speaking={isSpeaking}
+                title="Послушать Умку ещё раз"
+                onClick={() => sayAdventure(activeMergeGate.prompt, 'prompt')}
+              />
+              <div className="min-w-0">
+                <div className="text-[10px] font-extrabold uppercase tracking-wider text-amber-700 leading-none mb-0.5">
+                  {isSpeaking ? 'Умка говорит…' : 'Умка спрашивает:'}
+                </div>
+                <p
+                  className="font-display text-xs sm:text-sm font-black leading-snug text-slate-900"
+                  data-testid="adventure-gate-prompt"
+                >
+                  {activeMergeGate.prompt}
+                </p>
+              </div>
               <button
                 type="button"
                 aria-label="Повторить задание"
-                onClick={() => say(activeMergeGate.prompt, 0.9, 'sentence')}
+                onClick={() => sayAdventure(activeMergeGate.prompt, 'prompt')}
                 className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-sky-200 bg-sky-50 text-sky-700 hover:bg-sky-100 cursor-pointer"
               >
                 <Volume2 className="h-4 w-4" />
@@ -727,18 +941,28 @@ export const AdventureRunnerView: React.FC<AdventureRunnerViewProps> = ({
         {activeChoiceGate && activeInfo && !paused && !ui.finished && (
           <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 flex justify-center p-2 sm:p-3">
             <div className="pointer-events-auto w-full max-w-3xl rounded-3xl border-2 border-[#D4B47A] bg-[#FFFDF6]/97 p-3 shadow-[0_-8px_30px_rgba(60,40,10,0.18)] sm:p-4">
-              <div className="flex items-start gap-2">
-                <span aria-hidden className="text-xl leading-none sm:text-2xl">🦉</span>
-                <p
-                  className="flex-1 font-display text-sm font-black leading-snug text-slate-900 sm:text-lg"
-                  data-testid="adventure-gate-prompt"
-                >
-                  {activeChoiceGate.prompt}
-                </p>
+              <div className="flex items-center gap-2.5">
+                <UmkaAvatar
+                  size="sm"
+                  speaking={isSpeaking}
+                  title="Послушать Умку ещё раз"
+                  onClick={() => activeInfo && speakGatePrompt(activeInfo.index)}
+                />
+                <div className="flex-1 min-w-0">
+                  <div className="text-[10px] sm:text-[11px] font-extrabold uppercase tracking-wider text-amber-700 leading-none mb-0.5">
+                    {isSpeaking ? 'Умка говорит…' : 'Умка спрашивает:'}
+                  </div>
+                  <p
+                    className="font-display text-sm font-black leading-snug text-slate-900 sm:text-lg"
+                    data-testid="adventure-gate-prompt"
+                  >
+                    {activeChoiceGate.prompt}
+                  </p>
+                </div>
                 <button
                   type="button"
                   aria-label="Повторить задание"
-                  onClick={() => say(activeChoiceGate.prompt, 0.9, 'sentence')}
+                  onClick={() => activeInfo && speakGatePrompt(activeInfo.index)}
                   className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border-2 border-sky-200 bg-sky-50 text-sky-700 hover:bg-sky-100 cursor-pointer"
                 >
                   <Volume2 className="h-4 w-4" />
@@ -754,32 +978,59 @@ export const AdventureRunnerView: React.FC<AdventureRunnerViewProps> = ({
                 {activeChoiceGate.options.map((option, idx) => {
                   const shaking = activeInfo.state.shakeActive && activeInfo.state.shakeId === option.id;
                   const highlighted = highlight === idx;
+                  const isPicture = activeChoiceGate.optionStyle === 'picture';
                   return (
-                    <button
+                    <div
                       key={`${option.id}-${shaking ? 'shake-' + activeInfo.state.wrongTries : 'idle'}`}
-                      type="button"
-                      data-testid={`adventure-option-${option.id}`}
-                      onClick={() => {
-                        const current = simRef.current;
-                        if (current) answerAdventureGate(current, layout, current.activeGateIndex, option.id);
-                      }}
-                      className={`adv-option ${activeChoiceGate.optionStyle === 'picture' ? 'adv-option-picture' : 'adv-option-text'} ${
-                        highlighted ? 'adv-option-hi' : ''
-                      } ${shaking ? 'adv-shake' : ''}`}
+                      className="relative flex"
                     >
-                      {activeChoiceGate.optionStyle === 'picture' ? (
-                        <>
-                          <span className="text-4xl leading-none sm:text-5xl" aria-hidden>
-                            {option.emoji}
+                      <button
+                        type="button"
+                        data-testid={`adventure-option-${option.id}`}
+                        onClick={() => {
+                          const current = simRef.current;
+                          if (current) answerAdventureGate(current, layout, current.activeGateIndex, option.id);
+                        }}
+                        className={`adv-option ${isPicture ? 'adv-option-picture' : 'adv-option-text'} ${
+                          highlighted ? 'adv-option-hi' : ''
+                        } ${shaking ? 'adv-shake' : ''}`}
+                      >
+                        {isPicture ? (
+                          <>
+                            {option.iconKey ? (
+                              <StoryIllustration
+                                illustrationKey={option.iconKey}
+                                alt=""
+                                className="h-12 w-16 rounded-xl border border-amber-200/80 shadow-xs sm:h-16 sm:w-20"
+                              />
+                            ) : (
+                              <span className="text-4xl leading-none sm:text-5xl" aria-hidden>
+                                {option.emoji}
+                              </span>
+                            )}
+                            <span className="mt-1 text-xs font-extrabold text-slate-700 sm:text-sm">
+                              {option.label}
+                            </span>
+                          </>
+                        ) : (
+                          <span className="font-display text-2xl font-black tracking-wide text-slate-900 sm:text-3xl">
+                            {option.label}
                           </span>
-                          <span className="mt-1 text-xs font-extrabold text-slate-700 sm:text-sm">{option.label}</span>
-                        </>
-                      ) : (
-                        <span className="font-display text-2xl font-black tracking-wide text-slate-900 sm:text-3xl">
-                          {option.label}
-                        </span>
-                      )}
-                    </button>
+                        )}
+                      </button>
+                      <button
+                        type="button"
+                        data-testid={`adventure-listen-${option.id}`}
+                        aria-label={`Послушать «${option.label}»`}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          sayAdventure(option.audioText, 'option');
+                        }}
+                        className="absolute right-1.5 top-1.5 z-10 inline-flex h-7 w-7 items-center justify-center rounded-full border border-sky-200 bg-white/95 text-sky-700 shadow-xs hover:bg-sky-50 cursor-pointer"
+                      >
+                        <Volume2 className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
                   );
                 })}
               </div>
@@ -874,6 +1125,27 @@ export const AdventureRunnerView: React.FC<AdventureRunnerViewProps> = ({
                 Жёлуди: {ui.acorns} из {layout.totalAcorns} ·{' '}
                 {ui.mistakes === 0 ? 'Без ошибок в воротах!' : `Ошибок в воротах: ${ui.mistakes}`}
               </p>
+              {chapterFinal ? (
+                <div
+                  className="rounded-2xl border-2 border-amber-300 bg-amber-50/90 px-3 py-2.5 text-center shadow-xs"
+                  data-testid="adventure-chapter-reward"
+                >
+                  <div className="text-[11px] font-extrabold uppercase tracking-wider text-amber-800">
+                    Глава {chapter.id} завершена!
+                  </div>
+                  <div className="mt-0.5 font-display text-base font-black text-slate-900">
+                    <span className="mr-1.5" aria-hidden>{chapter.storyRewardEmoji}</span>
+                    {chapter.storyRewardTitle}
+                  </div>
+                  <p className="mt-0.5 text-xs font-semibold leading-snug text-slate-700">
+                    {chapter.storyCompleteText}
+                  </p>
+                </div>
+              ) : (
+                <p className="text-[11px] font-bold text-amber-800">
+                  {chapter.storyRewardEmoji} Впереди награда главы: {chapter.storyRewardTitle}
+                </p>
+              )}
               <div className="flex flex-col gap-2 pt-1">
                 {hasNextLevel && (
                   <button

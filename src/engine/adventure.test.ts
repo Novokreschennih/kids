@@ -1,16 +1,27 @@
+import fs from 'node:fs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  ADVENTURE_CHAPTERS,
   ADVENTURE_LEVELS,
   ADVENTURE_LEVEL_COUNT,
+  ADVENTURE_MAX_ACORNS,
+  ADVENTURE_STORY_INTRO,
   computeAdventureStars,
+  getAdventureBadges,
   getAdventureLevel,
+  getAdventureStoryFullText,
+  getChapterForLevel,
   getCorrectOption,
   highestUnlockedAdventureLevel,
   isAdventureLevelUnlocked,
+  isChapterFinalLevel,
   listAdventureMissingLetters,
   listAdventureReadingLabels,
+  resolveAdventureSpeechSequence,
 } from './adventure';
+import { computeOwlTarget, createOwlFlightState, stepOwlFlight } from '../adventure/owlMotion';
+import { getLocalSpeechClipPath } from '../utils/speech';
 import {
   ADVENTURE_SIM,
   ADVENTURE_STEP,
@@ -48,14 +59,18 @@ function stepN(
   for (let i = 0; i < n; i++) stepAdventureSim(sim, layout, input);
 }
 
-test('adventure content: 8 levels with 3–4 gates and one correct option each', () => {
-  assert.equal(ADVENTURE_LEVEL_COUNT, 8);
-  assert.equal(ADVENTURE_LEVELS.length, 8);
-  for (let n = 1; n <= 8; n++) {
+test('adventure content: 40 levels across 6 chapters with 3–4 gates and one correct option each', () => {
+  assert.equal(ADVENTURE_LEVEL_COUNT, 40);
+  assert.equal(ADVENTURE_LEVELS.length, 40);
+  const targetLetters = new Set<string>();
+  for (let n = 1; n <= 40; n++) {
     const level = getAdventureLevel(n);
     assert.ok(level, `level ${n} exists`);
     assert.equal(level!.levelNumber, n);
     assert.equal(level!.primerLessonNumber, n);
+    const expectedChapter = n <= 8 ? 1 : n <= 15 ? 2 : n <= 22 ? 3 : n <= 29 ? 4 : n <= 36 ? 5 : 6;
+    assert.equal(level!.chapter, expectedChapter, `level ${n} chapter`);
+    if (level!.letter) targetLetters.add(level!.letter);
     assert.ok(level!.title.length > 3);
     assert.ok(level!.subtitle.length > 5);
     assert.equal(level!.gates.length, n === 1 ? 3 : 4, `level ${n} gate count`);
@@ -80,6 +95,7 @@ test('adventure content: 8 levels with 3–4 gates and one correct option each',
       }
     }
   }
+  assert.equal(targetLetters.size, 33, 'all 33 Russian letters covered across 40 glades');
 });
 
 test('adventure content: gates reuse the primer lesson wording', () => {
@@ -100,7 +116,7 @@ test('adventure content: gates reuse the primer lesson wording', () => {
 });
 
 test('adventure content: reading gates use only letters unlocked in the primer lesson', () => {
-  for (let n = 1; n <= 8; n++) {
+  for (let n = 1; n <= 40; n++) {
     const level = getAdventureLevel(n)!;
     assert.deepEqual(listAdventureMissingLetters(level), [], `level ${n} has no unknown letters`);
     const readingLabels = listAdventureReadingLabels(level);
@@ -125,14 +141,15 @@ test('adventure unlock sequence and stars', () => {
   assert.equal(highestUnlockedAdventureLevel([1, 2, 3]), 4);
   assert.equal(highestUnlockedAdventureLevel([2]), 1);
   assert.equal(
-    highestUnlockedAdventureLevel([1, 2, 3, 4, 5, 6, 7, 8]),
-    8
+    highestUnlockedAdventureLevel(Array.from({ length: 40 }, (_, i) => i + 1)),
+    40
   );
   assert.equal(isAdventureLevelUnlocked([1], 2), true);
   assert.equal(isAdventureLevelUnlocked([1], 3), false);
   assert.equal(isAdventureLevelUnlocked([], 1), true);
   assert.equal(isAdventureLevelUnlocked([], 0), false);
   assert.equal(isAdventureLevelUnlocked([], 9), false);
+  assert.equal(isAdventureLevelUnlocked([], 41), false);
 
   assert.equal(computeAdventureStars({ acorns: 2, totalAcorns: 2, mistakes: 0 }), 3);
   assert.equal(computeAdventureStars({ acorns: 1, totalAcorns: 2, mistakes: 0 }), 2);
@@ -140,13 +157,17 @@ test('adventure unlock sequence and stars', () => {
   assert.equal(computeAdventureStars({ acorns: 0, totalAcorns: 2, mistakes: 3 }), 1);
 });
 
-test('adventure layout: glades, two acorns per level, gentle gaps and stumps', () => {
-  for (let n = 1; n <= 8; n++) {
+test('adventure layout: glades, bonus acorns, platforms, mushrooms, bridges and gentle gaps', () => {
+  for (let n = 1; n <= 40; n++) {
     const layout = createAdventureLevelLayout(n);
     const gates = layout.spec.gates;
+    const expectedAcorns = n === 1 ? 2 : 3;
     assert.equal(layout.glades.length, gates.length);
-    assert.equal(layout.totalAcorns, 2);
-    assert.equal(layout.acorns.length, 2);
+    assert.equal(layout.totalAcorns, expectedAcorns, `level ${n}: totalAcorns`);
+    assert.equal(layout.acorns.length, expectedAcorns, `level ${n}: acorn count`);
+    assert.equal(layout.platforms.length, n === 1 ? 0 : 1, `level ${n}: platform count`);
+    assert.ok(layout.mushrooms.length >= 1, `level ${n}: has bouncy mushroom`);
+    assert.equal(layout.bridges.length, gates.length - 1, `level ${n}: bridge cues`);
     assert.ok(layout.cols > 55);
     assert.equal(layout.rows, ADVENTURE_SIM.rows);
     const groundRow = layout.rows - layout.groundTop; // первый ряд земли
@@ -167,10 +188,10 @@ test('adventure layout: glades, two acorns per level, gentle gaps and stumps', (
     }
     assert.equal(gapRun.length, gates.length - 1, `level ${n}: one gap per trail stretch`);
     assert.ok(gapRun.every((width) => width >= 1 && width <= 2), `level ${n}: gap widths ${gapRun.join(',')}`);
-    // Пеньки есть со второго уровня и ровно один тайл в высоту.
+    // Пеньки есть со второго уровня на 1-м и 3-м пролётах (на 2-м — гриб-батут и мостик).
     const blockRow = layout.rows - (layout.groundTop + 1);
     const blocks = layout.tiles[blockRow].split('').filter((ch) => ch === '#').length;
-    assert.equal(blocks, n === 1 ? 0 : gates.length - 1, `level ${n}: stump count`);
+    assert.equal(blocks, n === 1 ? 0 : 2, `level ${n}: stump count`);
     // У полян с мостом-слиянием заданы позиции букв.
     for (let i = 0; i < gates.length; i++) {
       const glade = layout.glades[i];
@@ -183,6 +204,32 @@ test('adventure layout: glades, two acorns per level, gentle gaps and stumps', (
       }
     }
   }
+});
+
+test('adventure art & bounce: level 1 picture options include iconKey and mushrooms trigger bounce event', () => {
+  const level1 = getAdventureLevel(1)!;
+  const pictureOptions = level1.gates.flatMap((g) => (g.kind === 'choice' && g.optionStyle === 'picture' ? g.options : []));
+  assert.ok(pictureOptions.some((opt) => Boolean(opt.iconKey)), 'at least one level 1 picture option has iconKey');
+
+  const layout = createAdventureLevelLayout(2);
+  const mush = layout.mushrooms[0];
+  assert.ok(mush, 'level 2 has a mushroom');
+  const sim = createAdventureSim(layout);
+  // Проходим ворота 0, чтобы игрок не был заморожен при тесте гриба после них.
+  sim.gates[0].status = 'solved';
+  sim.player.x = mush.x;
+  sim.player.y = mush.y + ADVENTURE_SIM.mushroomTopY + 0.15;
+  sim.player.vy = -3.0;
+  sim.player.grounded = false;
+  drainAdventureEvents(sim);
+  let bounced = false;
+  for (let i = 0; i < 15 && !bounced; i++) {
+    stepAdventureSim(sim, layout, idle);
+    bounced = drainAdventureEvents(sim).some((e) => e.type === 'bounce');
+  }
+  assert.equal(bounced, true, 'landing on mushroom emits bounce event');
+  assert.ok(sim.player.vy > ADVENTURE_SIM.jumpSpeed, 'bounce velocity exceeds normal jump');
+  assert.ok((sim.mushrooms[mush.id] ?? 0) > 0, 'mushroom spring timer activates');
 });
 
 test('adventure physics: run speed, full jump height and short tap', () => {
@@ -421,8 +468,8 @@ test('adventure finish: finish line completes only after every gate is solved', 
   assert.ok(fresh.finishedAt > 0);
 });
 
-test('adventure bot: completes all 8 glades without mistakes and collects both acorns', () => {
-  for (let n = 1; n <= 8; n++) {
+test('adventure bot: completes all 40 glades without mistakes and collects all acorns', () => {
+  for (let n = 1; n <= 40; n++) {
     const result = runAdventureBot(n);
     const level = getAdventureLevel(n)!;
     assert.equal(result.finished, true, `level ${n} finished`);
@@ -463,7 +510,7 @@ test('adventure progress: defaults, normalization of old saves and idempotent re
     ...createInitialLearnerState(1000),
     adventure: {
       courseVersion: 1,
-      completedLevelNumbers: [2, 9, 2, 'x' as unknown as number, 1],
+      completedLevelNumbers: [2, 99, 2, 'x' as unknown as number, 1],
       starsByLevel: { 1: 99, 2: -5 } as Record<number, number>,
       acornsByLevel: { 1: 50, 2: 1 } as Record<number, number>,
       currentLevelNumber: 99,
@@ -474,7 +521,7 @@ test('adventure progress: defaults, normalization of old saves and idempotent re
   assert.deepEqual(fixed.adventure.completedLevelNumbers, [1, 2]);
   assert.equal(fixed.adventure.starsByLevel[1], 3);
   assert.equal(fixed.adventure.starsByLevel[2], 1);
-  assert.equal(fixed.adventure.acornsByLevel[1], 2);
+  assert.equal(fixed.adventure.acornsByLevel[1], ADVENTURE_MAX_ACORNS);
   assert.equal(fixed.adventure.acornsByLevel[2], 1);
   assert.equal(fixed.adventure.currentLevelNumber, 3);
   assert.equal(fixed.adventure.tutorialSeen, false);
@@ -502,16 +549,16 @@ test('adventure progress: defaults, normalization of old saves and idempotent re
   const invalid = completeAdventureLevel(better, 99, { stars: 3, acorns: 2 });
   assert.equal(invalid, better);
 
-  // Полное прохождение всех 8 полян.
+  // Полное прохождение всех 40 полян.
   let all = createInitialLearnerState(1000);
-  for (let n = 1; n <= 8; n++) {
+  for (let n = 1; n <= 40; n++) {
     all = completeAdventureLevel(all, n, { stars: 3, acorns: 2 }, undefined, 5000 + n);
   }
-  assert.equal(all.adventure.completedLevelNumbers.length, 8);
-  assert.equal(all.adventure.currentLevelNumber, 8);
+  assert.equal(all.adventure.completedLevelNumbers.length, 40);
+  assert.equal(all.adventure.currentLevelNumber, 40);
   const totals = getAdventureTotals(all.adventure);
-  assert.deepEqual(totals, { completed: 8, totalLevels: 8, stars: 24, maxStars: 24 });
-  assert.equal(all.experience - createInitialLearnerState(1000).experience, 15 * 8);
+  assert.deepEqual(totals, { completed: 40, totalLevels: 40, stars: 120, maxStars: 120 });
+  assert.equal(all.experience - createInitialLearnerState(1000).experience, 15 * 40);
 
   // Демо-профиль и сидированное состояние получают adventure через инициализацию.
   const seeded = createSeededLearnerState(1000);
@@ -522,3 +569,142 @@ test('adventure progress: defaults, normalization of old saves and idempotent re
   assert.deepEqual(after.primerCourse.completedLessonNumbers, [1, 2]);
   assert.equal(after.primerCourse.currentLessonNumber, 3);
 });
+
+test('adventure audio: every prompt, option and feedback phrase across all 40 glades resolves to bundled clips', () => {
+  const missing: string[] = [];
+  for (const level of ADVENTURE_LEVELS) {
+    for (const gate of level.gates) {
+      if (gate.kind === 'choice' && gate.promptAudioParts && gate.promptAudioParts.length > 0) {
+        for (const part of gate.promptAudioParts) {
+          const path = getLocalSpeechClipPath(part.text, part.kind);
+          if (!path || !fs.existsSync(`public${path}`)) {
+            missing.push(`L${level.levelNumber} prompt part (${part.kind}): ${part.text}`);
+          }
+        }
+      } else {
+        const promptSeq = resolveAdventureSpeechSequence(gate.prompt, 'prompt', (v, k) => getLocalSpeechClipPath(v, k));
+        if (!promptSeq || promptSeq.length === 0) {
+          missing.push(`L${level.levelNumber} prompt: ${gate.prompt}`);
+        } else {
+          for (const path of promptSeq) {
+            if (!fs.existsSync(`public${path}`)) missing.push(`L${level.levelNumber} missing file: ${path}`);
+          }
+        }
+      }
+      if (gate.kind === 'choice') {
+        for (const option of gate.options) {
+          const optSeq = resolveAdventureSpeechSequence(option.audioText, 'option', (v, k) =>
+            getLocalSpeechClipPath(v, k)
+          );
+          if (!optSeq || optSeq.length === 0) {
+            missing.push(`L${level.levelNumber} opt: ${option.audioText}`);
+          } else {
+            for (const path of optSeq) {
+              if (!fs.existsSync(`public${path}`)) missing.push(`L${level.levelNumber} missing file: ${path}`);
+            }
+          }
+        }
+      }
+    }
+  }
+  for (const fb of ['Попробуй ещё раз.', 'Молодец!']) {
+    const path = getLocalSpeechClipPath(fb, 'sentence');
+    if (!path || !fs.existsSync(`public${path}`)) missing.push(`feedback: ${fb}`);
+  }
+  assert.deepEqual(missing, [], `missing local adventure audio: ${missing.join(', ')}`);
+});
+
+test('adventure badges: unlock thresholds and capped counters', () => {
+  const none = getAdventureBadges({ completedLevelNumbers: [], acornsByLevel: {} });
+  assert.equal(none.length, 4);
+  assert.ok(none.every((b) => !b.unlocked && b.current === 0));
+
+  const mid = getAdventureBadges({
+    completedLevelNumbers: [1, 2, 3, 4],
+    acornsByLevel: { 1: 2, 2: 3, 3: 3, 4: 3 },
+  });
+  const byId = Object.fromEntries(mid.map((b) => [b.id, b]));
+  assert.equal(byId.first_glade.unlocked, true);
+  assert.equal(byId.forest_explorer.unlocked, true);
+  assert.equal(byId.acorn_collector.unlocked, true);
+  assert.equal(byId.acorn_collector.current, 10, 'capped at target 10');
+  assert.equal(byId.trail_hero.unlocked, false);
+  assert.equal(byId.trail_hero.current, 4);
+
+  const chapters1to5 = getAdventureBadges({
+    completedLevelNumbers: Array.from({ length: 36 }, (_, i) => i + 1),
+    acornsByLevel: Object.fromEntries(Array.from({ length: 36 }, (_, i) => [i + 1, i === 0 ? 2 : 3])),
+  });
+  const heroMid = Object.fromEntries(chapters1to5.map((b) => [b.id, b])).trail_hero;
+  assert.equal(heroMid.unlocked, false);
+  assert.ok(heroMid.description.includes('40 полян'), `grammatical description: ${heroMid.description}`);
+
+  const all = getAdventureBadges({
+    completedLevelNumbers: Array.from({ length: 40 }, (_, i) => i + 1),
+    acornsByLevel: Object.fromEntries(Array.from({ length: 40 }, (_, i) => [i + 1, i === 0 ? 2 : 3])),
+  });
+  assert.ok(all.every((b) => b.unlocked));
+});
+
+test('adventure story: all 6 chapters define missions, rewards, full tales, and exact final glades', () => {
+  assert.equal(ADVENTURE_CHAPTERS.length, 6);
+  assert.ok(ADVENTURE_STORY_INTRO.paragraphs.length >= 2);
+  assert.ok(ADVENTURE_STORY_INTRO.spokenText.length > 60);
+  const fullText = getAdventureStoryFullText();
+  const finals = new Set([8, 15, 22, 29, 36, 40]);
+  for (const ch of ADVENTURE_CHAPTERS) {
+    assert.ok(ch.storyGoal.trim().length > 10, `chapter ${ch.id} storyGoal`);
+    assert.ok(ch.storyRewardTitle.trim().length > 3, `chapter ${ch.id} storyRewardTitle`);
+    assert.ok(ch.storyRewardEmoji.trim().length > 0, `chapter ${ch.id} storyRewardEmoji`);
+    assert.ok(ch.storyParagraph.trim().length > 40, `chapter ${ch.id} storyParagraph`);
+    assert.ok(ch.storyCompleteText.trim().length > 12, `chapter ${ch.id} storyCompleteText`);
+    assert.ok(fullText.includes(ch.storyRewardTitle), `full text includes ${ch.storyRewardTitle}`);
+  }
+  for (let level = 1; level <= ADVENTURE_LEVEL_COUNT; level++) {
+    const ch = getChapterForLevel(level);
+    assert.ok(ch.levelNumbers.includes(level), `level ${level} belongs to chapter ${ch.id}`);
+    assert.equal(isChapterFinalLevel(level), finals.has(level), `final flag for level ${level}`);
+  }
+});
+
+test('owlMotion: Umka scouts ahead independently, glides smoothly, faces Tisha when speaking, and celebrates at finish', () => {
+  const layout = createAdventureLevelLayout(2);
+  const sim = createAdventureSim(layout);
+  const owl = createOwlFlightState(layout);
+
+  // Старт: Умка впереди Тиши, а не приклеена за его спиной.
+  assert.ok(owl.x > sim.player.x + 2, `owl starts ahead (${owl.x} vs ${sim.player.x})`);
+  const scoutTarget = computeOwlTarget(layout, sim, 0.5, false, false);
+  assert.equal(scoutTarget.mode, 'scout');
+  assert.ok(scoutTarget.x > sim.player.x + 2.5, 'scout target leads ahead of Tisha');
+  assert.ok(scoutTarget.x <= layout.glades[0].barrierX - 1.8, 'scout target does not fly past closed gate');
+
+  // Плавный шаг без телепортации.
+  const prevX = owl.x;
+  stepOwlFlight(owl, scoutTarget, 1 / 60, false);
+  assert.ok(Math.abs(owl.x - prevX) < 0.25, 'owl moves smoothly per frame');
+
+  // Доходим до закрытых ворот 1: Умка зависает у ворот и смотрит на Тишу, когда говорит.
+  stepN(sim, layout, right, 60 * 12);
+  assert.equal(sim.activeGateIndex, 0);
+  const speakTarget = computeOwlTarget(layout, sim, 1.2, true, false);
+  assert.equal(speakTarget.mode, 'speak');
+  assert.equal(speakTarget.facing, -1, 'owl faces left toward Tisha when speaking at gate');
+  const gateTarget = computeOwlTarget(layout, sim, 1.2, false, false);
+  assert.equal(gateTarget.mode, 'gate');
+  assert.equal(gateTarget.facing, -1);
+
+  // После нескольких секунд полёта Умка действительно долетает до цели у ворот.
+  for (let i = 0; i < 120; i++) {
+    stepOwlFlight(owl, speakTarget, 1 / 60, false);
+  }
+  assert.ok(Math.abs(owl.x - speakTarget.x) < 0.35, 'owl settles near gate target');
+  assert.equal(owl.mode, 'speak');
+
+  // На финише Умка кружит над аркой в режиме celebrate.
+  sim.finished = true;
+  const finishTarget = computeOwlTarget(layout, sim, 2.0, false, false);
+  assert.equal(finishTarget.mode, 'celebrate');
+  assert.ok(Math.abs(finishTarget.x - layout.finishX) <= 1.5, 'owl celebrates near finish arch');
+});
+

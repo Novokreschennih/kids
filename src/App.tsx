@@ -10,6 +10,7 @@ import { PrimerCourseView } from './components/PrimerCourseView';
 import { AdventureView } from './components/AdventureView';
 import { StorybookBackdrop, type StoryScene } from './components/StorybookBackdrop';
 import { WordAlbumView } from './components/WordAlbumView';
+import { ADVENTURE_LEVEL_COUNT } from './engine/adventure';
 import { WORDS } from './engine/curriculum';
 import { LessonNumber } from './engine/lessons';
 import {
@@ -95,7 +96,7 @@ export default function App() {
   const [adventureInitialLevel, setAdventureInitialLevel] = useState<number | null>(() => {
     if (typeof window === 'undefined') return null;
     const raw = Number(new URLSearchParams(window.location.search).get('adventureLevel'));
-    return Number.isInteger(raw) && raw >= 1 && raw <= 8 ? raw : null;
+    return Number.isInteger(raw) && raw >= 1 && raw <= ADVENTURE_LEVEL_COUNT ? raw : null;
   });
   const [activeLevel, setActiveLevel] = useState<number>(() => loadLearnerState().currentLevel);
   const [lessonStep, setLessonStep] = useState<'picker' | 'active'>(() => {
@@ -715,7 +716,14 @@ export default function App() {
         )}
 
         {activeTab === 'album' && (
-          <WordAlbumView state={state} onGoToWords={() => handleStartLevel(3)} />
+          <WordAlbumView
+            state={state}
+            onGoToWords={() => handleStartLevel(3)}
+            onGoToAdventure={() => {
+              scrollPageToTop();
+              setActiveTab('adventure');
+            }}
+          />
         )}
 
         {activeTab === 'parent' && (

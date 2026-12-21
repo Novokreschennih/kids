@@ -1,8 +1,9 @@
 import React, { useEffect, useState } from 'react';
-import { Volume2, Lock, CheckCircle2, ArrowRight, Sparkles, Star } from 'lucide-react';
+import { Volume2, Lock, CheckCircle2, ArrowRight, Sparkles, Star, Compass, Trees, Crown } from 'lucide-react';
+import { getAdventureBadges, type AdventureBadgeId } from '../engine/adventure';
 import { WORDS } from '../engine/curriculum';
 import { getCompanionChapters } from '../engine/gamification';
-import { LearnerState } from '../engine/mastery';
+import { LearnerState, normalizeAdventureProgress } from '../engine/mastery';
 import { ConfettiBurst } from './ConfettiBurst';
 import { StoryIllustration } from './StoryIllustration';
 import { isAudioInitialized, playUiChime, speakRussian } from '../utils/speech';
@@ -10,10 +11,23 @@ import { isAudioInitialized, playUiChime, speakRussian } from '../utils/speech';
 interface WordAlbumViewProps {
   state: LearnerState;
   onGoToWords: () => void;
+  onGoToAdventure?: () => void;
 }
 
-export const WordAlbumView: React.FC<WordAlbumViewProps> = ({ state, onGoToWords }) => {
+const BADGE_ICONS: Record<AdventureBadgeId, React.ComponentType<{ className?: string }>> = {
+  first_glade: Compass,
+  forest_explorer: Trees,
+  acorn_collector: Sparkles,
+  trail_hero: Crown,
+};
+
+export const WordAlbumView: React.FC<WordAlbumViewProps> = ({
+  state,
+  onGoToWords,
+  onGoToAdventure,
+}) => {
   const chapters = getCompanionChapters(state);
+  const adventureBadges = getAdventureBadges(normalizeAdventureProgress(state.adventure));
   const allWordsUnlocked =
     WORDS.length > 0 && WORDS.every((word) => state.unlockedWords.includes(word.word));
   const [showConfetti, setShowConfetti] = useState(allWordsUnlocked);
@@ -142,6 +156,77 @@ export const WordAlbumView: React.FC<WordAlbumViewProps> = ({ state, onGoToWords
                       <Lock className="w-4 h-4" />
                     </span>
                   )}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* Adventure Trail Badges */}
+      <section className="space-y-4" data-testid="album-adventure-badges">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="font-display text-xl sm:text-2xl font-black text-slate-900">
+            Значки «Тропы Умки»
+          </h2>
+          {onGoToAdventure && (
+            <button
+              type="button"
+              onClick={onGoToAdventure}
+              className="btn-toy inline-flex min-h-10 items-center gap-1.5 rounded-2xl border-2 border-b-4 border-[#DFC99B] bg-[#FDFBF6] px-4 py-1.5 text-xs sm:text-sm font-extrabold text-slate-800 hover:border-sky-400 cursor-pointer"
+            >
+              К приключению
+              <ArrowRight className="w-4 h-4" />
+            </button>
+          )}
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+          {adventureBadges.map((badge) => {
+            const Icon = BADGE_ICONS[badge.id];
+            const pct = Math.round((badge.current / badge.target) * 100);
+            return (
+              <div
+                key={badge.id}
+                data-testid={`adventure-badge-${badge.id}`}
+                data-unlocked={badge.unlocked ? 'true' : 'false'}
+                className={`hc-surface flex flex-col gap-2.5 rounded-3xl border-2 p-4 ${
+                  badge.unlocked
+                    ? 'bg-gradient-to-br from-[#FFF9EA] via-[#FDFBF6] to-[#EAF9E4] border-amber-300 shadow-[0_10px_24px_rgba(88,63,28,0.1)]'
+                    : 'bg-[#FDFBF6]/75 border-dashed border-[#D5BC8E] opacity-85'
+                }`}
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span
+                    className={`inline-flex h-11 w-11 items-center justify-center rounded-2xl border-2 ${
+                      badge.unlocked
+                        ? 'border-amber-300 bg-amber-100 text-amber-700'
+                        : 'border-slate-200 bg-slate-100 text-slate-400'
+                    }`}
+                  >
+                    <Icon className="w-5 h-5" />
+                  </span>
+                  {badge.unlocked ? (
+                    <span className="inline-flex items-center gap-1 rounded-full border border-emerald-300 bg-emerald-100 px-2.5 py-0.5 text-[11px] font-extrabold text-emerald-900">
+                      <CheckCircle2 className="w-3.5 h-3.5" />
+                      Есть
+                    </span>
+                  ) : (
+                    <span className="font-mono-num text-xs font-extrabold text-slate-500">
+                      {badge.current}/{badge.target}
+                    </span>
+                  )}
+                </div>
+                <div>
+                  <h3 className="font-display text-base font-black text-slate-900">{badge.title}</h3>
+                  <p className="mt-0.5 text-xs font-semibold text-slate-600">{badge.description}</p>
+                </div>
+                <div className="mt-auto h-2 w-full overflow-hidden rounded-full bg-[#EFE2C6]/70">
+                  <div
+                    className={`h-full rounded-full transition-all duration-300 ${
+                      badge.unlocked ? 'bg-emerald-500' : 'bg-amber-400'
+                    }`}
+                    style={{ width: `${pct}%` }}
+                  />
                 </div>
               </div>
             );

@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Glasses, GraduationCap, Sparkles, Star } from 'lucide-react';
+import { Glasses, GraduationCap, Sparkles, Star, Volume2 } from 'lucide-react';
 import umkaPortraitImg from '../assets/images/companion_owl_umka_1796011483290.jpg';
 import { FireflyIcon } from './FireflyIcon';
 
@@ -8,6 +8,7 @@ interface UmkaAvatarProps {
   stage?: number;
   fireflyCount?: number;
   celebrateTick?: number;
+  speaking?: boolean;
   onClick?: () => void;
   title?: string;
 }
@@ -24,6 +25,7 @@ export const UmkaAvatar: React.FC<UmkaAvatarProps> = ({
   stage = 0,
   fireflyCount = 0,
   celebrateTick = 0,
+  speaking = false,
   onClick,
   title,
 }) => {
@@ -59,11 +61,22 @@ export const UmkaAvatar: React.FC<UmkaAvatarProps> = ({
   const inner = (
     <div
       data-stage={normalizedStage}
+      data-speaking={speaking ? 'true' : undefined}
       className={`umka-avatar relative overflow-visible ${sizeClass} shrink-0 ${
         isCelebrating ? 'animate-owl-celebrate' : 'animate-owl-float'
       }`}
     >
-      <div className="umka-avatar__frame border-2 border-amber-300 bg-[#FDFBF6] shadow-xs">
+      {speaking && (
+        <span
+          aria-hidden="true"
+          className={`pointer-events-none absolute -inset-1 ${sizeClass} rounded-2xl ring-2 ring-amber-400/90 shadow-[0_0_16px_rgba(245,158,11,0.55)] animate-pulse`}
+        />
+      )}
+      <div
+        className={`umka-avatar__frame border-2 ${
+          speaking ? 'border-amber-400' : 'border-amber-300'
+        } bg-[#FDFBF6] shadow-xs`}
+      >
         {!imgFailed ? (
           <img
             src={umkaPortraitImg}
@@ -80,6 +93,15 @@ export const UmkaAvatar: React.FC<UmkaAvatarProps> = ({
           </div>
         )}
       </div>
+
+      {speaking && (
+        <span
+          aria-hidden="true"
+          className="absolute -bottom-1 -right-1 z-20 inline-flex h-5 w-5 items-center justify-center rounded-full border border-white bg-amber-400 text-amber-950 shadow-sm"
+        >
+          <Volume2 className="h-3 w-3 animate-pulse" />
+        </span>
+      )}
 
       {visibleFireflies.map((orb, idx) => (
         <span

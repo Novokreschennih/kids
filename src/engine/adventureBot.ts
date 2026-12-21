@@ -71,8 +71,12 @@ export function runAdventureBot(levelNumber: number, maxSeconds = 120): Adventur
           isSolidAtWorld(layout, aheadX, p.y + 0.3) ||
           isSolidAtWorld(layout, aheadX, p.y + 0.85);
         const gapX = Math.floor(p.x + half + 0.55) + 0.5;
-        const gap = !isSolidAtWorld(layout, gapX, p.y - 0.45);
-        if (obstacle || gap) {
+        const gap = p.y <= layout.groundTop + 0.1 && !isSolidAtWorld(layout, gapX, p.y - 0.45);
+        // Не перепрыгиваем гриб-батут, если дальше на мостике есть несобранный жёлудь.
+        const nearMushroom = layout.mushrooms.some(
+          (mush) => mush.x > p.x - 0.2 && mush.x < p.x + 1.8 && Math.abs(p.y - mush.y) < 0.4
+        );
+        if ((obstacle || gap) && !nearMushroom) {
           input.jumpPressed = true;
           holdingJump = true;
           jumpStarted = false;

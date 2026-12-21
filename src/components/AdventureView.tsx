@@ -1,8 +1,10 @@
 import React, { useCallback, useState } from 'react';
-import { ArrowLeft, ChevronRight, Lock, Play, Sparkles, Star } from 'lucide-react';
+import { ArrowLeft, BookOpen, ChevronRight, Lock, Play, Sparkles, Star, Volume2 } from 'lucide-react';
 import {
+  ADVENTURE_CHAPTERS,
   ADVENTURE_LEVEL_COUNT,
   ADVENTURE_LEVELS,
+  getChapterForLevel,
   highestUnlockedAdventureLevel,
   isAdventureLevelUnlocked,
 } from '../engine/adventure';
@@ -11,9 +13,13 @@ import {
   normalizeAdventureProgress,
   type LearnerState,
 } from '../engine/mastery';
+import { createAdventureLevelLayout } from '../engine/adventureSim';
 import { scrollPageToTop } from '../utils/scroll';
 import { playUiChime } from '../utils/speech';
+import { StoryIllustration } from './StoryIllustration';
+import { UmkaAvatar } from './UmkaAvatar';
 import { AdventureRunnerView } from './adventure/AdventureRunnerView';
+import { AdventureStoryModal } from './adventure/AdventureStoryModal';
 
 interface AdventureViewProps {
   state: LearnerState;
@@ -37,6 +43,7 @@ export const AdventureView: React.FC<AdventureViewProps> = ({
   const highestUnlocked = highestUnlockedAdventureLevel(completed);
   const currentLevelNumber = progress.currentLevelNumber;
   const currentLevel = ADVENTURE_LEVELS.find((level) => level.levelNumber === currentLevelNumber) ?? ADVENTURE_LEVELS[0];
+  const currentChapter = getChapterForLevel(currentLevelNumber);
   const allCompleted = totals.completed >= ADVENTURE_LEVEL_COUNT;
 
   const [playingLevel, setPlayingLevel] = useState<number | null>(() => {
@@ -50,6 +57,14 @@ export const AdventureView: React.FC<AdventureViewProps> = ({
     return null;
   });
   const [runNonce, setRunNonce] = useState(0);
+  const [storyOpen, setStoryOpen] = useState(false);
+  const [focusChapterId, setFocusChapterId] = useState<number | null>(null);
+
+  const openStory = useCallback((chapterId: number | null = null) => {
+    playUiChime('tap');
+    setFocusChapterId(chapterId);
+    setStoryOpen(true);
+  }, []);
 
   const startLevel = useCallback(
     (levelNumber: number) => {
@@ -113,31 +128,75 @@ export const AdventureView: React.FC<AdventureViewProps> = ({
 
       {/* Пролог */}
       <section className="hc-surface relative overflow-hidden rounded-3xl border-2 border-[#D4B47A] bg-gradient-to-br from-[#EAF7FF] via-[#FFF9EE] to-[#EAF9E4] p-5 sm:p-6 shadow-[0_14px_38px_rgba(88,63,28,0.12)]">
-        <div className="pointer-events-none absolute -right-3 -top-4 hidden text-[110px] leading-none opacity-20 sm:block" aria-hidden>
-          🌳
+        <div
+          className="pointer-events-none absolute -right-6 -bottom-8 hidden h-44 w-56 opacity-18 sm:block"
+          aria-hidden
+        >
+          <StoryIllustration illustrationKey="forest" alt="" className="h-full w-full rounded-3xl" />
         </div>
         <div className="relative flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div className="space-y-2">
+          <div className="space-y-2.5 min-w-0">
             <div className="inline-flex items-center gap-1.5 rounded-full border border-emerald-300 bg-emerald-100 px-3 py-0.5 text-xs font-extrabold text-emerald-900">
               <Sparkles className="h-3.5 w-3.5" />
               Приключение · Тропа Умки
             </div>
             <h1 className="font-display text-2xl font-black tracking-tight text-slate-900 sm:text-3xl">
-              Помоги лисёнку Тише пройти лесную тропу
+              Верни 6 талисманов и открой Книгу Сказок
             </h1>
-            <p className="max-w-2xl text-sm font-semibold leading-relaxed text-slate-700 sm:text-base">
-              <span aria-hidden>🦊</span> Тиша бежит по лесу, перепрыгивает ручьи и пеньки, собирает жёлуди, а{' '}
-              <span aria-hidden>🦉</span> Умка голосом подсказывает задания. На каждой поляне — «ворота знаний»: слушай
-              звуки, находи буквы, собирай слоги и читай первые слова. Ошибка не страшна — попробуй ещё раз!
+            <p className="max-w-xl text-sm font-semibold leading-relaxed text-slate-700 sm:text-base">
+              {allCompleted
+                ? 'Тиша и Умка собрали все талисманы и разбудили Слоговой лес! Можно переигрывать любую поляну.'
+                : `Умка летит впереди и даёт задания у ворот. Сейчас в главе ${currentChapter.id}: ${currentChapter.storyGoal.toLowerCase()}.`}
             </p>
-            <p className="text-xs font-bold text-slate-600 sm:text-sm">
-              Буквы на полянках идут в том же порядке, что и в «Букваре»: от звуков и гласных к первым слогам и словам.
-            </p>
+            <div
+              className="flex flex-wrap items-center gap-1.5 pt-0.5"
+              aria-label="Собранные талисманы глав"
+              data-testid="adventure-relic-strip"
+            >
+              {ADVENTURE_CHAPTERS.map((chapter) => {
+                const earned = chapter.levelNumbers.every((n) => completed.includes(n));
+                const isActive = !allCompleted && chapter.id === currentChapter.id;
+                return (
+                  <button
+                    key={chapter.id}
+                    type="button"
+                    onClick={() => openStory(chapter.id)}
+                    title={`Глава ${chapter.id}: ${chapter.storyRewardTitle}${earned ? ' (получено)' : ''} — открыть историю`}
+                    aria-label={`История талисмана: ${chapter.storyRewardTitle}`}
+                    className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-extrabold transition-colors hover:border-sky-400 cursor-pointer ${
+                      earned
+                        ? 'border-amber-400 bg-amber-100 text-amber-950 shadow-xs'
+                        : isActive
+                          ? 'border-sky-300 bg-sky-50 text-sky-900'
+                          : 'border-slate-200 bg-white/70 text-slate-500'
+                    }`}
+                  >
+                    <span className={earned || isActive ? '' : 'grayscale opacity-60'} aria-hidden>
+                      {chapter.storyRewardEmoji}
+                    </span>
+                    <span className="hidden sm:inline">{chapter.id}</span>
+                  </button>
+                );
+              })}
+              <button
+                type="button"
+                data-testid="adventure-open-story"
+                onClick={() => openStory(null)}
+                className="inline-flex items-center gap-1.5 rounded-full border-2 border-[#DFC99B] bg-white/95 px-3 py-1 text-xs font-extrabold text-amber-900 hover:border-sky-400 hover:text-sky-900 cursor-pointer shadow-xs"
+              >
+                <BookOpen className="h-3.5 w-3.5" />
+                История талисманов
+              </button>
+            </div>
           </div>
-          <div className="flex shrink-0 flex-col items-stretch gap-2 sm:items-end">
-            <div className="hidden items-center justify-center gap-1 sm:flex" aria-hidden>
-              <span className="text-5xl leading-none">🦊</span>
-              <span className="text-4xl leading-none">🦉</span>
+          <div className="flex shrink-0 flex-col items-stretch gap-2.5 sm:items-end">
+            <div className="hidden items-center justify-center gap-2.5 sm:flex" aria-hidden>
+              <StoryIllustration
+                illustrationKey="fox"
+                alt="Лисёнок Тиша"
+                className="h-16 w-16 rounded-2xl border-2 border-amber-300 shadow-sm"
+              />
+              <UmkaAvatar size="md" />
             </div>
             <button
               type="button"
@@ -146,7 +205,7 @@ export const AdventureView: React.FC<AdventureViewProps> = ({
               className="btn-toy inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl border-b-4 border-sky-700 bg-sky-500 px-6 py-2.5 font-display text-base font-extrabold text-white hover:bg-sky-600 cursor-pointer whitespace-nowrap"
             >
               <Play className="h-5 w-5 fill-current" />
-              {allCompleted ? 'Играть поляну 8' : `Играть поляну ${currentLevelNumber}`}
+              {allCompleted ? `Играть поляну ${ADVENTURE_LEVEL_COUNT}` : `Играть поляну ${currentLevelNumber}`}
             </button>
             <span className="text-center text-[11px] font-bold text-slate-600 sm:text-right">
               {allCompleted
@@ -157,93 +216,146 @@ export const AdventureView: React.FC<AdventureViewProps> = ({
         </div>
       </section>
 
-      {/* Тропа из 8 полян */}
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4" data-testid="adventure-trail">
-        {ADVENTURE_LEVELS.map((level) => {
-          const unlocked = level.levelNumber <= highestUnlocked || completed.includes(level.levelNumber);
-          const isCompleted = completed.includes(level.levelNumber);
-          const isCurrent = unlocked && !isCompleted && level.levelNumber === highestUnlocked;
-          const stars = progress.starsByLevel[level.levelNumber] ?? 0;
-          const acorns = progress.acornsByLevel[level.levelNumber] ?? 0;
-          const badgeEmoji = level.letter ? level.letter : '🔊';
+      {/* Тропа по главам: 1–8 (гласные) и 9–14 (первые согласные) */}
+      <div className="space-y-6" data-testid="adventure-trail">
+        {ADVENTURE_CHAPTERS.map((chapter) => {
+          const chapterLevels = ADVENTURE_LEVELS.filter((lvl) => chapter.levelNumbers.includes(lvl.levelNumber));
+          const chapterDone = chapterLevels.filter((lvl) => completed.includes(lvl.levelNumber)).length;
+          const chapterCompleted = chapterDone === chapterLevels.length;
           return (
-            <button
-              key={level.levelNumber}
-              type="button"
-              data-testid={`adventure-level-${level.levelNumber}`}
-              disabled={!unlocked}
-              onClick={() => startLevel(level.levelNumber)}
-              aria-label={`Поляна ${level.levelNumber}: ${level.title}${unlocked ? '' : ' (закрыта)'}`}
-              className={`group relative flex flex-col gap-2 rounded-3xl border-2 p-4 text-left transition-all ${
-                unlocked
-                  ? isCurrent
-                    ? 'border-amber-400 bg-gradient-to-br from-[#FFF9EA] to-[#FDFBF6] shadow-[0_10px_26px_rgba(245,158,11,0.2)] hover:-translate-y-0.5 hover:border-sky-400 cursor-pointer'
-                    : 'border-[#D4B47A] bg-gradient-to-br from-[#FFF9EE] to-[#FDFBF6] hover:-translate-y-0.5 hover:border-sky-400 cursor-pointer'
-                  : 'border-slate-200 bg-white/70 opacity-75'
-              }`}
-            >
-              <div className="flex items-center justify-between gap-2">
-                <span
-                  className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-extrabold ${
-                    isCompleted
-                      ? 'border-emerald-300 bg-emerald-100 text-emerald-900'
-                      : isCurrent
-                        ? 'border-amber-300 bg-amber-100 text-amber-900'
-                        : 'border-slate-200 bg-slate-100 text-slate-600'
-                  }`}
-                >
-                  Поляна {level.levelNumber}
-                </span>
-                {unlocked ? (
-                  <span
-                    aria-hidden
-                    className="font-display inline-flex h-9 min-w-9 items-center justify-center rounded-xl border-2 border-[#E3C995] bg-white px-2 text-xl font-black text-slate-800 shadow-sm"
+            <section key={chapter.id} className="space-y-3" data-testid={`adventure-chapter-${chapter.id}`}>
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#DFC99B]/80 bg-[#FDFBF6]/92 px-4 py-2.5 shadow-sm backdrop-blur-sm">
+                <div className="min-w-0">
+                  <h2 className="font-display text-lg sm:text-xl font-black text-slate-900">{chapter.title}</h2>
+                  <p className="text-xs font-semibold text-slate-600">{chapter.subtitle}</p>
+                  <p className="mt-0.5 text-xs font-extrabold text-amber-800">
+                    {chapter.storyRewardEmoji} Цель: {chapter.storyGoal}
+                  </p>
+                </div>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => openStory(chapter.id)}
+                    className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-extrabold hover:border-sky-400 cursor-pointer ${
+                      chapterCompleted
+                        ? 'border-amber-400 bg-amber-100 text-amber-950'
+                        : 'border-amber-200 bg-amber-50/80 text-amber-900'
+                    }`}
                   >
-                    {badgeEmoji}
+                    <span aria-hidden>{chapter.storyRewardEmoji}</span>
+                    {chapterCompleted ? `Получено: ${chapter.storyRewardTitle}` : chapter.storyRewardTitle}
+                  </button>
+                  <span className="inline-flex items-center gap-1 rounded-full border border-[#DFC99B] bg-white px-3 py-1 text-xs font-extrabold text-slate-700">
+                    Пройдено: <span className="font-mono-num">{chapterDone}</span> из {chapterLevels.length}
                   </span>
-                ) : (
-                  <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 bg-slate-100 text-slate-400">
-                    <Lock className="h-4 w-4" />
-                  </span>
-                )}
+                </div>
               </div>
-              <div>
-                <div className="font-display text-lg font-black leading-tight text-slate-900">{level.title}</div>
-                <div className="mt-0.5 text-xs font-semibold leading-snug text-slate-600">{level.subtitle}</div>
-              </div>
-              <div className="mt-auto flex items-center justify-between gap-2 pt-1">
-                <span className="inline-flex items-center gap-0.5" aria-label={`Звёзд: ${stars} из 3`}>
-                  {[0, 140, 280].map((delay, index) => (
-                    <Star
-                      key={delay}
-                      className={`h-5 w-5 ${
-                        index < stars ? 'fill-amber-400 text-amber-500' : 'text-slate-300'
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                {chapterLevels.map((level) => {
+                  const unlocked = level.levelNumber <= highestUnlocked || completed.includes(level.levelNumber);
+                  const isCompleted = completed.includes(level.levelNumber);
+                  const isCurrent = unlocked && !isCompleted && level.levelNumber === highestUnlocked;
+                  const stars = progress.starsByLevel[level.levelNumber] ?? 0;
+                  const acorns = progress.acornsByLevel[level.levelNumber] ?? 0;
+                  const totalAcorns = createAdventureLevelLayout(level.levelNumber).totalAcorns;
+                  return (
+                    <button
+                      key={level.levelNumber}
+                      type="button"
+                      data-testid={`adventure-level-${level.levelNumber}`}
+                      disabled={!unlocked}
+                      onClick={() => startLevel(level.levelNumber)}
+                      aria-label={`Поляна ${level.levelNumber}: ${level.title}${unlocked ? '' : ' (закрыта)'}`}
+                      className={`group relative flex flex-col gap-2 rounded-3xl border-2 p-4 text-left transition-all ${
+                        unlocked
+                          ? isCurrent
+                            ? 'border-amber-400 bg-gradient-to-br from-[#FFF9EA] to-[#FDFBF6] shadow-[0_10px_26px_rgba(245,158,11,0.2)] hover:-translate-y-0.5 hover:border-sky-400 cursor-pointer'
+                            : 'border-[#D4B47A] bg-gradient-to-br from-[#FFF9EE] to-[#FDFBF6] hover:-translate-y-0.5 hover:border-sky-400 cursor-pointer'
+                          : 'border-slate-200 bg-white/70 opacity-75'
                       }`}
-                    />
-                  ))}
-                </span>
-                {isCompleted ? (
-                  <span className="text-[11px] font-extrabold text-emerald-700">
-                    🌰 {acorns}/2 · ещё раз
-                  </span>
-                ) : unlocked ? (
-                  <span className="inline-flex items-center gap-0.5 text-xs font-extrabold text-sky-700">
-                    Играть
-                    <ChevronRight className="h-4 w-4" />
-                  </span>
-                ) : (
-                  <span className="text-[11px] font-bold text-slate-500">Закрыта</span>
-                )}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span
+                          className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-extrabold ${
+                            isCompleted
+                              ? 'border-emerald-300 bg-emerald-100 text-emerald-900'
+                              : isCurrent
+                                ? 'border-amber-300 bg-amber-100 text-amber-900'
+                                : 'border-slate-200 bg-slate-100 text-slate-600'
+                          }`}
+                        >
+                          Поляна {level.levelNumber}
+                        </span>
+                        {unlocked ? (
+                          <span
+                            aria-hidden
+                            className="font-display inline-flex h-9 min-w-9 items-center justify-center rounded-xl border-2 border-[#E3C995] bg-white px-2 text-xl font-black text-slate-800 shadow-sm"
+                          >
+                            {level.letter ??
+                              (level.levelNumber === 1 ? (
+                                <Volume2 className="h-5 w-5 text-sky-700" />
+                              ) : (
+                                <Sparkles className="h-5 w-5 text-emerald-600" />
+                              ))}
+                          </span>
+                        ) : (
+                          <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 bg-slate-100 text-slate-400">
+                            <Lock className="h-4 w-4" />
+                          </span>
+                        )}
+                      </div>
+                      <div>
+                        <div className="font-display text-lg font-black leading-tight text-slate-900">{level.title}</div>
+                        <div className="mt-0.5 text-xs font-semibold leading-snug text-slate-600">{level.subtitle}</div>
+                      </div>
+                      <div className="mt-auto flex items-center justify-between gap-2 pt-1">
+                        <span className="inline-flex items-center gap-0.5" aria-label={`Звёзд: ${stars} из 3`}>
+                          {[0, 140, 280].map((delay, index) => (
+                            <Star
+                              key={delay}
+                              className={`h-5 w-5 ${
+                                index < stars ? 'fill-amber-400 text-amber-500' : 'text-slate-300'
+                              }`}
+                            />
+                          ))}
+                        </span>
+                        {isCompleted ? (
+                          <span className="text-[11px] font-extrabold text-emerald-700">
+                            🌰 {acorns}/{totalAcorns} · ещё раз
+                          </span>
+                        ) : unlocked ? (
+                          <span className="inline-flex items-center gap-0.5 text-xs font-extrabold text-sky-700">
+                            Играть
+                            <ChevronRight className="h-4 w-4" />
+                          </span>
+                        ) : (
+                          <span className="text-[11px] font-bold text-slate-500">Закрыта</span>
+                        )}
+                      </div>
+                    </button>
+                  );
+                })}
               </div>
-            </button>
+            </section>
           );
         })}
       </div>
 
       <p className="text-center text-xs font-semibold text-slate-500">
-        Поляны открываются по порядку. Пройденные можно переигрывать: 1 звезда — пройти поляну, +1 — собрать оба
-        жёлудя, +1 — ответить без ошибок в воротах знаний.
+        Буквы идут в порядке «Букваря». 1 звезда — пройти поляну, +1 — собрать все жёлуди, +1 — открыть ворота без ошибок.
       </p>
+
+      {storyOpen && (
+        <AdventureStoryModal
+          completedLevels={completed}
+          activeChapterId={currentChapter.id}
+          currentLevelNumber={currentLevelNumber}
+          soundEnabled={state.settings.soundEnabled}
+          focusChapterId={focusChapterId}
+          onClose={() => setStoryOpen(false)}
+          onStartCurrentLevel={() => startLevel(currentLevelNumber)}
+        />
+      )}
     </div>
   );
 };

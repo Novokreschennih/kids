@@ -24,6 +24,7 @@ export const ADVENTURE_SIM = {
   gravity: -30,
   jumpSpeed: 11.2,
   jumpCutSpeed: 4.6,
+  bounceSpeed: 12.6,
   maxFall: 18,
   coyote: 0.1,
   jumpBuffer: 0.12,
@@ -33,11 +34,13 @@ export const ADVENTURE_SIM = {
   mergeZoneHalf: 0.62,
   acornRadiusX: 0.7,
   acornRadiusY: 0.78,
+  mushroomRadiusX: 0.7,
+  mushroomTopY: 0.78,
   barrierHeight: 4.3,
   rows: 13,
   groundTop: 2,
   gladeWidth: 13,
-  stretchWidth: 8,
+  stretchWidth: 10,
   finishWidth: 7.5,
   startX: 1.8,
   firstGladeX0: 4,
@@ -58,6 +61,27 @@ export interface AdventureAcorn {
   y: number;
 }
 
+export interface AdventurePlatform {
+  id: string;
+  x0: number;
+  x1: number;
+  y: number;
+}
+
+export interface AdventureMushroom {
+  id: string;
+  x: number;
+  /** Y основания гриба (обычно groundTop). */
+  y: number;
+}
+
+export interface AdventureBridgeCue {
+  id: string;
+  /** Левый край ручья (колонка начала ямки). */
+  gapCol: number;
+  width: number;
+}
+
 export interface AdventureLevelLayout {
   spec: AdventureLevelSpec;
   levelNumber: number;
@@ -68,6 +92,9 @@ export interface AdventureLevelLayout {
   startX: number;
   glades: AdventureGlade[];
   acorns: AdventureAcorn[];
+  platforms: AdventurePlatform[];
+  mushrooms: AdventureMushroom[];
+  bridges: AdventureBridgeCue[];
   totalAcorns: number;
   finishX: number;
   finishStartX: number;
@@ -124,46 +151,102 @@ function buildLayout(levelNumber: number): AdventureLevelLayout {
   }
 
   const acorns: AdventureAcorn[] = [];
-  // Отрезки тропы между полянами: ямка (1–2 тайла) и пенёк высотой 1 тайл.
+  const platforms: AdventurePlatform[] = [];
+  const mushrooms: AdventureMushroom[] = [];
+  const bridges: AdventureBridgeCue[] = [];
+
+  // Отрезки тропы между полянами: ручейки с мостиками/камнями, пеньки,
+  // прыгучие грибы и верхние деревянные мостики с бонусными желудями.
   for (let s = 0; s < gateCount - 1; s++) {
     const stretchStart = glades[s].x1;
-    const gapWidth = s % 2 === 0 ? 1 : 2;
-    const gapStartCol = stretchStart + 3;
+    const isWideGap =
+      levelNumber >= 3 && ((s + levelNumber) % 2 === 1);
+    const gapWidth = isWideGap ? 2 : 1;
+    const gapStartCol = stretchStart + 2;
     for (let k = 0; k < gapWidth; k++) removeGroundColumn(grid, rows, gapStartCol + k);
-
-    const blockCol = gapStartCol + gapWidth + 2;
-    const hasBlock = levelNumber >= 2;
-    if (hasBlock && blockCol < stretchStart + S.stretchWidth) {
-      // Пенёк: один тайл в ширину, верх на высоте 3 (на 1 выше земли).
-      setTile(grid, rows, blockCol, S.groundTop + 0.2, '#');
-    }
+    bridges.push({ id: `${levelNumber}_bridge_${s}`, gapCol: gapStartCol, width: gapWidth });
 
     if (s === 0) {
-      // Первый жёлудь висит над первой ямкой — достаётся в прыжке.
+      // Первый жёлудь висит над первым ручейком — достаётся в прыжке.
       acorns.push({
         id: `${levelNumber}_acorn_gap`,
         x: gapStartCol + gapWidth / 2,
-        y: S.groundTop + 2.35,
+        y: S.groundTop + 2.25,
       });
-    }
-    if (s === 1) {
-      if (hasBlock) {
-        acorns.push({
-          id: `${levelNumber}_acorn_block`,
-          x: blockCol + 0.5,
-          y: S.groundTop + 1 + 0.6,
-        });
+      if (levelNumber >= 2) {
+        const blockCol = gapStartCol + gapWidth + 2;
+        setTile(grid, rows, blockCol, S.groundTop + 0.2, '#');
+        // На чётных полянах добавим озорной гриб-батут после пенька.
+        if (levelNumber % 2 === 0 && blockCol + 2.4 < stretchStart + S.stretchWidth - 0.6) {
+          mushrooms.push({
+            id: `${levelNumber}_mush_s0`,
+            x: blockCol + 2.35,
+            y: S.groundTop,
+          });
+        }
       } else {
-        acorns.push({
-          id: `${levelNumber}_acorn_block`,
-          x: gapStartCol + gapWidth + 2.5,
-          y: S.groundTop + 0.6,
+        // На подготовительной поляне 1 — мягкое знакомство с грибом-батутом.
+        mushrooms.push({
+          id: `${levelNumber}_mush_intro`,
+          x: stretchStart + 6.4,
+          y: S.groundTop,
         });
       }
     }
+
+    if (s === 1) {
+      if (levelNumber === 1) {
+        acorns.push({
+          id: `${levelNumber}_acorn_trail`,
+          x: gapStartCol + gapWidth + 2.6,
+          y: S.groundTop + 0.6,
+        });
+      } else {
+        // Гриб-батут подкидывает Тишу на верхний деревянный мостик с бонусным жёлудем!
+        const mushX = gapStartCol + gapWidth + 1.6;
+        const platX0 = mushX + 0.95;
+        const platX1 = Math.min(stretchStart + S.stretchWidth - 0.85, platX0 + 2.7);
+        const platY = S.groundTop + (levelNumber % 2 === 0 ? 2.2 : 2.45);
+        mushrooms.push({
+          id: `${levelNumber}_mush_s1`,
+          x: mushX,
+          y: S.groundTop,
+        });
+        platforms.push({
+          id: `${levelNumber}_plat_s1`,
+          x0: platX0,
+          x1: platX1,
+          y: platY,
+        });
+        acorns.push({
+          id: `${levelNumber}_acorn_platform`,
+          x: (platX0 + platX1) / 2,
+          y: platY + 0.72,
+        });
+      }
+    }
+
+    if (s === 2) {
+      const blockCol = gapStartCol + gapWidth + 2;
+      setTile(grid, rows, blockCol, S.groundTop + 0.2, '#');
+      acorns.push({
+        id: `${levelNumber}_acorn_block`,
+        x: blockCol + 0.5,
+        y: S.groundTop + 1 + 0.6,
+      });
+    }
   }
+
+  // На подготовительной поляне 1 добавим ещё один весёлый гриб у финишной арки.
+  if (levelNumber === 1) {
+    mushrooms.push({
+      id: `${levelNumber}_mush_finish`,
+      x: finishStartX + 1.5,
+      y: S.groundTop,
+    });
+  }
+
   if (acorns.length < 2) {
-    // Уровень с 3 полянами имеет 2 отрезка; на всякий случай добавим второй жёлудь у финиша.
     acorns.push({
       id: `${levelNumber}_acorn_finish`,
       x: finishStartX + 2.2,
@@ -181,6 +264,9 @@ function buildLayout(levelNumber: number): AdventureLevelLayout {
     startX: S.startX,
     glades,
     acorns,
+    platforms,
+    mushrooms,
+    bridges,
     totalAcorns: acorns.length,
     finishX,
     finishStartX,
@@ -251,6 +337,7 @@ export interface AdventureGateState {
 
 export type AdventureSimEventType =
   | 'jump'
+  | 'bounce'
   | 'land'
   | 'acorn'
   | 'gateArm'
@@ -280,6 +367,8 @@ export interface AdventureSimState {
   checkpointY: number;
   acorns: Record<string, boolean>;
   acornsCollected: number;
+  /** Таймеры анимации сжатия-отскока для каждого гриба-батута. */
+  mushrooms: Record<string, number>;
   mistakes: number;
   activeGateIndex: number;
   finished: boolean;
@@ -326,6 +415,7 @@ export function createAdventureSim(layout: AdventureLevelLayout): AdventureSimSt
     checkpointY: layout.groundTop,
     acorns: {},
     acornsCollected: 0,
+    mushrooms: {},
     mistakes: 0,
     activeGateIndex: -1,
     finished: false,
@@ -374,6 +464,11 @@ export function stepAdventureSim(
 
   sim.time += dt;
   p.landT = Math.max(0, p.landT - dt);
+  for (const key of Object.keys(sim.mushrooms)) {
+    const next = sim.mushrooms[key] - dt;
+    if (next <= 0) delete sim.mushrooms[key];
+    else sim.mushrooms[key] = next;
+  }
   for (const gate of sim.gates) {
     gate.shakeT = Math.max(0, gate.shakeT - dt);
     if (gate.shakeT <= 0) gate.shakeOptionId = null;
@@ -486,6 +581,7 @@ export function stepAdventureSim(
   }
 
   // Y
+  const prevY = p.y;
   p.grounded = false;
   let ny = p.y + p.vy * dt;
   const c0 = Math.floor(p.x - half + 1e-4);
@@ -503,6 +599,19 @@ export function stepAdventureSim(
         break;
       }
     }
+    // Односторонние деревянные мостики: можно запрыгнуть снизу и встать сверху.
+    if (!p.grounded) {
+      for (const plat of layout.platforms) {
+        if (p.x + half > plat.x0 && p.x - half < plat.x1) {
+          if (prevY >= plat.y - 0.14 && ny <= plat.y) {
+            ny = plat.y;
+            p.vy = 0;
+            p.grounded = true;
+            break;
+          }
+        }
+      }
+    }
   } else {
     const r = tileRowForY(layout.rows, ny + S.bodyH - 1e-4);
     for (let c = c0; c <= c1; c++) {
@@ -515,6 +624,29 @@ export function stepAdventureSim(
     }
   }
   p.y = ny;
+
+  // Грибы-батуты: мягко подбрасывают вверх, когда Тиша наступает на шляпку.
+  if (!frozen && p.vy <= 0.6) {
+    for (const mush of layout.mushrooms) {
+      if (
+        Math.abs(p.x - mush.x) <= S.mushroomRadiusX &&
+        p.y >= mush.y - 0.12 &&
+        p.y <= mush.y + S.mushroomTopY &&
+        (sim.mushrooms[mush.id] ?? 0) <= 0.18
+      ) {
+        p.y = mush.y + S.mushroomTopY * 0.7;
+        p.vy = S.bounceSpeed;
+        p.grounded = false;
+        p.coyote = 0;
+        p.jumpBuf = 0;
+        p.jumping = false;
+        sim.mushrooms[mush.id] = 0.42;
+        emit(sim, { type: 'bounce', x: mush.x, y: mush.y + S.mushroomTopY });
+        break;
+      }
+    }
+  }
+
   if (p.grounded) {
     p.coyote = S.coyote;
     if (!wasGrounded) {

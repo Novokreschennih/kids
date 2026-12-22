@@ -26,7 +26,7 @@ import {
   pilotTaskText,
   pilotTransitionText,
 } from '../engine/letterPilot';
-import { buildPilotLessonContent } from '../engine/primerCourse';
+import { buildPilotLessonContent, PILOT_LESSON_COUNT } from '../engine/primerCourse';
 import { PRIMER_PROMPTS } from '../engine/primerPrompts';
 import { CONCEPTS } from '../engine/concepts';
 import { LOCAL_PHRASE_CLIPS } from './localSpeechManifest';
@@ -593,7 +593,7 @@ test('all pilot task and transition clips are present', () => {  for (const [let
   }
 });
 
-test('all playable primer course lessons (1-8) and extra UI prompts resolve to bundled clips on disk', () => {
+test('all playable primer course lessons (1-40) and extra UI prompts resolve to bundled clips on disk', () => {
   const assertClipExists = (text: string, kind: 'phoneme' | 'syllable' | 'word' | 'sentence', ctx: string) => {
     const clipPath = getLocalSpeechClipPath(text, kind);
     assert.ok(clipPath, `Missing local clip for ${ctx} (${kind}): "${text}"`);
@@ -601,7 +601,7 @@ test('all playable primer course lessons (1-8) and extra UI prompts resolve to b
     assert.ok(existsSync(filePath), `Missing audio file on disk for ${ctx}: ${filePath}`);
   };
 
-  for (let lessonNum = 1; lessonNum <= 8; lessonNum++) {
+  for (let lessonNum = 1; lessonNum <= PILOT_LESSON_COUNT; lessonNum++) {
     const pilot = buildPilotLessonContent(lessonNum);
     assert.ok(pilot, `Expected pilot lesson ${lessonNum}`);
 

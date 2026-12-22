@@ -39,7 +39,7 @@ import { getGladeMission } from '../src/engine/gladeMissions';
 import { getLocalSpeechClipPath } from '../src/utils/speech';
 import { LOCAL_PHRASE_CLIPS } from '../src/utils/localSpeechManifest';
 import { PRAISE_PHRASES } from '../src/utils/praise';
-import { buildPilotLessonContent } from '../src/engine/primerCourse';
+import { buildPilotLessonContent, PILOT_LESSON_COUNT } from '../src/engine/primerCourse';
 import {
   PILOT_LETTER_IDS,
   pilotLetter,
@@ -657,7 +657,7 @@ function buildClipSpecs(): StaticClipSpec[] {
     register(rawText, kind, speed, prefix, override?.instructions, override?.spokenText);
   };
 
-  for (let lessonNum = 1; lessonNum <= 8; lessonNum++) {
+  for (let lessonNum = 1; lessonNum <= PILOT_LESSON_COUNT; lessonNum++) {
     const pilot = buildPilotLessonContent(lessonNum);
     if (!pilot) continue;
 
@@ -808,10 +808,18 @@ function buildClipSpecs(): StaticClipSpec[] {
   // Сохраняем уже существующие озвученные фразы, даже если текущий генератор
   // регистрирует их иначе или текст больше не входит в новые сценарии.
   for (const [normalized, clipPath] of Object.entries(LOCAL_PHRASE_CLIPS)) {
-    if (byNormalized.has(normalized)) continue;
     if (!existsSync(path.resolve('public', `.${clipPath}`))) continue;
     const id = path.basename(clipPath).replace(/\.mp3$/i, '');
     if (!id) continue;
+    const existing = byNormalized.get(normalized);
+    if (existing) {
+      // Не переозвучиваем фразу, если для неё уже есть готовый локальный клип,
+      // даже если новый сценарий зарегистрировал её под другим префиксом.
+      existing.prefix = 'legacy';
+      existing.explicitId = id;
+      existing.hasExplicitStyle = true;
+      continue;
+    }
     byNormalized.set(normalized, {
       text: normalized,
       kind: 'sentence',

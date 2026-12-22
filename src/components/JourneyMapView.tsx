@@ -26,6 +26,7 @@ interface JourneyMapViewProps {
   onStartWarmup: () => void;
   onOpenPrimerCourse?: () => void;
   onOpenAdventure?: (levelNumber?: number | null) => void;
+  onOpenAlbum?: () => void;
 }
 
 interface TrailStation {
@@ -104,6 +105,7 @@ export const JourneyMapView: React.FC<JourneyMapViewProps> = ({
   onStartWarmup,
   onOpenPrimerCourse,
   onOpenAdventure,
+  onOpenAlbum,
 }) => {
   const { theme, themes, openPicker } = useTheme();
   const companion = getCurrentCompanionStatus(state);
@@ -131,6 +133,7 @@ export const JourneyMapView: React.FC<JourneyMapViewProps> = ({
   const nextAdventureLevel =
     ADVENTURE_LEVELS.find((level) => level.levelNumber === nextAdventureNumber) ?? ADVENTURE_LEVELS[0];
   const continuePrimer = !primerAllPlayableDone;
+  const echoPendingCount = Object.keys(adventureProgress.echo ?? {}).length;
   const pilotCurrentLetter = pilotLetter(
     PILOT_LETTER_IDS[state.letterPilot.letterIndex] ?? PILOT_LETTER_IDS[0]
   );
@@ -366,11 +369,62 @@ export const JourneyMapView: React.FC<JourneyMapViewProps> = ({
         </div>
       )}
 
-      <div className="rounded-2xl border border-[#DFC99B] bg-[#FDFBF6]/90 px-4 py-2 text-xs font-semibold text-slate-600">
-        <span className="font-extrabold text-slate-800">Свободная игра и повторение:</span>{' '}
-        разминка, старые уровни и альбом слов. Основной путь — Букварь и Приключение.
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+        <button
+          type="button"
+          data-testid="map-open-warmup"
+          onClick={onStartWarmup}
+          className="btn-toy inline-flex min-h-12 items-center gap-2.5 rounded-2xl border-2 border-b-4 border-amber-300 bg-amber-50/90 px-4 py-2.5 text-left hover:border-amber-400 cursor-pointer"
+        >
+          <span className="text-2xl" aria-hidden>🌞</span>
+          <span>
+            <span className="block font-display text-sm font-black text-slate-900">Разминка дня</span>
+            <span className="block text-[11px] font-semibold text-slate-600">Быстрое задание с Умкой</span>
+          </span>
+        </button>
+        {onOpenAlbum && (
+          <button
+            type="button"
+            data-testid="map-open-album"
+            onClick={onOpenAlbum}
+            className="btn-toy inline-flex min-h-12 items-center gap-2.5 rounded-2xl border-2 border-b-4 border-sky-300 bg-sky-50/90 px-4 py-2.5 text-left hover:border-sky-400 cursor-pointer"
+          >
+            <span className="text-2xl" aria-hidden>📚</span>
+            <span>
+              <span className="block font-display text-sm font-black text-slate-900">Альбом слов</span>
+              <span className="block text-[11px] font-semibold text-slate-600">Слова, которые уже читаются</span>
+            </span>
+          </button>
+        )}
+        {echoPendingCount > 0 && onOpenAdventure && (
+          <button
+            type="button"
+            data-testid="map-open-echo"
+            onClick={() => onOpenAdventure(nextAdventureNumber)}
+            className="btn-toy inline-flex min-h-12 items-center gap-2.5 rounded-2xl border-2 border-b-4 border-violet-300 bg-violet-50/90 px-4 py-2.5 text-left hover:border-violet-400 cursor-pointer"
+          >
+            <span className="text-2xl" aria-hidden>🌿</span>
+            <span>
+              <span className="block font-display text-sm font-black text-slate-900">Лесное эхо</span>
+              <span className="block text-[11px] font-semibold text-slate-600">
+                Повторить трудные задания: {echoPendingCount}
+              </span>
+            </span>
+          </button>
+        )}
       </div>
 
+      <details
+        className="rounded-2xl border border-[#DFC99B] bg-[#FDFBF6]/90"
+        data-testid="map-free-play-details"
+      >
+        <summary className="cursor-pointer list-none px-4 py-3 text-xs sm:text-sm font-extrabold text-slate-700 select-none">
+          Свободная игра: старые уровни 0–5
+          <span className="ml-2 text-[11px] font-semibold text-slate-500">
+            (можно открыть и поиграть отдельно)
+          </span>
+        </summary>
+        <div className="border-t border-[#DFC99B]/70 p-2 sm:p-3">
       <section
         aria-label="Сказочная тропинка уроков"
         className="hc-surface relative flex-1 flex flex-col justify-center overflow-hidden rounded-3xl border-2 border-[#D4B47A] bg-[#F5F9EC] px-3 py-4 sm:px-8 sm:py-5 lg:min-h-[calc(100vh-15.6rem)] shadow-[0_18px_48px_rgba(88,63,28,0.16)]"
@@ -588,6 +642,8 @@ export const JourneyMapView: React.FC<JourneyMapViewProps> = ({
           </div>
         </div>
       </section>
+        </div>
+      </details>
     </div>
   );
 };

@@ -1055,6 +1055,10 @@ const FALLBACK_WORD_EMOJI: Record<string, string> = {
   щука: '🐟', юг: '🧭', поле: '🌾', пол: '🧹', луг: '🌿', дым: '💨', пар: '💨', шар: '🎈',
   торт: '🎂', ваза: '🏺', коза: '🐐', оса: '🐝', пчела: '🐝', рак: '🦞',
   мак: '🌺', дуб: '🌳', лось: '🫎', конь: '🐴', пёс: '🐕', ёж: '🦔', ёршик: '🐟',
+  ау: '📣', ваня: '👦', вечер: '🌆', вот: '👉', ель: '🌲', иа: '🗣️', мы: '👨‍👩‍👧',
+  нина: '👧', плывёт: '🏊', подъезд: '🚪', рыжий: '🦊', сосна: '🌲', там: '👈', тихо: '🤫',
+  туча: '☁️', уа: '🗣️', фон: '🖼️', фото: '📷', ход: '🚶', это: '👆', яма: '🕳️',
+  низ: '⬇️', верх: '⬆️', круг: '⭕', час: '🕐', год: '📅', брат: '👦', сестра: '👧',
 };
 
 const SERIES_DISTRACTOR_POOL = [
@@ -1306,15 +1310,25 @@ function buildGeneratedLessonContent(
     .replace(/[.,!?;:—–-]/g, ' ')
     .split(/\s+/)
     .filter((token) => token.length >= 2);
+  const sentenceSpecMatches = words.filter((w) =>
+    sentenceTokens.includes(w.toUpperCase())
+  );
+  const targetSentenceWord = targetUpper
+    ? sentenceSpecMatches.find((w) => w.toUpperCase().includes(targetUpper))
+    : undefined;
   const comprehensionCorrect =
-    words.find((w) => sentenceTokens.includes(w.toUpperCase())) ??
+    targetSentenceWord ??
+    sentenceSpecMatches[0] ??
     sentenceTokens[0] ??
     words[0] ??
     readingWord;
+  const comprehensionHasTarget = Boolean(
+    targetUpper && comprehensionCorrect.toUpperCase().includes(targetUpper)
+  );
   const comprehensionDistractors = pickWordDistractors(
     comprehensionCorrect,
     2,
-    null,
+    comprehensionHasTarget ? targetUpper : null,
     sentenceTokens
   );
   const comprehensionOptions = rotateForLesson(

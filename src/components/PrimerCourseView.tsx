@@ -12,6 +12,7 @@ import {
   highestUnlockedPilotLesson,
   PILOT_LESSON_COUNT,
   PRIMER_LESSONS,
+  PRIMER_STAGES,
   type PrimerLessonSpec,
 } from '../engine/primerCourse';
 import type { ErrorPatternId, LearnerState } from '../engine/mastery';
@@ -70,6 +71,20 @@ export const PrimerCourseView: React.FC<PrimerCourseViewProps> = ({
     PILOT_LESSON_COUNT,
     Math.max(1, completedPilotCount > 0 ? Math.max(...completed) : 1)
   );
+  const stageSections = PRIMER_STAGES.map((stage) => {
+    const lessons = PILOT_PLAYABLE_LESSONS.filter((lesson) => lesson.stageId === stage.id);
+    const doneCount = lessons.filter((lesson) => completed.includes(lesson.lessonNumber)).length;
+    return { stage, lessons, doneCount };
+  });
+  const STAGE_TONES: Record<string, string> = {
+    prep: 'border-sky-200 bg-sky-50/50',
+    vowels: 'border-rose-200 bg-rose-50/40',
+    first_consonants: 'border-indigo-200 bg-indigo-50/40',
+    words_syllables: 'border-emerald-200 bg-emerald-50/40',
+    sentences: 'border-amber-200 bg-amber-50/40',
+    texts: 'border-violet-200 bg-violet-50/40',
+    consolidation: 'border-teal-200 bg-teal-50/40',
+  };
 
   const [activeLessonNumber, setActiveLessonNumber] = useState<number | null>(() =>
     initialLessonNumber &&
@@ -95,6 +110,7 @@ export const PrimerCourseView: React.FC<PrimerCourseViewProps> = ({
         onCompleteLesson={onCompleteLesson}
         onUpdateStep={(stepIndex) => onUpdateStep(activeLessonNumber, stepIndex)}
         onSelectLesson={(nextNum) => setActiveLessonNumber(nextNum)}
+        onOpenAdventure={onOpenAdventure}
         onBackToCourse={() => setActiveLessonNumber(null)}
       />
     );
@@ -155,24 +171,58 @@ export const PrimerCourseView: React.FC<PrimerCourseViewProps> = ({
         </div>
       </section>
 
-      {/* Playable Child Lessons 1..40 */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
-        {PILOT_PLAYABLE_LESSONS.map((lesson) => {
-          const isDone = completed.includes(lesson.lessonNumber);
-          const isCurrent = resumePilotLesson === lesson.lessonNumber;
-          const isLocked =
-            !isDone && lesson.lessonNumber > highestUnlocked;
+      {/* Playable Child Lessons 1..40 grouped by 7 stages */}
+      <div className="space-y-4">
+        {stageSections.map(({ stage, lessons, doneCount }) => {
+          const pct = lessons.length > 0 ? Math.round((doneCount / lessons.length) * 100) : 0;
           return (
-            <ChildPrimerLessonCard
-              key={lesson.lessonNumber}
-              lesson={lesson}
-              isDone={isDone}
-              isCurrent={isCurrent}
-              isLocked={isLocked}
-              onPlay={() => {
-                if (!isLocked) setActiveLessonNumber(lesson.lessonNumber);
-              }}
-            />
+            <section
+              key={stage.id}
+              data-testid={`primer-stage-${stage.id}`}
+              className={`rounded-3xl border-2 p-3.5 sm:p-4 space-y-3 ${
+                STAGE_TONES[stage.id] ?? 'border-slate-200 bg-slate-50/50'
+              }`}
+            >
+              <div className="flex flex-wrap items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <div className="text-[10px] font-extrabold uppercase tracking-wider text-slate-500">
+                    Этап {stage.order} из {PRIMER_STAGES.length}
+                  </div>
+                  <h2 className="font-display text-lg font-black text-slate-900">
+                    {stage.title}
+                  </h2>
+                  <p className="text-xs font-semibold text-slate-600">{stage.description}</p>
+                </div>
+                <span className="rounded-full border border-white bg-white/80 px-2.5 py-0.5 text-xs font-extrabold text-slate-700 shadow-2xs">
+                  {doneCount} из {lessons.length}
+                </span>
+              </div>
+              <div className="h-1.5 overflow-hidden rounded-full bg-white/80">
+                <div
+                  className="h-full rounded-full bg-emerald-500 transition-all"
+                  style={{ width: `${pct}%` }}
+                />
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                {lessons.map((lesson) => {
+                  const isDone = completed.includes(lesson.lessonNumber);
+                  const isCurrent = resumePilotLesson === lesson.lessonNumber;
+                  const isLocked = !isDone && lesson.lessonNumber > highestUnlocked;
+                  return (
+                    <ChildPrimerLessonCard
+                      key={lesson.lessonNumber}
+                      lesson={lesson}
+                      isDone={isDone}
+                      isCurrent={isCurrent}
+                      isLocked={isLocked}
+                      onPlay={() => {
+                        if (!isLocked) setActiveLessonNumber(lesson.lessonNumber);
+                      }}
+                    />
+                  );
+                })}
+              </div>
+            </section>
           );
         })}
       </div>

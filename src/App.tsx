@@ -657,6 +657,10 @@ export default function App() {
             onStartWarmup={handleStartWarmup}
             onOpenPrimerCourse={() => handleOpenPrimerCourse(null)}
             onOpenAdventure={(levelNumber) => handleOpenAdventure(levelNumber ?? null)}
+            onOpenAlbum={() => {
+              scrollPageToTop();
+              setActiveTab('album');
+            }}
           />
         )}
 

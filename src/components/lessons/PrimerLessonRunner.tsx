@@ -51,6 +51,7 @@ interface PrimerLessonRunnerProps {
   }) => void;
   onCompleteLesson: (lessonNumber: number) => void;
   onSelectLesson: (lessonNumber: number) => void;
+  onOpenAdventure?: (lessonNumber: number) => void;
   onUpdateStep: (stepIndex: number) => void;
   onBackToCourse: () => void;
 }
@@ -62,6 +63,7 @@ export const PrimerLessonRunner: React.FC<PrimerLessonRunnerProps> = ({
   onAttempt,
   onCompleteLesson,
   onSelectLesson,
+  onOpenAdventure,
   onUpdateStep,
   onBackToCourse,
 }) => {
@@ -204,6 +206,16 @@ export const PrimerLessonRunner: React.FC<PrimerLessonRunnerProps> = ({
               >
                 Перейти к уроку {nextPilotNumber}
                 <ArrowRight className="h-4 w-4" />
+              </button>
+            )}
+            {onOpenAdventure && (
+              <button
+                type="button"
+                data-testid="primer-finish-open-adventure"
+                onClick={() => onOpenAdventure(lessonNumber)}
+                className="btn-toy inline-flex min-h-11 items-center gap-2 rounded-2xl border-b-4 border-emerald-700 bg-emerald-500 px-5 py-2.5 font-display text-sm font-extrabold text-white hover:bg-emerald-600 cursor-pointer"
+              >
+                Играть поляну {lessonNumber} в Приключении
               </button>
             )}
             <button

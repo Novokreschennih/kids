@@ -4,7 +4,14 @@ import umkaPortraitImg from '../assets/images/companion_owl_umka_1796011483290.j
 import fairytaleMapWorldImg from '../assets/images/fairytale_map_world_1796470295543.jpg';
 import { LEVELS } from '../engine/curriculum';
 import { getCurrentCompanionStatus } from '../engine/gamification';
-import { getLevelReadiness, LearnerState } from '../engine/mastery';
+import { getLevelReadiness, normalizeAdventureProgress, LearnerState } from '../engine/mastery';
+import { getLetterMasteryTotals } from '../engine/letterMastery';
+import {
+  ADVENTURE_LEVELS,
+  getEffectiveAdventureCompletedLevels,
+  highestUnlockedAdventureLevel,
+} from '../engine/adventure';
+import { getPrimerLesson, highestUnlockedPilotLesson } from '../engine/primerCourse';
 import { PILOT_LETTER_IDS, pilotLetter } from '../engine/letterPilot';
 import { StationArtId, StorybookStationArt } from './StorybookStationArt';
 import { useTheme } from '../theme/ThemeContext';
@@ -14,6 +21,7 @@ interface JourneyMapViewProps {
   onStartLevel: (levelId: number) => void;
   onStartWarmup: () => void;
   onOpenPrimerCourse?: () => void;
+  onOpenAdventure?: (levelNumber?: number | null) => void;
 }
 
 interface TrailStation {
@@ -91,9 +99,32 @@ export const JourneyMapView: React.FC<JourneyMapViewProps> = ({
   onStartLevel,
   onStartWarmup,
   onOpenPrimerCourse,
+  onOpenAdventure,
 }) => {
   const { theme, themes, openPicker } = useTheme();
   const companion = getCurrentCompanionStatus(state);
+  const masteryTotals = getLetterMasteryTotals(state.letterMastery);
+  const primerCompletedPlayable = Array.from(
+    new Set(
+      state.primerCourse.completedLessonNumbers.filter((n) => n >= 1 && n <= 8)
+    )
+  );
+  const pilotHighestUnlocked = highestUnlockedPilotLesson(primerCompletedPlayable);
+  const nextPrimerLessonNumber = Math.min(8, pilotHighestUnlocked);
+  const nextPrimerLesson = getPrimerLesson(nextPrimerLessonNumber);
+  const primerAllPlayableDone = primerCompletedPlayable.length >= 8;
+  const adventureProgress = normalizeAdventureProgress(state.adventure);
+  const effectiveAdventureDone = getEffectiveAdventureCompletedLevels(
+    adventureProgress.completedLevelNumbers,
+    primerCompletedPlayable
+  );
+  const nextAdventureNumber = Math.min(
+    ADVENTURE_LEVELS.length,
+    Math.max(1, adventureProgress.currentLevelNumber || highestUnlockedAdventureLevel(effectiveAdventureDone))
+  );
+  const nextAdventureLevel =
+    ADVENTURE_LEVELS.find((level) => level.levelNumber === nextAdventureNumber) ?? ADVENTURE_LEVELS[0];
+  const continuePrimer = !primerAllPlayableDone;
   const pilotCurrentLetter = pilotLetter(
     PILOT_LETTER_IDS[state.letterPilot.letterIndex] ?? PILOT_LETTER_IDS[0]
   );
@@ -269,30 +300,70 @@ export const JourneyMapView: React.FC<JourneyMapViewProps> = ({
       )}
 
       {onOpenPrimerCourse && (
-        <div className="rounded-2xl border-2 border-[#D4B47A] bg-[#FFFDF8]/95 px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 shadow-xs">
+        <div
+          className="rounded-2xl border-2 border-[#D4B47A] bg-[#FFFDF8]/95 px-4 py-3 flex flex-wrap items-center justify-between gap-3 shadow-xs"
+          data-testid="map-continue-card"
+        >
           <div className="flex items-center gap-3 min-w-0">
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-amber-300 bg-amber-50 text-amber-800">
-              <BookOpen className="h-5 w-5" />
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-amber-300 bg-amber-50 text-amber-800">
+              {continuePrimer ? <BookOpen className="h-5 w-5" /> : <Star className="h-5 w-5" />}
             </span>
             <div className="min-w-0">
+              <div className="text-[10px] font-extrabold uppercase tracking-wider text-amber-700">
+                Следующий шаг · {continuePrimer ? 'Букварь' : 'Приключение'}
+              </div>
               <div className="font-display text-sm sm:text-base font-black text-slate-900">
-                Букварь с Умкой
+                {continuePrimer
+                  ? `Урок ${nextPrimerLessonNumber}: ${nextPrimerLesson?.title ?? 'Первые звуки и буквы'}`
+                  : `Поляна ${nextAdventureNumber}: ${nextAdventureLevel.title}`}
               </div>
               <div className="text-xs font-semibold leading-snug text-slate-600">
-                Первые звуки, буквы и слова по шагам · пройдено {Math.min(8, state.primerCourse.completedLessonNumbers.length)} из 8
+                Буквы: освоено {masteryTotals.mastered} из 33 · в работе{' '}
+                {masteryTotals.practiced + masteryTotals.learning} · Букварь {primerCompletedPlayable.length}/8
+                {adventureProgress.completedLevelNumbers.length > 0
+                  ? ` · поляны ${adventureProgress.completedLevelNumbers.length}/40`
+                  : ''}
               </div>
             </div>
           </div>
-          <button
-            type="button"
-            data-testid="open-primer-course-btn"
-            onClick={onOpenPrimerCourse}
-            className="btn-toy inline-flex min-h-10 items-center gap-1.5 rounded-xl bg-amber-500 px-4 py-2 font-display text-xs sm:text-sm font-extrabold text-white border-b-2 border-amber-700 hover:bg-amber-600 cursor-pointer shrink-0"
-          >
-            Открыть букварь
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              data-testid="map-continue-btn"
+              onClick={() => {
+                if (continuePrimer) onOpenPrimerCourse();
+                else onOpenAdventure?.(nextAdventureNumber);
+              }}
+              className="btn-toy inline-flex min-h-10 items-center gap-1.5 rounded-xl bg-sky-500 px-4 py-2 font-display text-xs sm:text-sm font-extrabold text-white border-b-2 border-sky-700 hover:bg-sky-600 cursor-pointer whitespace-nowrap"
+            >
+              Продолжить
+            </button>
+            {onOpenAdventure && (
+              <button
+                type="button"
+                data-testid="open-adventure-btn"
+                onClick={() => onOpenAdventure?.(nextAdventureNumber)}
+                className="btn-toy inline-flex min-h-10 items-center gap-1.5 rounded-xl bg-emerald-500 px-3.5 py-2 font-display text-xs sm:text-sm font-extrabold text-white border-b-2 border-emerald-700 hover:bg-emerald-600 cursor-pointer whitespace-nowrap"
+              >
+                Приключение
+              </button>
+            )}
+            <button
+              type="button"
+              data-testid="open-primer-course-btn"
+              onClick={onOpenPrimerCourse}
+              className="btn-toy inline-flex min-h-10 items-center gap-1.5 rounded-xl border-2 border-amber-300 bg-amber-50 px-3.5 py-2 font-display text-xs sm:text-sm font-extrabold text-amber-900 hover:bg-amber-100 cursor-pointer whitespace-nowrap"
+            >
+              Букварь
+            </button>
+          </div>
         </div>
       )}
+
+      <div className="rounded-2xl border border-[#DFC99B] bg-[#FDFBF6]/90 px-4 py-2 text-xs font-semibold text-slate-600">
+        <span className="font-extrabold text-slate-800">Свободная игра и повторение:</span>{' '}
+        разминка, старые уровни и альбом слов. Основной путь — Букварь и Приключение.
+      </div>
 
       <section
         aria-label="Сказочная тропинка уроков"

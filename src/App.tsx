@@ -43,6 +43,7 @@ import {
   subscribeSpeechStatus,
 } from './utils/speech';
 import { scrollPageToTop } from './utils/scroll';
+import { markLetterPilotMastered } from './engine/letterMastery';
 import { ThemePicker } from './theme/ThemePicker';
 import { ThemeProvider, useThemeController } from './theme/ThemeContext';
 import { clearSpeechCache } from './utils/speechCache';
@@ -655,6 +656,7 @@ export default function App() {
             onStartLevel={handleStartLevel}
             onStartWarmup={handleStartWarmup}
             onOpenPrimerCourse={() => handleOpenPrimerCourse(null)}
+            onOpenAdventure={(levelNumber) => handleOpenAdventure(levelNumber ?? null)}
           />
         )}
 
@@ -666,6 +668,7 @@ export default function App() {
             onCompleteLesson={handleCompletePrimerLesson}
             onUpdateStep={handleUpdatePrimerStep}
             onOpenParentCurriculum={() => handleOpenParent('curriculum')}
+            onOpenAdventure={(lessonNumber) => handleOpenAdventure(lessonNumber)}
             onBackToMap={() => {
               setPrimerInitialLesson(null);
               scrollPageToTop();
@@ -710,7 +713,14 @@ export default function App() {
             }
             onAttempt={handleAttempt}
             onUpdateLetterPilot={(letterPilot) =>
-              setState((prev) => ({ ...prev, letterPilot }))
+              setState((prev) => ({
+                ...prev,
+                letterPilot,
+                letterMastery: markLetterPilotMastered(
+                  prev.letterMastery,
+                  letterPilot.masteredLetters
+                ),
+              }))
             }
             onOpenPrimerLesson={(lessonNum) => handleOpenPrimerCourse(lessonNum)}
             onStoryComplete={handleStoryComplete}

@@ -43,6 +43,7 @@ import {
   normalizeAdventureProgress,
 } from '../engine/mastery';
 import { ADVENTURE_LEVELS } from '../engine/adventure';
+import { getLetterMasteryStatus, getLetterMasteryTotals } from '../engine/letterMastery';
 import {
   loadParentReport,
   saveParentReport,
@@ -120,6 +121,11 @@ export const ParentCabinetView: React.FC<ParentCabinetViewProps> = ({
     (sum, levelNumber) => sum + Math.min(2, adventureProgress.acornsByLevel[levelNumber] ?? 0),
     0
   );
+  const letterMasteryTotals = getLetterMasteryTotals(state.letterMastery);
+  const sharedLetterMastery = PHONEMES.map((unit) => ({
+    letter: unit.letter,
+    status: getLetterMasteryStatus(state.letterMastery?.[unit.letter]),
+  }));
   const adventureEchoLabels = Array.from(
     new Set(
       Object.values(adventureProgress.echo).map((entry) => {
@@ -471,6 +477,51 @@ export const ParentCabinetView: React.FC<ParentCabinetViewProps> = ({
               )}
               <p className="mt-1 text-[11px] font-medium text-slate-600">
                 Ошибка возвращается через 2 поляны и ещё раз через 2. После двух верных ответов подряд задание считается освоенным.
+              </p>
+            </div>
+            <div
+              className="rounded-xl border border-sky-200 bg-sky-50/70 px-3 py-2.5"
+              data-testid="parent-letter-mastery"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="text-xs font-extrabold text-sky-950">
+                  Общая карта букв · Карта, Букварь и Приключение
+                </div>
+                <div className="text-[11px] font-bold text-sky-800">
+                  Освоено {letterMasteryTotals.mastered} · в работе{' '}
+                  {letterMasteryTotals.practiced + letterMasteryTotals.learning} · новых{' '}
+                  {letterMasteryTotals.new}
+                </div>
+              </div>
+              <div className="mt-2 flex flex-wrap gap-1">
+                {sharedLetterMastery.map(({ letter, status }) => (
+                  <span
+                    key={letter}
+                    title={
+                      status === 'mastered'
+                        ? 'Освоена'
+                        : status === 'practiced'
+                          ? 'Закрепляется'
+                          : status === 'learning'
+                            ? 'Знакомимся'
+                            : 'Ещё впереди'
+                    }
+                    className={`inline-flex h-7 min-w-7 items-center justify-center rounded-lg border px-1.5 font-display text-xs font-black ${
+                      status === 'mastered'
+                        ? 'border-emerald-400 bg-emerald-500 text-white'
+                        : status === 'practiced'
+                          ? 'border-sky-300 bg-sky-100 text-sky-900'
+                          : status === 'learning'
+                            ? 'border-amber-300 bg-amber-100 text-amber-900'
+                            : 'border-slate-200 bg-slate-50 text-slate-400'
+                    }`}
+                  >
+                    {letter}
+                  </span>
+                ))}
+              </div>
+              <p className="mt-1.5 text-[11px] font-medium text-slate-600">
+                Статус общий для всех режимов: урок Букваря, поляна Приключения и задания Карты обновляют одну карту букв.
               </p>
             </div>
             <p className="text-xs text-slate-500">

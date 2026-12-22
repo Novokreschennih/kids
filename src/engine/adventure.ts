@@ -1915,6 +1915,24 @@ export function findAdventureGateOption(
   return getAllAdventureGateOptions(gate).find((option) => option.id === optionId) ?? null;
 }
 
+/**
+ * Единый список пройденных полян для разблокировки: засчитываются и поляны
+ * «Тропы Умки», и соответствующие уроки Букваря (урок → поляна 1:1).
+ */
+export function getEffectiveAdventureCompletedLevels(
+  adventureCompleted: readonly number[],
+  primerCompletedLessons: readonly number[]
+): number[] {
+  const result = new Set<number>();
+  for (const n of adventureCompleted) {
+    if (Number.isInteger(n) && n >= 1 && n <= ADVENTURE_LEVEL_COUNT) result.add(n);
+  }
+  for (const n of primerCompletedLessons) {
+    if (Number.isInteger(n) && n >= 1 && n <= ADVENTURE_LEVEL_COUNT) result.add(n);
+  }
+  return [...result].sort((a, b) => a - b);
+}
+
 /** Последовательная разблокировка полян: следующая открывается после предыдущей. */
 export function highestUnlockedAdventureLevel(
   completedLevelNumbers: readonly number[],

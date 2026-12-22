@@ -5,6 +5,7 @@ import {
   ADVENTURE_LEVEL_COUNT,
   ADVENTURE_LEVELS,
   getChapterForLevel,
+  getEffectiveAdventureCompletedLevels,
   highestUnlockedAdventureLevel,
   isAdventureLevelUnlocked,
 } from '../engine/adventure';
@@ -15,6 +16,7 @@ import {
 } from '../engine/mastery';
 import { createAdventureLevelLayout } from '../engine/adventureSim';
 import { getDueAdventureEcho, type AdventureReviewResult } from '../engine/adventureReview';
+import { getLetterMasteryTotals } from '../engine/letterMastery';
 import { scrollPageToTop } from '../utils/scroll';
 import { playUiChime } from '../utils/speech';
 import { StoryIllustration } from './StoryIllustration';
@@ -45,9 +47,14 @@ export const AdventureView: React.FC<AdventureViewProps> = ({
 }) => {
   const progress = normalizeAdventureProgress(state.adventure);
   const completed = progress.completedLevelNumbers;
+  const primerCompleted = state.primerCourse.completedLessonNumbers.filter(
+    (n) => Number.isInteger(n) && n >= 1 && n <= ADVENTURE_LEVEL_COUNT
+  );
+  const effectiveCompleted = getEffectiveAdventureCompletedLevels(completed, primerCompleted);
   const totals = getAdventureTotals(progress);
-  const highestUnlocked = highestUnlockedAdventureLevel(completed);
+  const highestUnlocked = highestUnlockedAdventureLevel(effectiveCompleted);
   const currentLevelNumber = progress.currentLevelNumber;
+  const masteryTotals = getLetterMasteryTotals(state.letterMastery);
   const currentLevel = ADVENTURE_LEVELS.find((level) => level.levelNumber === currentLevelNumber) ?? ADVENTURE_LEVELS[0];
   const currentChapter = getChapterForLevel(currentLevelNumber);
   const allCompleted = totals.completed >= ADVENTURE_LEVEL_COUNT;
@@ -56,7 +63,7 @@ export const AdventureView: React.FC<AdventureViewProps> = ({
     if (
       initialLevelNumber &&
       Number.isInteger(initialLevelNumber) &&
-      isAdventureLevelUnlocked(completed, initialLevelNumber)
+      isAdventureLevelUnlocked(effectiveCompleted, initialLevelNumber)
     ) {
       return initialLevelNumber;
     }
@@ -74,18 +81,18 @@ export const AdventureView: React.FC<AdventureViewProps> = ({
 
   const startLevel = useCallback(
     (levelNumber: number) => {
-      if (!isAdventureLevelUnlocked(completed, levelNumber)) return;
+      if (!isAdventureLevelUnlocked(effectiveCompleted, levelNumber)) return;
       playUiChime('tap');
       setPlayingLevel(levelNumber);
       setRunNonce((value) => value + 1);
       scrollPageToTop();
     },
-    [completed]
+    [completed, primerCompleted]
   );
 
   if (playingLevel !== null) {
     const nextAvailable =
-      playingLevel < ADVENTURE_LEVEL_COUNT && isAdventureLevelUnlocked(completed, playingLevel + 1);
+      playingLevel < ADVENTURE_LEVEL_COUNT && isAdventureLevelUnlocked(effectiveCompleted, playingLevel + 1);
     const dueEchoEntries = getDueAdventureEcho(progress.echo, playingLevel);
     return (
       <AdventureRunnerView
@@ -129,6 +136,16 @@ export const AdventureView: React.FC<AdventureViewProps> = ({
             <Star className="h-4 w-4 fill-amber-400 text-amber-500" />
             <span>
               Звёзд: <span className="font-mono-num">{totals.stars}</span> из {totals.maxStars}
+            </span>
+          </div>
+          <div
+            className="inline-flex items-center gap-2 rounded-2xl border border-[#DFC99B] bg-[#FDFBF6]/95 px-4 py-2 text-xs sm:text-sm font-extrabold text-slate-800"
+            data-testid="adventure-letter-mastery"
+          >
+            <span aria-hidden>🔤</span>
+            <span>
+              Буквы: <span className="font-mono-num">{masteryTotals.mastered}</span> освоено ·{' '}
+              <span className="font-mono-num">{masteryTotals.practiced + masteryTotals.learning}</span> в работе
             </span>
           </div>
         </div>
@@ -263,6 +280,11 @@ export const AdventureView: React.FC<AdventureViewProps> = ({
                   const unlocked = level.levelNumber <= highestUnlocked || completed.includes(level.levelNumber);
                   const isCompleted = completed.includes(level.levelNumber);
                   const isCurrent = unlocked && !isCompleted && level.levelNumber === highestUnlocked;
+                  const openedByPrimer =
+                    unlocked &&
+                    !isCompleted &&
+                    primerCompleted.includes(level.levelNumber) &&
+                    !completed.includes(level.levelNumber);
                   const stars = progress.starsByLevel[level.levelNumber] ?? 0;
                   const acorns = progress.acornsByLevel[level.levelNumber] ?? 0;
                   const totalAcorns = createAdventureLevelLayout(level.levelNumber).totalAcorns;
@@ -315,6 +337,14 @@ export const AdventureView: React.FC<AdventureViewProps> = ({
                       <div>
                         <div className="font-display text-lg font-black leading-tight text-slate-900">{level.title}</div>
                         <div className="mt-0.5 text-xs font-semibold leading-snug text-slate-600">{level.subtitle}</div>
+                        {openedByPrimer && (
+                          <div
+                            className="mt-1 inline-flex items-center gap-1 rounded-full border border-emerald-300 bg-emerald-50 px-2 py-0.5 text-[10px] font-extrabold text-emerald-800"
+                            data-testid={`adventure-primer-link-${level.levelNumber}`}
+                          >
+                            ✓ урок Букваря пройден
+                          </div>
+                        )}
                       </div>
                       <div className="mt-auto flex items-center justify-between gap-2 pt-1">
                         <span className="inline-flex items-center gap-0.5" aria-label={`Звёзд: ${stars} из 3`}>

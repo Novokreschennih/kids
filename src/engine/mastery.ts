@@ -3,10 +3,23 @@ import {
   ADVENTURE_COURSE_VERSION,
   ADVENTURE_LEVEL_COUNT,
   ADVENTURE_MAX_ACORNS,
+  getAdventureLevel,
   highestUnlockedAdventureLevel,
 } from './adventure';
-import { migrateLegacyLessonNumber, PRIMER_COURSE_VERSION } from './primerCourse';
+import { getPrimerLesson, migrateLegacyLessonNumber, PRIMER_COURSE_VERSION } from './primerCourse';
 import {
+  createInitialLetterMastery,
+  deriveLetterMastery,
+  markLetterMastery,
+  markLetterPilotMastered,
+  normalizeLetterMastery,
+  resolvePracticeLetter,
+  syncLetterEchoPending,
+  type LetterAttemptSnapshot,
+  type LetterMasteryEntry,
+} from './letterMastery';
+import {
+  echoKeyFor,
   normalizeAdventureEcho,
   updateAdventureEcho,
   type AdventureEchoEntry,
@@ -175,6 +188,8 @@ export interface LearnerState {
   letterPilot: LetterPilotProgress;
   primerCourse: PrimerCourseProgress;
   adventure: AdventureProgress;
+  /** Единая карта освоения 33 букв для Карты, Букваря и Приключения. */
+  letterMastery: Record<string, LetterMasteryEntry>;
 }
 
 const ONE_DAY_MS = 24 * 60 * 60 * 1000;
@@ -327,6 +342,7 @@ export function createInitialLearnerState(now = Date.now()): LearnerState {
       completedLessonNumbers: [],
     },
     adventure: createInitialAdventureProgress(),
+    letterMastery: createInitialLetterMastery(now),
   };
 }
 
@@ -461,8 +477,25 @@ export function completeAdventureLevel(
     ? prev.completedLevelNumbers
     : [...prev.completedLevelNumbers, levelNumber].sort((a, b) => a - b);
   const safeBonus = !alreadyCompleted && Number.isFinite(bonusXp) && bonusXp > 0 ? Math.floor(bonusXp) : 0;
+  const nextEcho = updateAdventureEcho(prev.echo, levelNumber, result.review);
+  let nextLetterMastery = state.letterMastery ?? createInitialLetterMastery(now);
+  const targetLetter = getPrimerLesson(levelNumber)?.targetLetter;
+  if (targetLetter) {
+    nextLetterMastery = markLetterMastery(nextLetterMastery, targetLetter, {
+      exposureDelta: 1,
+      adventureLevelCompleted: true,
+      adventureBestStars: stars,
+      now,
+    });
+  }
+  nextLetterMastery = syncLetterEchoPending(
+    nextLetterMastery,
+    Object.values(nextEcho),
+    now
+  );
   return {
     ...state,
+    letterMastery: nextLetterMastery,
     experience: (Number.isFinite(state.experience) ? Math.max(0, state.experience) : 0) + safeBonus,
     totalSessionsCompleted: state.totalSessionsCompleted + (alreadyCompleted ? 0 : 1),
     lastPracticeDate: getTodayDateKey(now),
@@ -479,7 +512,7 @@ export function completeAdventureLevel(
       },
       currentLevelNumber: highestUnlockedAdventureLevel(completedLevelNumbers),
       tutorialSeen: prev.tutorialSeen,
-      echo: updateAdventureEcho(prev.echo, levelNumber, result.review),
+      echo: nextEcho,
     },
   };
 }
@@ -593,8 +626,32 @@ export function normalizeLearnerStateForToday(state: LearnerState, now = Date.no
   const storedExperience = Number.isFinite(state.experience) ? Math.max(0, state.experience) : 0;
 
   const isSameDay = state.lastPracticeDate === todayKey;
+  const letterAttempts: Record<string, LetterAttemptSnapshot> = {};
+  for (const unit of PHONEMES) {
+    const item = mergedItems[unit.id];
+    if (item && item.attempts > 0) {
+      letterAttempts[unit.letter] = {
+        attempts: item.attempts,
+        lastPracticedAt: item.lastPracticedAt,
+      };
+    }
+  }
+  const derivedMastery = deriveLetterMastery({
+    completedPrimerLessons: completedLessonNumbers,
+    completedAdventureLevels: normalizedAdventure.completedLevelNumbers,
+    adventureStarsByLevel: normalizedAdventure.starsByLevel,
+    masteredPilotLetters: normalizedBase.letterPilot.masteredLetters,
+    echoSourceLevels: Object.values(normalizedAdventure.echo).map((entry) => entry.sourceLevelNumber),
+    letterAttempts,
+    now,
+  });
+  const normalizedLetterMastery = normalizeLetterMastery(
+    (state as Partial<LearnerState>).letterMastery,
+    derivedMastery
+  );
   return {
     ...normalizedBase,
+    letterMastery: normalizedLetterMastery,
     experience: Math.max(storedExperience, earnedExperience),
     completedLevelIds: storedCompletedLevels,
     lastPracticeDate: todayKey,
@@ -664,6 +721,26 @@ export function createSeededLearnerState(now = Date.now()): LearnerState {
   state.firstWordReadAt = now - ONE_DAY_MS;
   state.minutesPracticedToday = 6;
   state.totalSessionsCompleted = 5;
+
+  const letterAttempts: Record<string, LetterAttemptSnapshot> = {};
+  for (const unit of PHONEMES) {
+    const item = state.items[unit.id];
+    if (item && item.attempts > 0) {
+      letterAttempts[unit.letter] = {
+        attempts: item.attempts,
+        lastPracticedAt: item.lastPracticedAt,
+      };
+    }
+  }
+  state.letterMastery = deriveLetterMastery({
+    completedPrimerLessons: state.primerCourse.completedLessonNumbers,
+    completedAdventureLevels: state.adventure.completedLevelNumbers,
+    adventureStarsByLevel: state.adventure.starsByLevel,
+    masteredPilotLetters: state.letterPilot.masteredLetters,
+    echoSourceLevels: Object.values(state.adventure.echo).map((entry) => entry.sourceLevelNumber),
+    letterAttempts,
+    now,
+  });
 
   return state;
 }
@@ -755,6 +832,80 @@ export function recordPracticeAttempt(
     },
   };
 
+  let nextLetterMastery = state.letterMastery ?? createInitialLetterMastery(now);
+  let nextAdventure = normalizeAdventureProgress(state.adventure);
+  const registerEcho = (lessonNumber: number, gateId: string) => {
+    const key = echoKeyFor(lessonNumber, gateId);
+    const existing = nextAdventure.echo[key];
+    const dueLevelNumber = Math.min(44, nextAdventure.currentLevelNumber + 2);
+    nextAdventure = {
+      ...nextAdventure,
+      echo: {
+        ...nextAdventure.echo,
+        [key]: {
+          key,
+          sourceLevelNumber: lessonNumber,
+          sourceGateId: gateId,
+          dueLevelNumber,
+          streak: 0,
+          attempts: existing?.attempts ?? 0,
+        },
+      },
+    };
+    nextLetterMastery = syncLetterEchoPending(
+      nextLetterMastery,
+      Object.values(nextAdventure.echo),
+      now
+    );
+  };
+
+  const practicedLetter = resolvePracticeLetter(params.itemId, params.label);
+  const primerItemMatch = params.itemId.match(/^primer_l(\d+)_(.*)$/);
+  if (practicedLetter) {
+    nextLetterMastery = markLetterMastery(nextLetterMastery, practicedLetter, {
+      exposureDelta: 1,
+      now,
+    });
+    if (!params.isCorrect) {
+      let lessonNumber: number | null = null;
+      for (let n = 2; n <= 40; n++) {
+        if (getPrimerLesson(n)?.targetLetter === practicedLetter) {
+          lessonNumber = n;
+          break;
+        }
+      }
+      const sourceLevel = lessonNumber ? getAdventureLevel(lessonNumber) : null;
+      const sourceGate =
+        sourceLevel?.gates.find((gate) => gate.topic === 'letter') ??
+        sourceLevel?.gates.find((gate) => gate.id === 'gate_sound');
+      if (lessonNumber && sourceGate && sourceGate.kind !== 'merge') {
+        registerEcho(lessonNumber, sourceGate.id);
+      }
+    }
+  } else if (primerItemMatch) {
+    const lessonNumber = Number(primerItemMatch[1]);
+    const subKey = primerItemMatch[2] ?? '';
+    const targetLetter = getPrimerLesson(lessonNumber)?.targetLetter;
+    if (targetLetter) {
+      nextLetterMastery = markLetterMastery(nextLetterMastery, targetLetter, {
+        exposureDelta: 1,
+        now,
+      });
+    }
+    if (!params.isCorrect) {
+      const sourceLevel = getAdventureLevel(lessonNumber);
+      const optionGates = sourceLevel?.gates.filter((gate) => gate.kind !== 'merge') ?? [];
+      const preferred = subKey.startsWith('warmup')
+        ? optionGates.find((gate) => gate.topic === 'sound')
+        : optionGates.find((gate) => gate.id === 'gate_final');
+      const sourceGate =
+        preferred ??
+        optionGates.find((gate) => gate.topic === 'review') ??
+        optionGates[0];
+      if (sourceGate) registerEcho(lessonNumber, sourceGate.id);
+    }
+  }
+
   return {
     ...state,
     items: nextItems,
@@ -762,6 +913,8 @@ export function recordPracticeAttempt(
     dailyActivity: nextDailyActivity,
     unlockedWords,
     firstWordReadAt,
+    adventure: nextAdventure,
+    letterMastery: nextLetterMastery,
   };
 }
 
@@ -864,6 +1017,14 @@ export function completePrimerLesson(
   const nextLessonNumber = Math.min(40, Math.max(prevPrimer.currentLessonNumber, lessonNumber + 1));
   const safeBonus = !alreadyCompleted && Number.isFinite(bonusXp) && bonusXp > 0 ? Math.floor(bonusXp) : 0;
 
+  const targetLetter = getPrimerLesson(lessonNumber)?.targetLetter;
+  const nextLetterMastery = targetLetter
+    ? markLetterMastery(state.letterMastery ?? createInitialLetterMastery(now), targetLetter, {
+        exposureDelta: 1,
+        primerLessonCompleted: true,
+        now,
+      })
+    : state.letterMastery ?? createInitialLetterMastery(now);
   return {
     ...state,
     experience: (Number.isFinite(state.experience) ? Math.max(0, state.experience) : 0) + safeBonus,
@@ -875,6 +1036,7 @@ export function completePrimerLesson(
       completedLessonNumbers: nextCompleted,
       currentStepIndex: 0,
     },
+    letterMastery: nextLetterMastery,
   };
 }
 

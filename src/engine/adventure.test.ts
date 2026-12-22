@@ -19,6 +19,7 @@ import {
   getAdventureStoryIntroText,
   getChapterForLevel,
   getCorrectOption,
+  getEffectiveAdventureCompletedLevels,
   highestUnlockedAdventureLevel,
   isAdventureLevelUnlocked,
   isChapterFinalLevel,
@@ -48,12 +49,18 @@ import { runAdventureBot } from './adventureBot';
 import { PRAISE_PHRASES, nextPraisePhrase, resetPraiseRotationForTests } from '../utils/praise';
 import {
   completeAdventureLevel,
+  completePrimerLesson,
   createInitialLearnerState,
   createSeededLearnerState,
   getAdventureTotals,
   normalizeLearnerStateForToday,
+  recordPracticeAttempt,
   type LearnerState,
 } from './mastery';
+import {
+  getLetterMasteryStatus,
+  getLetterMasteryTotals,
+} from './letterMastery';
 import { buildPilotLessonContent, extractRussianLetters, getPrimerLesson } from './primerCourse';
 import { getLetterIntro } from './letterIntros';
 import { getGladeMission } from './gladeMissions';
@@ -1141,6 +1148,94 @@ test('adventure bot: completes all 40 glades without mistakes and collects all a
     assert.equal(again.time, result.time);
     assert.equal(again.steps, result.steps);
   }
+});
+
+test('shared letter mastery: one map for Map, Primer and Adventure with old-save migration', () => {
+  const initial = createInitialLearnerState(1000);
+  assert.equal(Object.keys(initial.letterMastery).length, 33, 'all 33 letters are tracked');
+  assert.equal(getLetterMasteryTotals(initial.letterMastery).new, 33);
+  assert.equal(getLetterMasteryStatus(initial.letterMastery['М']), 'new');
+
+  // Урок Букваря отмечает букву М.
+  const afterLesson = completePrimerLesson(initial, 3, undefined, 2000);
+  assert.equal(afterLesson.letterMastery['М'].primerLessonCompleted, true);
+  assert.equal(afterLesson.letterMastery['М'].exposures, 1);
+  assert.equal(getLetterMasteryStatus(afterLesson.letterMastery['М']), 'practiced');
+
+  // Поляна Приключения с той же буквой доводит до освоения.
+  const afterGlade = completeAdventureLevel(
+    afterLesson,
+    3,
+    { stars: 2, acorns: 2 },
+    undefined,
+    3000
+  );
+  assert.equal(afterGlade.letterMastery['М'].adventureLevelCompleted, true);
+  assert.equal(afterGlade.letterMastery['М'].adventureBestStars, 2);
+  assert.equal(afterGlade.letterMastery['М'].exposures, 2);
+  assert.equal(getLetterMasteryStatus(afterGlade.letterMastery['М']), 'mastered');
+  assert.equal(getLetterMasteryTotals(afterGlade.letterMastery).mastered, 1);
+
+  // Ошибка в задании на букву из Карты/Букваря добавляет её в «лесное эхо».
+  const wrong = recordPracticeAttempt(initial, {
+    itemId: 'ph_m',
+    label: 'М',
+    level: 1,
+    isCorrect: false,
+    responseMs: 1200,
+    now: 4000,
+  });
+  assert.equal(wrong.letterMastery['М'].exposures, 1);
+  assert.equal(wrong.letterMastery['М'].echoPending, true);
+  assert.equal(getLetterMasteryStatus(wrong.letterMastery['М']), 'learning');
+  const echoKey = 'L3:gate_letter';
+  assert.ok(wrong.adventure.echo[echoKey], 'mistake creates a forest echo item for letter M');
+  assert.equal(wrong.adventure.echo[echoKey].sourceLevelNumber, 3);
+
+  const correct = recordPracticeAttempt(wrong, {
+    itemId: 'ph_m',
+    label: 'М',
+    level: 1,
+    isCorrect: true,
+    responseMs: 900,
+    now: 5000,
+  });
+  assert.equal(correct.letterMastery['М'].exposures, 2);
+  assert.equal(getLetterMasteryStatus(correct.letterMastery['М']), 'practiced');
+  assert.ok(correct.adventure.echo[echoKey], 'echo remains until resolved in Adventure');
+
+  // Ошибка на слове внутри урока Букваря тоже возвращает тему через «лесное эхо».
+  const primerWordWrong = recordPracticeAttempt(initial, {
+    itemId: 'primer_l4_word_read',
+    label: 'ПАПА',
+    level: 3,
+    isCorrect: false,
+    responseMs: 1400,
+    now: 4500,
+  });
+  assert.equal(primerWordWrong.letterMastery['П'].exposures, 1);
+  assert.equal(primerWordWrong.letterMastery['П'].echoPending, true);
+  assert.ok(Object.keys(primerWordWrong.adventure.echo).some((key) => key.startsWith('L4:gate_')));
+
+  // Старое сохранение без letterMastery восстанавливает общую карту из прогресса.
+  const legacy = {
+    ...afterGlade,
+    letterMastery: undefined as unknown as LearnerState['letterMastery'],
+  };
+  const normalized = normalizeLearnerStateForToday(legacy, 6000);
+  assert.equal(Object.keys(normalized.letterMastery).length, 33);
+  assert.equal(normalized.letterMastery['М'].primerLessonCompleted, true);
+  assert.equal(normalized.letterMastery['М'].adventureLevelCompleted, true);
+  assert.equal(getLetterMasteryStatus(normalized.letterMastery['М']), 'mastered');
+  const seededTotals = getLetterMasteryTotals(createSeededLearnerState(7000).letterMastery);
+  assert.ok(seededTotals.learning + seededTotals.practiced + seededTotals.mastered > 0);
+});
+
+test('adventure unlocks also honor completed Primer lessons', () => {
+  const effective = getEffectiveAdventureCompletedLevels([1, 2], [2, 3, 4]);
+  assert.deepEqual(effective, [1, 2, 3, 4]);
+  assert.equal(isAdventureLevelUnlocked(effective, 5), true);
+  assert.equal(isAdventureLevelUnlocked(effective, 6), false);
 });
 
 test('adventure progress: defaults, normalization of old saves and idempotent rewards', () => {

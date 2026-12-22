@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { getLetterMasteryTotals } from '../engine/letterMastery';
 import {
   ArrowLeft,
   BookOpen,
@@ -31,6 +32,7 @@ interface PrimerCourseViewProps {
   onCompleteLesson: (lessonNumber: number) => void;
   onUpdateStep: (lessonNumber: number, stepIndex: number) => void;
   onOpenParentCurriculum?: () => void;
+  onOpenAdventure?: (levelNumber: number) => void;
   onBackToMap: () => void;
 }
 
@@ -54,6 +56,7 @@ export const PrimerCourseView: React.FC<PrimerCourseViewProps> = ({
   onCompleteLesson,
   onUpdateStep,
   onOpenParentCurriculum,
+  onOpenAdventure,
   onBackToMap,
 }) => {
   const completed = state.primerCourse.completedLessonNumbers.filter(
@@ -61,6 +64,12 @@ export const PrimerCourseView: React.FC<PrimerCourseViewProps> = ({
   );
   const highestUnlocked = highestUnlockedPilotLesson(completed);
   const resumePilotLesson = highestUnlocked;
+  const masteryTotals = getLetterMasteryTotals(state.letterMastery);
+  const completedPilotCount = completed.length;
+  const recommendedGlade = Math.min(
+    PILOT_LESSON_COUNT,
+    Math.max(1, completedPilotCount > 0 ? Math.max(...completed) : 1)
+  );
 
   const [activeLessonNumber, setActiveLessonNumber] = useState<number | null>(() =>
     initialLessonNumber &&
@@ -136,6 +145,14 @@ export const PrimerCourseView: React.FC<PrimerCourseViewProps> = ({
         <p className="text-sm text-slate-700 max-w-2xl">
           Выбирай карточку по порядку: слушай Умку, находи нужные картинки, обводи буквы и пробуй читать первые слоги.
         </p>
+        <div
+          className="inline-flex flex-wrap items-center gap-2 rounded-full border border-sky-200 bg-sky-50/80 px-3 py-1 text-xs font-extrabold text-sky-900"
+          data-testid="primer-letter-mastery"
+        >
+          <span>Общая карта букв:</span>
+          <span>освоено {masteryTotals.mastered} из 33</span>
+          <span>· в работе {masteryTotals.practiced + masteryTotals.learning}</span>
+        </div>
       </section>
 
       {/* Playable Child Lessons 1..8 */}
@@ -159,6 +176,23 @@ export const PrimerCourseView: React.FC<PrimerCourseViewProps> = ({
           );
         })}
       </div>
+
+      {onOpenAdventure && (
+        <div className="rounded-2xl border-2 border-emerald-200 bg-emerald-50/70 px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+          <div className="text-xs sm:text-sm font-semibold text-emerald-950">
+            <span className="font-extrabold">Закрепить в Приключении:</span> пройди поляну{' '}
+            {recommendedGlade} с той же буквой и заданиями.
+          </div>
+          <button
+            type="button"
+            data-testid="primer-open-adventure"
+            onClick={() => onOpenAdventure(recommendedGlade)}
+            className="btn-toy inline-flex min-h-10 items-center gap-1.5 rounded-xl border-b-4 border-emerald-700 bg-emerald-500 px-4 py-1.5 text-xs sm:text-sm font-extrabold text-white hover:bg-emerald-600 cursor-pointer whitespace-nowrap"
+          >
+            Играть поляну {recommendedGlade}
+          </button>
+        </div>
+      )}
 
       {/* Discreet Adult Syllabus Link */}
       <div className="rounded-2xl border border-[#E6D3AF] bg-[#FDFBF6]/90 px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-600">

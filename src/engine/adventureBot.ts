@@ -96,7 +96,16 @@ export function runAdventureBot(levelNumber: number, maxSeconds = 120): Adventur
         const nearMushroom = layout.mushrooms.some(
           (mush) => mush.x > p.x - 0.2 && mush.x < p.x + 1.8 && Math.abs(p.y - mush.y) < 0.4
         );
-        if ((obstacle || gap) && !nearMushroom) {
+        // Ветки дерева и парящие острова: запрыгиваем на следующую площадку выше.
+        const halfW = S.bodyW / 2;
+        const wantsPlatform = layout.platforms.some((plat) => {
+          if (plat.style !== 'branch' && plat.style !== 'island') return false;
+          const dy = plat.y - p.y;
+          if (dy < 0.35 || dy > 1.9) return false;
+          const edgeAhead = plat.x0 - (p.x + halfW);
+          return edgeAhead > -0.55 && edgeAhead <= 1.25;
+        });
+        if ((obstacle || gap || wantsPlatform) && !nearMushroom) {
           input.jumpPressed = true;
           holdingJump = true;
           jumpStarted = false;

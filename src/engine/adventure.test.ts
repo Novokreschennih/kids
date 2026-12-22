@@ -199,8 +199,8 @@ test('adventure layout: glades, open trails, water gaps, leaf bridges and bonuse
       const col = Math.floor(x);
       assert.equal(layout.tiles[groundRow][col], '#', `level ${n}: ground under x=${x}`);
     }
-    // Каждая ямка совпадает с ручьём-подсказкой, ручьи не шире 4 тайлов.
-    const gapRuns: Array<{ gapCol: number; width: number }> = [];
+    // Каждая ямка совпадает с ручьём-подсказкой, а низины — с неглубоким спуском на 1 тайл.
+    const rawRuns: Array<{ gapCol: number; width: number }> = [];
     let run = 0;
     let runStart = 0;
     for (let c = 0; c < layout.cols; c++) {
@@ -208,16 +208,28 @@ test('adventure layout: glades, open trails, water gaps, leaf bridges and bonuse
         if (run === 0) runStart = c;
         run += 1;
       } else if (run > 0) {
-        gapRuns.push({ gapCol: runStart, width: run });
+        rawRuns.push({ gapCol: runStart, width: run });
         run = 0;
       }
     }
-    if (run > 0) gapRuns.push({ gapCol: runStart, width: run });
+    if (run > 0) rawRuns.push({ gapCol: runStart, width: run });
+    const gapRuns: Array<{ gapCol: number; width: number }> = [];
+    const valleyRuns: Array<{ gapCol: number; width: number }> = [];
+    for (const item of rawRuns) {
+      if (layout.tiles[groundRow + 1][item.gapCol] === '.') gapRuns.push(item);
+      else valleyRuns.push(item);
+    }
     const bridgeCues = layout.bridges
       .map((bridge) => ({ gapCol: bridge.gapCol, width: bridge.width }))
       .sort((a, b) => a.gapCol - b.gapCol);
     assert.deepEqual(gapRuns, bridgeCues, `level ${n}: every water gap has a bridge cue`);
     assert.ok(gapRuns.every((gap) => gap.width >= 1 && gap.width <= 4), `level ${n}: gap widths`);
+    for (const valley of valleyRuns) {
+      assert.ok(valley.width >= 4 && valley.width <= 8, `level ${n}: valley width`);
+      for (let k = 0; k < valley.width; k++) {
+        assert.equal(layout.tiles[groundRow + 1][valley.gapCol + k], '#', `level ${n}: valley floor is solid`);
+      }
+    }
     // Листовые мостики/платформы всегда над землёй или на уровне земли.
     for (const platform of layout.platforms) {
       assert.ok(platform.x1 > platform.x0, `level ${n}: platform width`);
@@ -248,7 +260,7 @@ test('adventure trail recipes: first chapter is handcrafted, later chapters vary
       if (i > 0) assert.notEqual(recipes[i], recipes[i - 1], `level ${n} avoids consecutive repeats`);
     }
   }
-  assert.equal(firstChapter.size, 6, 'first chapter introduces all six trail recipes');
+  assert.equal(firstChapter.size, 10, 'first chapter introduces all ten trail recipes');
 
   for (let n = 9; n <= 40; n++) {
     const recipes = getAdventureTrailRecipes(n);
@@ -261,7 +273,67 @@ test('adventure trail recipes: first chapter is handcrafted, later chapters vary
   }
   assert.equal(getAdventureTrailRecipes(1).join(','), 'stream-jump,mushroom-canopy');
   assert.ok(getAdventureTrailRecipes(2).includes('leaf-bridge'));
+  assert.ok(getAdventureTrailRecipes(2).includes('tree-climb'));
+  assert.ok(getAdventureTrailRecipes(3).includes('cave-crawl'));
+  assert.ok(getAdventureTrailRecipes(4).includes('floating-islands'));
+  assert.ok(getAdventureTrailRecipes(5).includes('valley-descent'));
   assert.equal(getAdventureTrailRecipes(99).length, 0);
+});
+
+test('new trail places: tree branches, floating islands, cave passage and valley are built safely', () => {
+  // Поляна 2: первая тропа — гриб, вторая — дерево с ветками.
+  const treeLayout = createAdventureLevelLayout(2);
+  assert.ok(treeLayout.trees.length >= 1, 'tree is placed');
+  const branches = treeLayout.platforms.filter((plat) => plat.style === 'branch');
+  assert.ok(branches.length >= 2, 'tree has walkable branches');
+  assert.ok(branches[1].y > branches[0].y, 'branches step upward');
+  for (const branch of branches) {
+    assert.ok(branch.x1 - branch.x0 >= 2.5, 'branch is wide enough to stand on');
+    assert.ok(branch.y - treeLayout.groundTop <= 2.5, 'branch is reachable by jumping');
+  }
+
+  // Поляна 4: парящие острова.
+  const islandsLayout = createAdventureLevelLayout(4);
+  const islands = islandsLayout.platforms.filter((plat) => plat.style === 'island');
+  assert.ok(islands.length >= 3, 'three floating islands on the glade');
+  assert.ok(islands.every((island) => island.y > islandsLayout.groundTop), 'islands float above ground');
+  assert.ok(islands.some((island) => island.x1 - island.x0 >= 2.5), 'islands are wide enough');
+
+  // Поляна 3: пещера с каменным сводом и свободным проходом.
+  const caveLayout = createAdventureLevelLayout(3);
+  assert.ok(caveLayout.caves.length >= 1, 'cave exists');
+  const cave = caveLayout.caves[0];
+  assert.equal(cave.roofY - cave.floorY, 2, 'cave gives two tiles of headroom');
+  const caveCol = Math.floor((cave.x0 + cave.x1) / 2);
+  const floorRow = caveLayout.rows - 1 - Math.floor(cave.floorY); // ряд над полом (воздух)
+  const ceilingRow = caveLayout.rows - 1 - Math.floor(cave.roofY); // ряд каменного свода
+  assert.equal(caveLayout.tiles[ceilingRow][caveCol], 'R', 'stone roof is solid rock');
+  assert.ok(
+    caveLayout.tiles[floorRow][caveCol] === '.' || caveLayout.tiles[floorRow][caveCol] === '#',
+    'cave passage is open above the floor'
+  );
+  assert.notEqual(caveLayout.tiles[floorRow][caveCol], 'R');
+  assert.ok(
+    caveLayout.acorns.some((acorn) => Math.abs(acorn.x - (cave.x0 + cave.x1) / 2) < 0.1),
+    'acorn waits inside the cave'
+  );
+
+  // Поляна 5: неглубокая низина-спуск с твёрдым полом на 1 тайл ниже.
+  const valleyLayout = createAdventureLevelLayout(5);
+  const groundRow = valleyLayout.rows - valleyLayout.groundTop;
+  let valleyCols = 0;
+  for (let c = 0; c < valleyLayout.cols; c++) {
+    if (valleyLayout.tiles[groundRow][c] === '.' && valleyLayout.tiles[groundRow + 1][c] === '#') {
+      valleyCols += 1;
+    }
+  }
+  assert.ok(valleyCols >= 5, 'valley dips one tile below the glade level');
+  assert.ok(
+    valleyLayout.acorns.some(
+      (acorn) => Math.abs(acorn.y - (valleyLayout.groundTop - 1 + 0.76)) < 0.01
+    ),
+    'acorn lies on the valley floor'
+  );
 });
 
 test('adventure art & bounce: level 1 picture options include iconKey and mushrooms trigger bounce event', () => {
@@ -275,8 +347,8 @@ test('adventure art & bounce: level 1 picture options include iconKey and mushro
   const mush = layout.mushrooms[0];
   assert.ok(mush, 'level 2 has a mushroom');
   const sim = createAdventureSim(layout);
-  // Проходим ворота 0, чтобы игрок не был заморожен при тесте гриба после них.
-  sim.gates[0].status = 'solved';
+  // Открываем ворота, чтобы игрок не был заморожен при тесте гриба.
+  for (const gate of sim.gates) gate.status = 'solved';
   sim.player.x = mush.x;
   sim.player.y = mush.y + ADVENTURE_SIM.mushroomTopY + 0.15;
   sim.player.vy = -3.0;

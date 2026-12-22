@@ -63,6 +63,9 @@ interface Palette {
   soil: string;
   soilDark: string;
   soilLine: string;
+  rock: string;
+  rockDark: string;
+  rockLight: string;
   water: string;
   waterLight: string;
   wood: string;
@@ -74,31 +77,31 @@ const PALETTES: Record<string, Palette> = {
   meadow: {
     skyTop: '#8ed6ff', skyMid: '#cdeeff', skyBottom: '#f5fbe6', sun: '#ffe58a', cloud: '#ffffff',
     hillFar: '#c3e8ad', hillNear: '#9bd98e', treeFar: '#7cc481', treeNear: '#5aaa6b', treeTrunk: '#8a6a4f',
-    grassTop: '#a8e17e', grassLight: '#c8f19c', grassSide: '#74bf63', soil: '#c08e5f', soilDark: '#9c6e4a', soilLine: '#a97c55',
+    grassTop: '#a8e17e', grassLight: '#c8f19c', grassSide: '#74bf63', soil: '#c08e5f', soilDark: '#9c6e4a', soilLine: '#a97c55', rock: '#9aa5ad', rockDark: '#707c88', rockLight: '#c3ccd1',
     water: '#7fd4f0', waterLight: '#c4f0ff', wood: '#c8965c', woodDark: '#8f6238', accent: '#ffd166',
   },
   forest: {
     skyTop: '#78c4f2', skyMid: '#b9e6f6', skyBottom: '#e7f7db', sun: '#fff0a6', cloud: '#f7fdff',
     hillFar: '#aad99b', hillNear: '#80c588', treeFar: '#5fa877', treeNear: '#408a64', treeTrunk: '#7a5c45',
-    grassTop: '#90d377', grassLight: '#b6ea98', grassSide: '#5eb35f', soil: '#aa7f58', soilDark: '#845f43', soilLine: '#946b4c',
+    grassTop: '#90d377', grassLight: '#b6ea98', grassSide: '#5eb35f', soil: '#aa7f58', soilDark: '#845f43', soilLine: '#946b4c', rock: '#9aa5ad', rockDark: '#707c88', rockLight: '#c3ccd1',
     water: '#6fc9e6', waterLight: '#b9e9f7', wood: '#b98852', woodDark: '#835a33', accent: '#ffd166',
   },
   glade: {
     skyTop: '#9ddaff', skyMid: '#e3f4ff', skyBottom: '#fff6e0', sun: '#ffe07a', cloud: '#ffffff',
     hillFar: '#d2e9a6', hillNear: '#abd994', treeFar: '#86ca7e', treeNear: '#60ae6a', treeTrunk: '#8f6c4d',
-    grassTop: '#b3e27c', grassLight: '#d5f3a2', grassSide: '#7cc25f', soil: '#c79466', soilDark: '#a0714c', soilLine: '#af7f59',
+    grassTop: '#b3e27c', grassLight: '#d5f3a2', grassSide: '#7cc25f', soil: '#c79466', soilDark: '#a0714c', soilLine: '#af7f59', rock: '#9aa5ad', rockDark: '#707c88', rockLight: '#c3ccd1',
     water: '#82d8ee', waterLight: '#c8f1fb', wood: '#cf9d62', woodDark: '#966639', accent: '#ffcf5c',
   },
   stream: {
     skyTop: '#84d1f0', skyMid: '#c6eef5', skyBottom: '#e9f9ec', sun: '#ffe98f', cloud: '#ffffff',
     hillFar: '#a6dcc7', hillNear: '#7fc9af', treeFar: '#5fae9b', treeNear: '#438f86', treeTrunk: '#7f6650',
-    grassTop: '#95d887', grassLight: '#bcecab', grassSide: '#61b670', soil: '#ae8a64', soilDark: '#88694b', soilLine: '#98775a',
+    grassTop: '#95d887', grassLight: '#bcecab', grassSide: '#61b670', soil: '#ae8a64', soilDark: '#88694b', soilLine: '#98775a', rock: '#9aa5ad', rockDark: '#707c88', rockLight: '#c3ccd1',
     water: '#5fc6e8', waterLight: '#b4eafc', wood: '#bd8d57', woodDark: '#886036', accent: '#ffd166',
   },
   hill: {
     skyTop: '#a4c6ff', skyMid: '#d8e3ff', skyBottom: '#ffe9d3', sun: '#ffd98a', cloud: '#fffaf5',
     hillFar: '#c7c5f0', hillNear: '#a2abdf', treeFar: '#7e9dc9', treeNear: '#5e80b1', treeTrunk: '#776a7e',
-    grassTop: '#a9da8e', grassLight: '#cbeeaf', grassSide: '#78bb73', soil: '#b78e6c', soilDark: '#8f6c55', soilLine: '#9f7a60',
+    grassTop: '#a9da8e', grassLight: '#cbeeaf', grassSide: '#78bb73', soil: '#b78e6c', soilDark: '#8f6c55', soilLine: '#9f7a60', rock: '#9aa5ad', rockDark: '#707c88', rockLight: '#c3ccd1',
     water: '#7fb9ec', waterLight: '#c6e2fb', wood: '#b98a62', woodDark: '#845c3f', accent: '#ffcf6b',
   },
 };
@@ -502,6 +505,206 @@ function drawMidTrees(ctx: CanvasRenderingContext2D, s: Screen, pal: Palette): v
   }
 }
 
+function drawCaves(
+  ctx: CanvasRenderingContext2D,
+  s: Screen,
+  layout: AdventureLevelLayout,
+  pal: Palette,
+  time: number,
+  quiet: boolean
+): void {
+  const { scale } = s.m;
+  for (const cave of layout.caves) {
+    const x0 = s.sx(cave.x0);
+    const x1 = s.sx(cave.x1);
+    if (x1 < -scale || x0 > s.m.w + scale) continue;
+    const topY = s.sy(cave.roofY);
+    const floorY = s.sy(cave.floorY);
+    const wPx = x1 - x0;
+    const hPx = floorY - topY;
+    const corner = Math.min(0.5 * scale, wPx * 0.18, hPx * 0.34);
+
+    ctx.save();
+    // Тёмный проём пещеры с мягким переходом от свода к полу
+    ctx.beginPath();
+    ctx.moveTo(x0, floorY);
+    ctx.lineTo(x0, topY + corner);
+    ctx.quadraticCurveTo(x0, topY, x0 + corner, topY);
+    ctx.lineTo(x1 - corner, topY);
+    ctx.quadraticCurveTo(x1, topY, x1, topY + corner);
+    ctx.lineTo(x1, floorY);
+    ctx.closePath();
+    const shade = ctx.createLinearGradient(0, topY, 0, floorY);
+    shade.addColorStop(0, 'rgba(36, 44, 52, 0.97)');
+    shade.addColorStop(0.55, 'rgba(54, 64, 66, 0.95)');
+    shade.addColorStop(1, 'rgba(82, 90, 72, 0.9)');
+    ctx.fillStyle = shade;
+    ctx.fill();
+    ctx.clip();
+
+    // Дальняя каменная стена: мягкие дуги и прожилки
+    ctx.strokeStyle = 'rgba(180, 195, 190, 0.12)';
+    ctx.lineWidth = Math.max(1.5, 0.055 * scale);
+    for (let i = 0; i < 4; i++) {
+      const bx = x0 + wPx * (0.16 + i * 0.22);
+      ctx.beginPath();
+      ctx.moveTo(bx, floorY);
+      ctx.quadraticCurveTo(bx + 0.25 * scale, topY + hPx * 0.45, bx - 0.12 * scale, topY + 0.14 * scale);
+      ctx.stroke();
+    }
+
+    // Сталактиты под сводом
+    ctx.fillStyle = pal.rockDark;
+    for (let i = 0; i < 7; i++) {
+      const sx = x0 + wPx * ((i + 0.5) / 7) + Math.sin(i * 2.4) * 0.12 * scale;
+      const len = (0.16 + hash(i * 3.7 + cave.x0) * 0.28) * scale;
+      ctx.beginPath();
+      ctx.moveTo(sx - 0.09 * scale, topY);
+      ctx.lineTo(sx, topY + len);
+      ctx.lineTo(sx + 0.09 * scale, topY);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    // Тёплые светящиеся грибочки у входа и в глубине
+    const glows: Array<[number, string]> = [
+      [0.18, '#ffd98a'],
+      [0.84, '#a8ecff'],
+      [0.52, '#ffcf8a'],
+    ];
+    for (let i = 0; i < glows.length; i++) {
+      const [t, color] = glows[i];
+      const gx = x0 + wPx * t;
+      const gy = floorY - (0.14 + (i % 2) * 0.06) * scale;
+      const pulse = quiet ? 0 : Math.sin(time * 2.2 + i * 1.7) * 0.035 * scale;
+      const halo = ctx.createRadialGradient(gx, gy, 0, gx, gy, 0.42 * scale + pulse);
+      halo.addColorStop(0, i === 1 ? 'rgba(150, 230, 255, 0.42)' : 'rgba(255, 220, 150, 0.4)');
+      halo.addColorStop(1, 'rgba(255, 220, 150, 0)');
+      ctx.fillStyle = halo;
+      ctx.fillRect(gx - 0.5 * scale, gy - 0.5 * scale, scale, scale);
+      ctx.fillStyle = pal.rockDark;
+      ctx.fillRect(gx - 0.025 * scale, gy, 0.05 * scale, 0.12 * scale);
+      ellipse(ctx, gx, gy - 0.02 * scale + pulse * 0.2, 0.11 * scale, 0.065 * scale, color);
+    }
+
+    // Светлячки медленно парят под сводом
+    if (!quiet) {
+      for (let i = 0; i < 4; i++) {
+        const fx = x0 + wPx * (0.2 + i * 0.2) + Math.sin(time * 0.9 + i * 1.9) * 0.18 * scale;
+        const fy = topY + hPx * (0.34 + (i % 2) * 0.25) + Math.cos(time * 1.1 + i) * 0.08 * scale;
+        ctx.globalAlpha = 0.55 + 0.3 * Math.sin(time * 2.4 + i);
+        ellipse(ctx, fx, fy, 0.04 * scale, 0.04 * scale, '#fff2b0');
+      }
+      ctx.globalAlpha = 1;
+    }
+    ctx.restore();
+
+    // Каменные бока арки (декоративные, за персонажем)
+    for (const side of [0, 1]) {
+      const cx = side === 0 ? x0 : x1;
+      const dir = side === 0 ? -1 : 1;
+      for (let i = 0; i < 4; i++) {
+        const by = floorY - (0.22 + i * 0.48) * scale;
+        if (by < topY) break;
+        const rx = (0.34 - i * 0.025) * scale;
+        ellipse(ctx, cx + dir * 0.12 * scale, by, rx, 0.28 * scale, pal.rock);
+        ellipse(ctx, cx + dir * 0.06 * scale, by - 0.06 * scale, rx * 0.5, 0.14 * scale, pal.rockLight);
+        ellipse(ctx, cx + dir * 0.24 * scale, by + 0.14 * scale, rx * 0.45, 0.1 * scale, pal.rockDark);
+      }
+    }
+  }
+}
+
+function drawTrees(
+  ctx: CanvasRenderingContext2D,
+  s: Screen,
+  layout: AdventureLevelLayout,
+  pal: Palette,
+  time: number,
+  quiet: boolean
+): void {
+  const { scale } = s.m;
+  for (const tree of layout.trees) {
+    const x = s.sx(tree.x);
+    if (x < -4 * scale || x > s.m.w + 4 * scale) continue;
+    const baseY = s.sy(tree.baseY);
+    const topY = s.sy(tree.topY);
+    const height = baseY - topY;
+    const sway = quiet ? 0 : Math.sin(time * 1.2 + tree.x) * 0.025 * scale;
+
+    // Тень у корней
+    ellipse(ctx, x, baseY + 0.04 * scale, 1.05 * scale, 0.2 * scale, 'rgba(25, 45, 20, 0.2)');
+
+    // Корни, расходящиеся по земле
+    ctx.fillStyle = pal.treeTrunk;
+    for (const dir of [-1, 1]) {
+      ctx.beginPath();
+      ctx.moveTo(x + dir * 0.22 * scale, baseY - 0.5 * scale);
+      ctx.quadraticCurveTo(x + dir * 0.62 * scale, baseY - 0.16 * scale, x + dir * 1.05 * scale, baseY + 0.02 * scale);
+      ctx.lineTo(x + dir * 0.72 * scale, baseY + 0.04 * scale);
+      ctx.quadraticCurveTo(x + dir * 0.42 * scale, baseY - 0.08 * scale, x + dir * 0.2 * scale, baseY - 0.18 * scale);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    // Могучий ствол с лёгким наклоном
+    ctx.beginPath();
+    ctx.moveTo(x - 0.5 * scale, baseY);
+    ctx.quadraticCurveTo(x - 0.3 * scale, baseY - height * 0.45, x - 0.2 * scale + sway, topY);
+    ctx.lineTo(x + 0.2 * scale + sway, topY);
+    ctx.quadraticCurveTo(x + 0.33 * scale, baseY - height * 0.45, x + 0.52 * scale, baseY);
+    ctx.closePath();
+    ctx.fillStyle = pal.treeTrunk;
+    ctx.fill();
+    ctx.lineWidth = Math.max(1.5, 0.05 * scale);
+    ctx.strokeStyle = pal.woodDark;
+    ctx.stroke();
+
+    // Солнечный блик слева и кора
+    ctx.fillStyle = 'rgba(255, 242, 212, 0.2)';
+    ctx.beginPath();
+    ctx.moveTo(x - 0.34 * scale, baseY - 0.18 * scale);
+    ctx.quadraticCurveTo(x - 0.22 * scale, baseY - height * 0.45, x - 0.13 * scale + sway, topY + 0.28 * scale);
+    ctx.lineTo(x - 0.04 * scale + sway, topY + 0.28 * scale);
+    ctx.quadraticCurveTo(x - 0.12 * scale, baseY - height * 0.45, x - 0.2 * scale, baseY - 0.18 * scale);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(70, 42, 24, 0.35)';
+    ctx.lineWidth = Math.max(1, 0.03 * scale);
+    for (let i = 0; i < 5; i++) {
+      const t = (i + 0.8) / 6;
+      const bx = x + (i % 2 === 0 ? -0.1 : 0.14) * scale;
+      const by = baseY - height * t;
+      ctx.beginPath();
+      ctx.moveTo(bx, by);
+      ctx.quadraticCurveTo(bx + 0.06 * scale, by - 0.16 * scale, bx - 0.02 * scale, by - 0.32 * scale);
+      ctx.stroke();
+    }
+    // Дупла-глазки
+    ellipse(ctx, x + 0.08 * scale, baseY - height * 0.34, 0.15 * scale, 0.19 * scale, pal.woodDark);
+    ellipse(ctx, x + 0.06 * scale, baseY - height * 0.33, 0.08 * scale, 0.11 * scale, 'rgba(43, 32, 22, 0.75)');
+
+    // Пышная крона из округлых шапок
+    const crownY = topY - 0.15 * scale + sway * 0.5;
+    const blobs: Array<[number, number, number, string]> = [
+      [-0.62, 0.34, 0.78, pal.treeFar],
+      [0.66, 0.38, 0.82, pal.treeFar],
+      [-0.05, 0.02, 0.96, pal.treeNear],
+      [0.32, -0.34, 0.74, pal.treeNear],
+      [-0.5, -0.2, 0.66, pal.treeFar],
+    ];
+    for (const [dx, dy, r, color] of blobs) {
+      ellipse(ctx, x + dx * scale, crownY + dy * scale, r * scale, r * 0.82 * scale, color);
+    }
+    ellipse(ctx, x - 0.26 * scale, crownY - 0.26 * scale, 0.42 * scale, 0.28 * scale, 'rgba(255, 252, 220, 0.26)');
+    // Ягодки и солнечные точки в листве
+    ellipse(ctx, x - 0.55 * scale, crownY + 0.28 * scale, 0.075 * scale, 0.075 * scale, '#ff9fb8');
+    ellipse(ctx, x + 0.82 * scale, crownY + 0.2 * scale, 0.065 * scale, 0.065 * scale, '#ffd166');
+    ellipse(ctx, x + 0.12 * scale, crownY - 0.48 * scale, 0.06 * scale, 0.06 * scale, '#ff9fb8');
+    ellipse(ctx, x - 0.22 * scale, crownY + 0.52 * scale, 0.06 * scale, 0.06 * scale, '#fff3b0');
+  }
+}
+
 function drawGround(ctx: CanvasRenderingContext2D, s: Screen, layout: AdventureLevelLayout, pal: Palette, time: number): void {
   const { scale, viewW, w } = s.m;
   const rows = layout.rows;
@@ -509,9 +712,20 @@ function drawGround(ctx: CanvasRenderingContext2D, s: Screen, layout: AdventureL
   const c0 = Math.max(0, Math.floor(s.camX - viewW / 2) - 1);
   const c1 = Math.min(layout.cols - 1, Math.ceil(s.camX + viewW / 2) + 1);
 
-  // Тёмная подложка под землёй, чтобы не было просветов
-  ctx.fillStyle = pal.soilDark;
-  ctx.fillRect(0, s.sy(layout.groundTop), w, s.sy(0) - s.sy(layout.groundTop));
+  // Подложка под верхним слоем земли: в низинах и пещерах над ней остаётся небо/свод.
+  for (let c = c0; c <= c1; c++) {
+    let firstGroundRow = -1;
+    for (let r = 0; r < rows; r++) {
+      if (layout.tiles[r][c] === '#') {
+        firstGroundRow = r;
+        break;
+      }
+    }
+    if (firstGroundRow < 0) continue;
+    const topWorld = rows - firstGroundRow;
+    ctx.fillStyle = pal.soilDark;
+    ctx.fillRect(s.sx(c) - 0.5, s.sy(topWorld), scale + 1, s.sy(0) - s.sy(topWorld) + 1);
+  }
 
   // Ручей в ямках: плавные берега, галька, лилии и блики воды
   for (const bridge of layout.bridges) {
@@ -556,18 +770,61 @@ function drawGround(ctx: CanvasRenderingContext2D, s: Screen, layout: AdventureL
     }
   }
 
-  // Тайлы земли и пеньки
+  // Тайлы земли, каменных сводов и пеньков
   for (let r = 0; r < rows; r++) {
     for (let c = c0; c <= c1; c++) {
-      if (layout.tiles[r][c] !== '#') continue;
+      const tile = layout.tiles[r][c];
+      if (tile !== '#' && tile !== 'R') continue;
       const topWorld = rows - r;
       const bottomWorld = topWorld - 1;
+      if (tile === 'R') {
+        // Каменный тайл пещеры: прохладный серый камень с гранями и мхом сверху.
+        fillWorld(ctx, s, c, bottomWorld, 1, 1, pal.rock);
+        fillWorld(ctx, s, c, bottomWorld, 1, 0.16, pal.rockDark);
+        fillWorld(ctx, s, c + 0.84, bottomWorld, 0.16, 1, 'rgba(48, 58, 66, 0.22)');
+        const h = hash(c * 17.3 + r * 9.1);
+        if (h > 0.28) {
+          ellipse(
+            ctx,
+            s.sx(c) + (0.24 + h * 0.45) * scale,
+            s.sy(topWorld - 0.42),
+            (0.16 + h * 0.14) * scale,
+            (0.09 + h * 0.08) * scale,
+            pal.rockLight
+          );
+        }
+        if (h < 0.45) {
+          ellipse(
+            ctx,
+            s.sx(c) + (0.22 + h * 0.5) * scale,
+            s.sy(topWorld - 0.68),
+            (0.12 + (1 - h) * 0.08) * scale,
+            (0.07 + (1 - h) * 0.05) * scale,
+            'rgba(65, 76, 84, 0.4)'
+          );
+        }
+        const aboveRock = r === 0 || (layout.tiles[r - 1][c] !== '#' && layout.tiles[r - 1][c] !== 'R');
+        if (aboveRock) {
+          fillWorld(ctx, s, c, topWorld - 0.09, 1, 0.09, pal.rockLight);
+          if (hash(c * 5.7) > 0.35) {
+            const px = s.sx(c);
+            const py = s.sy(topWorld);
+            ctx.fillStyle = pal.grassSide;
+            roundRectPath(ctx, px, py - 0.03 * scale, scale, 0.17 * scale, 0.08 * scale);
+            ctx.fill();
+            ellipse(ctx, px + 0.22 * scale, py - 0.06 * scale, 0.12 * scale, 0.075 * scale, pal.grassTop);
+            ellipse(ctx, px + 0.76 * scale, py - 0.05 * scale, 0.11 * scale, 0.07 * scale, pal.grassTop);
+          }
+        }
+        continue;
+      }
       fillWorld(ctx, s, c, bottomWorld, 1, 1, pal.soil);
       // лёгкая вариация и прожилки
       const h1 = hash(c * 13.1 + r * 7.7);
       if (h1 > 0.5) fillWorld(ctx, s, c + 0.12 + h1 * 0.3, bottomWorld + 0.2 + h1 * 0.35, 0.28, 0.1, pal.soilLine);
       if (h1 < 0.35) fillWorld(ctx, s, c + 0.5, bottomWorld + 0.55, 0.2, 0.08, pal.soilDark);
-      const aboveEmpty = r === 0 || layout.tiles[r - 1][c] !== '#';
+      const aboveEmpty =
+        r === 0 || (layout.tiles[r - 1][c] !== '#' && layout.tiles[r - 1][c] !== 'R');
       if (aboveEmpty) {
         // травяная шапка
         fillWorld(ctx, s, c, topWorld - 0.3, 1, 0.3, pal.grassSide);
@@ -609,11 +866,182 @@ function drawGround(ctx: CanvasRenderingContext2D, s: Screen, layout: AdventureL
   }
 }
 
+function drawBranchPlatform(
+  ctx: CanvasRenderingContext2D,
+  s: Screen,
+  plat: AdventureLevelLayout['platforms'][number],
+  pal: Palette,
+  time: number,
+  quiet: boolean
+): void {
+  const { scale } = s.m;
+  const x0 = s.sx(plat.x0);
+  const x1 = s.sx(plat.x1);
+  const wPx = x1 - x0;
+  const topY = s.sy(plat.y);
+  const midX = (x0 + x1) / 2;
+  const sway = quiet ? 0 : Math.sin(time * 1.6 + plat.x0 * 0.7) * 0.025 * scale;
+
+  // Мягкая тень под веткой
+  ctx.fillStyle = 'rgba(35, 45, 25, 0.12)';
+  roundRectPath(ctx, x0 + 0.12 * scale, topY + 0.25 * scale, wPx - 0.24 * scale, 0.26 * scale, 0.12 * scale);
+  ctx.fill();
+
+  // Толстая изогнутая ветка дерева
+  ctx.lineCap = 'round';
+  ctx.strokeStyle = pal.woodDark;
+  ctx.lineWidth = Math.max(4, 0.3 * scale);
+  ctx.beginPath();
+  ctx.moveTo(x0 + 0.05 * scale, topY + 0.16 * scale);
+  ctx.quadraticCurveTo(midX, topY + 0.08 * scale + sway, x1 - 0.05 * scale, topY + 0.14 * scale);
+  ctx.stroke();
+
+  ctx.strokeStyle = pal.wood;
+  ctx.lineWidth = Math.max(3, 0.2 * scale);
+  ctx.beginPath();
+  ctx.moveTo(x0 + 0.12 * scale, topY + 0.12 * scale);
+  ctx.quadraticCurveTo(midX, topY + 0.04 * scale + sway, x1 - 0.12 * scale, topY + 0.1 * scale);
+  ctx.stroke();
+
+  // Светлая полоска сверху, чтобы край ветки читался как платформа
+  ctx.strokeStyle = 'rgba(255, 240, 205, 0.38)';
+  ctx.lineWidth = Math.max(1.5, 0.055 * scale);
+  ctx.beginPath();
+  ctx.moveTo(x0 + 0.25 * scale, topY + 0.02 * scale);
+  ctx.quadraticCurveTo(midX, topY - 0.05 * scale + sway, x1 - 0.25 * scale, topY + 0.01 * scale);
+  ctx.stroke();
+
+  // Кора: короткие штрихи
+  ctx.strokeStyle = 'rgba(70, 42, 22, 0.32)';
+  ctx.lineWidth = Math.max(1, 0.03 * scale);
+  const marks = Math.max(2, Math.round(wPx / (1.3 * scale)));
+  for (let i = 1; i < marks; i++) {
+    const t = i / marks;
+    const mx = x0 + wPx * t;
+    const my = topY + 0.12 * scale + Math.sin(t * Math.PI) * -0.03 * scale;
+    ctx.beginPath();
+    ctx.moveTo(mx, my - 0.03 * scale);
+    ctx.lineTo(mx + 0.03 * scale, my + 0.09 * scale);
+    ctx.stroke();
+  }
+
+  // Листочки на концах ветки и маленький побег
+  const leafSpots: Array<[number, number, number, boolean]> = [
+    [x0 + 0.12 * scale, topY - 0.02 * scale, 0.9, false],
+    [x1 - 0.12 * scale, topY - 0.02 * scale, 0.9, true],
+    [midX + (x1 - midX) * 0.45, topY - 0.08 * scale, 0.65, true],
+  ];
+  for (const [lx, ly, k, right] of leafSpots) {
+    const wob = quiet ? 0 : Math.sin(time * 2.1 + lx) * 0.015 * scale;
+    ellipse(ctx, lx - 0.1 * k * scale, ly + wob, 0.17 * k * scale, 0.09 * k * scale, pal.grassSide, right ? -0.5 : 0.5);
+    ellipse(ctx, lx + 0.06 * k * scale, ly - 0.03 * scale + wob, 0.2 * k * scale, 0.1 * k * scale, pal.grassTop, right ? -0.35 : 0.35);
+  }
+}
+
+function drawIslandPlatform(
+  ctx: CanvasRenderingContext2D,
+  s: Screen,
+  plat: AdventureLevelLayout['platforms'][number],
+  pal: Palette,
+  time: number,
+  quiet: boolean
+): void {
+  const { scale } = s.m;
+  const x0 = s.sx(plat.x0);
+  const x1 = s.sx(plat.x1);
+  const wPx = x1 - x0;
+  const topY = s.sy(plat.y);
+  const midX = (x0 + x1) / 2;
+  const bob = quiet ? 0 : Math.sin(time * 1.4 + plat.x0 * 0.8) * 0.04 * scale;
+  const depth = Math.min(1.15 * scale, Math.max(0.62 * scale, wPx * 0.22));
+
+  // Лёгкая тень-облачко под островом
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.28)';
+  ellipse(ctx, midX, topY + depth + bob + 0.18 * scale, wPx * 0.32, 0.13 * scale, 'rgba(255,255,255,0.28)');
+
+  // Каменное/земляное тело острова сужается книзу
+  ctx.beginPath();
+  ctx.moveTo(x0 + 0.05 * scale, topY + bob);
+  ctx.lineTo(x1 - 0.05 * scale, topY + bob);
+  ctx.quadraticCurveTo(x1 - wPx * 0.14, topY + depth * 0.72 + bob, midX + wPx * 0.06, topY + depth * 0.92 + bob);
+  ctx.quadraticCurveTo(midX - wPx * 0.04, topY + depth * 1.12 + bob, midX - wPx * 0.12, topY + depth * 0.88 + bob);
+  ctx.quadraticCurveTo(x0 + wPx * 0.12, topY + depth * 0.7 + bob, x0 + 0.05 * scale, topY + bob);
+  ctx.closePath();
+  ctx.fillStyle = pal.soil;
+  ctx.fill();
+  ctx.lineWidth = Math.max(1.5, 0.055 * scale);
+  ctx.strokeStyle = pal.soilDark;
+  ctx.stroke();
+
+  // Слои почвы и камешки
+  ctx.save();
+  ctx.clip();
+  ctx.fillStyle = pal.soilDark;
+  ctx.fillRect(x0, topY + bob + 0.34 * scale, wPx, 0.15 * scale);
+  ctx.fillStyle = 'rgba(255, 245, 220, 0.12)';
+  ctx.fillRect(x0, topY + bob + 0.06 * scale, wPx, 0.16 * scale);
+  const pebbles = Math.max(3, Math.round(wPx / (0.6 * scale)));
+  for (let i = 0; i < pebbles; i++) {
+    const px = x0 + wPx * (0.12 + ((i * 37) % 76) / 100);
+    const py = topY + bob + depth * (0.36 + ((i * 53) % 30) / 100);
+    ellipse(ctx, px, py, 0.095 * scale, 0.065 * scale, pal.rockLight);
+  }
+  ctx.restore();
+
+  // Травяная шапка сверху
+  ctx.beginPath();
+  ctx.moveTo(x0, topY + bob + 0.02 * scale);
+  ctx.quadraticCurveTo(midX, topY + bob - 0.12 * scale, x1, topY + bob + 0.02 * scale);
+  ctx.quadraticCurveTo(midX, topY + bob + 0.34 * scale, x0, topY + bob + 0.02 * scale);
+  ctx.closePath();
+  ctx.fillStyle = pal.grassTop;
+  ctx.fill();
+  ctx.lineWidth = Math.max(1.5, 0.05 * scale);
+  ctx.strokeStyle = pal.grassSide;
+  ctx.stroke();
+  ctx.fillStyle = pal.grassSide;
+  ctx.fillRect(x0 + 0.12 * scale, topY + bob + 0.12 * scale, wPx - 0.24 * scale, 0.12 * scale);
+
+  // Травинки и цветочек на острове
+  const tufts = Math.max(2, Math.round(wPx / (1.15 * scale)));
+  for (let i = 0; i < tufts; i++) {
+    const tx = x0 + wPx * ((i + 0.55) / tufts);
+    const ty = topY + bob - 0.01 * scale;
+    ctx.strokeStyle = pal.grassLight;
+    ctx.lineWidth = Math.max(1, 0.04 * scale);
+    ctx.lineCap = 'round';
+    for (let k = -1; k <= 1; k++) {
+      ctx.beginPath();
+      ctx.moveTo(tx, ty);
+      ctx.quadraticCurveTo(tx + k * 0.07 * scale, ty - 0.15 * scale, tx + k * 0.12 * scale, ty - 0.22 * scale);
+      ctx.stroke();
+    }
+  }
+  ellipse(ctx, midX - wPx * 0.2, topY + bob - 0.1 * scale, 0.065 * scale, 0.065 * scale, '#ff9fb8');
+  ellipse(ctx, midX + wPx * 0.22, topY + bob - 0.09 * scale, 0.055 * scale, 0.055 * scale, '#ffd166');
+
+  // Корни-лианы снизу и парящие камешки
+  ctx.strokeStyle = pal.treeNear;
+  ctx.lineWidth = Math.max(1.2, 0.04 * scale);
+  for (const rootT of [0.3, 0.58, 0.72]) {
+    const rx = x0 + wPx * rootT;
+    const len = depth * (0.45 + ((rootT * 100) % 25) / 100);
+    ctx.beginPath();
+    ctx.moveTo(rx, topY + depth * 0.42 + bob);
+    ctx.quadraticCurveTo(rx + 0.1 * scale, topY + depth * 0.5 + len * 0.5 + bob, rx - 0.03 * scale, topY + depth * 0.45 + len + bob);
+    ctx.stroke();
+  }
+  ellipse(ctx, x0 - 0.16 * scale, topY + depth * 0.6 + bob, 0.12 * scale, 0.08 * scale, pal.rock);
+  ellipse(ctx, x1 + 0.14 * scale, topY + depth * 0.85 + bob, 0.09 * scale, 0.065 * scale, pal.rockLight);
+}
+
 function drawPlatform(
   ctx: CanvasRenderingContext2D,
   s: Screen,
   plat: AdventureLevelLayout['platforms'][number],
-  pal: Palette
+  pal: Palette,
+  time = 0,
+  quiet = false
 ): void {
   const { scale } = s.m;
   const x0 = s.sx(plat.x0);
@@ -622,6 +1050,15 @@ function drawPlatform(
   const wPx = x1 - x0;
   const topY = s.sy(plat.y);
   const groundY = s.sy(ADVENTURE_SIM.groundTop);
+
+  if (plat.style === 'branch') {
+    drawBranchPlatform(ctx, s, plat, pal, time, quiet);
+    return;
+  }
+  if (plat.style === 'island') {
+    drawIslandPlatform(ctx, s, plat, pal, time, quiet);
+    return;
+  }
 
   if (plat.style === 'leaf') {
     const midX = (x0 + x1) / 2;
@@ -1797,13 +2234,15 @@ export function renderAdventureScene(
   drawSky(ctx, s, pal, time, quiet);
   drawHills(ctx, s, pal, spec.theme);
   drawMidTrees(ctx, s, pal);
+  drawCaves(ctx, s, layout, pal, time, quiet);
   drawGateColumns(ctx, s, layout, time, quiet);
   drawGround(ctx, s, layout, pal, time);
+  drawTrees(ctx, s, layout, pal, time, quiet);
   drawSigns(ctx, s, layout, time, quiet);
 
-  // Верхние деревянные мостики
+  // Верхние деревянные мостики, ветки деревьев и парящие острова
   for (const plat of layout.platforms) {
-    drawPlatform(ctx, s, plat, pal);
+    drawPlatform(ctx, s, plat, pal, time, quiet);
   }
 
   // Прыгучие грибы-батуты

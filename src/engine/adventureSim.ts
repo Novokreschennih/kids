@@ -87,8 +87,24 @@ export interface AdventurePlatform {
   x0: number;
   x1: number;
   y: number;
-  /** leaf — листовой мостик/полянка, wood — деревянная доска. */
-  style?: 'wood' | 'leaf';
+  /** leaf — листовой мостик/полянка, wood — деревянная доска, branch — ветка дерева, island — парящий остров. */
+  style?: 'wood' | 'leaf' | 'branch' | 'island';
+}
+
+export interface AdventureTree {
+  id: string;
+  x: number;
+  baseY: number;
+  topY: number;
+}
+
+export interface AdventureCave {
+  id: string;
+  x0: number;
+  x1: number;
+  floorY: number;
+  /** Нижний край каменного свода (потолка пещеры). */
+  roofY: number;
 }
 
 export interface AdventureMushroom {
@@ -118,6 +134,8 @@ export interface AdventureLevelLayout {
   platforms: AdventurePlatform[];
   mushrooms: AdventureMushroom[];
   bridges: AdventureBridgeCue[];
+  trees: AdventureTree[];
+  caves: AdventureCave[];
   totalAcorns: number;
   finishX: number;
   finishStartX: number;
@@ -148,26 +166,30 @@ export type AdventureTrailRecipeId =
   | 'double-stream'
   | 'mushroom-canopy'
   | 'stump-steps'
-  | 'leaf-bridge';
+  | 'leaf-bridge'
+  | 'tree-climb'
+  | 'floating-islands'
+  | 'cave-crawl'
+  | 'valley-descent';
 
 /** Первая глава — ручная раскладка, чтобы приёмы появлялись постепенно. */
 const PILOT_TRAIL_RECIPES: Record<number, readonly AdventureTrailRecipeId[]> = {
   1: ['stream-jump', 'mushroom-canopy'],
-  2: ['mushroom-canopy', 'stream-jump', 'leaf-bridge'],
-  3: ['stump-steps', 'double-stream', 'leaf-bridge'],
-  4: ['leaf-bridge', 'double-stream', 'mushroom-canopy'],
-  5: ['stump-steps', 'mushroom-canopy', 'stream-jump'],
-  6: ['double-stream', 'leaf-bridge', 'meadow-stroll'],
-  7: ['mushroom-canopy', 'stump-steps', 'double-stream'],
-  8: ['leaf-bridge', 'stream-jump', 'mushroom-canopy'],
+  2: ['tree-climb', 'mushroom-canopy', 'leaf-bridge'],
+  3: ['cave-crawl', 'double-stream', 'leaf-bridge'],
+  4: ['floating-islands', 'double-stream', 'mushroom-canopy'],
+  5: ['valley-descent', 'mushroom-canopy', 'stream-jump'],
+  6: ['double-stream', 'tree-climb', 'meadow-stroll'],
+  7: ['mushroom-canopy', 'cave-crawl', 'stump-steps'],
+  8: ['leaf-bridge', 'stump-steps', 'floating-islands'],
 };
 
 const CHAPTER_TRAIL_POOLS: Record<number, readonly AdventureTrailRecipeId[]> = {
-  2: ['stream-jump', 'double-stream', 'mushroom-canopy', 'leaf-bridge', 'stump-steps'],
-  3: ['double-stream', 'leaf-bridge', 'mushroom-canopy', 'stump-steps', 'stream-jump'],
-  4: ['mushroom-canopy', 'stump-steps', 'double-stream', 'leaf-bridge', 'meadow-stroll'],
-  5: ['leaf-bridge', 'mushroom-canopy', 'double-stream', 'stump-steps', 'stream-jump'],
-  6: ['meadow-stroll', 'stream-jump', 'double-stream', 'mushroom-canopy', 'stump-steps', 'leaf-bridge'],
+  2: ['stream-jump', 'tree-climb', 'cave-crawl', 'leaf-bridge', 'stump-steps'],
+  3: ['double-stream', 'floating-islands', 'leaf-bridge', 'valley-descent', 'cave-crawl', 'stream-jump'],
+  4: ['mushroom-canopy', 'tree-climb', 'stump-steps', 'valley-descent', 'meadow-stroll', 'cave-crawl'],
+  5: ['leaf-bridge', 'floating-islands', 'cave-crawl', 'tree-climb', 'stump-steps', 'stream-jump'],
+  6: ['meadow-stroll', 'valley-descent', 'tree-climb', 'floating-islands', 'double-stream', 'cave-crawl', 'leaf-bridge'],
 };
 
 function chapterForTrail(levelNumber: number): number {
@@ -223,6 +245,11 @@ interface TrailPlan {
   platforms: AdventurePlatform[];
   mushrooms: AdventureMushroom[];
   acorns: AdventureAcorn[];
+  trees: AdventureTree[];
+  caves: AdventureCave[];
+  rocks: TrailBlockPlan[];
+  /** Понижение земли на 1 тайл (низина): колонки от col до col + width. */
+  valley?: { col: number; width: number };
 }
 
 function buildTrailPlan(
@@ -240,6 +267,9 @@ function buildTrailPlan(
     platforms: [],
     mushrooms: [],
     acorns: [],
+    trees: [],
+    caves: [],
+    rocks: [],
   };
 
   if (recipe === 'meadow-stroll') {
@@ -315,6 +345,115 @@ function buildTrailPlan(
       id: `${prefix}_acorn_steps`,
       x: start + 5.5,
       y: S.groundTop + 2 + 0.75,
+    });
+    return plan;
+  }
+
+  if (recipe === 'tree-climb') {
+    plan.width = 12;
+    const branch1Y = S.groundTop + 1.25;
+    const branch2Y = S.groundTop + 2.45;
+    plan.trees.push({
+      id: `${prefix}_tree`,
+      x: start + 5.35,
+      baseY: S.groundTop,
+      topY: S.groundTop + 4.35,
+    });
+    plan.platforms.push(
+      {
+        id: `${prefix}_tree_branch_low`,
+        x0: start + 1.55,
+        x1: start + 4.85,
+        y: branch1Y,
+        style: 'branch',
+      },
+      {
+        id: `${prefix}_tree_branch_high`,
+        x0: start + 4.15,
+        x1: start + 7.35,
+        y: branch2Y,
+        style: 'branch',
+      }
+    );
+    plan.acorns.push({
+      id: `${prefix}_acorn_tree`,
+      x: start + 5.75,
+      y: branch2Y + 0.72,
+    });
+    return plan;
+  }
+
+  if (recipe === 'floating-islands') {
+    plan.width = 14;
+    const lowY = S.groundTop + 1.15;
+    const highY = S.groundTop + 2.3;
+    plan.platforms.push(
+      {
+        id: `${prefix}_island_low_left`,
+        x0: start + 1.4,
+        x1: start + 4.1,
+        y: lowY,
+        style: 'island',
+      },
+      {
+        id: `${prefix}_island_high`,
+        x0: start + 5.0,
+        x1: start + 8.4,
+        y: highY,
+        style: 'island',
+      },
+      {
+        id: `${prefix}_island_low_right`,
+        x0: start + 9.5,
+        x1: start + 12.2,
+        y: lowY,
+        style: 'island',
+      }
+    );
+    plan.acorns.push({
+      id: `${prefix}_acorn_island`,
+      x: start + 6.7,
+      y: highY + 0.72,
+    });
+    return plan;
+  }
+
+  if (recipe === 'cave-crawl') {
+    plan.width = 12;
+    const caveX0 = start + 2;
+    const caveX1 = start + 9;
+    const roofBottomY = S.groundTop + 2;
+    plan.caves.push({
+      id: `${prefix}_cave`,
+      x0: caveX0,
+      x1: caveX1,
+      floorY: S.groundTop,
+      roofY: roofBottomY,
+    });
+    // Каменный свод из тайлов: один ряд по всей пещере и вспомогательная шапка по центру.
+    for (let col = Math.floor(caveX0); col < Math.ceil(caveX1); col++) {
+      plan.rocks.push({ col, height: 1 });
+    }
+    plan.rocks.push(
+      { col: Math.floor((caveX0 + caveX1) / 2) - 1, height: 2 },
+      { col: Math.floor((caveX0 + caveX1) / 2), height: 2 },
+      { col: Math.floor((caveX0 + caveX1) / 2) + 1, height: 2 }
+    );
+    plan.acorns.push({
+      id: `${prefix}_acorn_cave`,
+      x: (caveX0 + caveX1) / 2,
+      y: S.groundTop + 0.8,
+    });
+    return plan;
+  }
+
+  if (recipe === 'valley-descent') {
+    plan.width = 11;
+    plan.valley = { col: start + 3, width: 6 };
+    plan.acorns.push({
+      id: `${prefix}_acorn_valley`,
+      x: start + 5.5,
+      y: S.groundTop - 1 + 0.76,
     });
     return plan;
   }
@@ -398,6 +537,8 @@ function buildLayout(levelNumber: number): AdventureLevelLayout {
   const platforms: AdventurePlatform[] = [];
   const mushrooms: AdventureMushroom[] = [];
   const bridges: AdventureBridgeCue[] = [];
+  const trees: AdventureTree[] = [];
+  const caves: AdventureCave[] = [];
 
   for (let s = 0; s < plans.length; s++) {
     const plan = plans[s];
@@ -409,14 +550,31 @@ function buildLayout(levelNumber: number): AdventureLevelLayout {
         width: gap.width,
       });
     });
+    if (plan.valley) {
+      const topGroundRow = rows - S.groundTop;
+      for (let k = 0; k < plan.valley.width; k++) {
+        const col = plan.valley.col + k;
+        if (col >= 0 && col < cols && topGroundRow >= 0 && topGroundRow < rows) {
+          grid[topGroundRow][col] = '.';
+        }
+      }
+    }
     for (const block of plan.blocks) {
       for (let k = 0; k < block.height; k++) {
         setTile(grid, rows, block.col, S.groundTop + 0.2 + k, '#');
       }
     }
+    for (const rock of plan.rocks) {
+      // Свод пещеры лежит ровно на два тайла выше уровня земли, чтобы Тиша проходил под ним.
+      for (let k = 0; k < rock.height; k++) {
+        setTile(grid, rows, rock.col, S.groundTop + 2 + k, 'R');
+      }
+    }
     platforms.push(...plan.platforms);
     mushrooms.push(...plan.mushrooms);
     acorns.push(...plan.acorns);
+    trees.push(...plan.trees);
+    caves.push(...plan.caves);
   }
 
   if (acorns.length < 2) {
@@ -440,6 +598,8 @@ function buildLayout(levelNumber: number): AdventureLevelLayout {
     platforms,
     mushrooms,
     bridges,
+    trees,
+    caves,
     totalAcorns: acorns.length,
     finishX,
     finishStartX,
@@ -459,7 +619,8 @@ export function createAdventureLevelLayout(levelNumber: number): AdventureLevelL
 export function isSolidTile(layout: AdventureLevelLayout, col: number, row: number): boolean {
   if (col < 0 || col >= layout.cols) return true;
   if (row < 0 || row >= layout.rows) return false;
-  return layout.tiles[row][col] === '#';
+  const tile = layout.tiles[row][col];
+  return tile === '#' || tile === 'R';
 }
 
 /** Твёрдый ли тайл в точке мира (y — высота). */

@@ -120,6 +120,28 @@ export const ParentCabinetView: React.FC<ParentCabinetViewProps> = ({
     (sum, levelNumber) => sum + Math.min(2, adventureProgress.acornsByLevel[levelNumber] ?? 0),
     0
   );
+  const adventureEchoLabels = Array.from(
+    new Set(
+      Object.values(adventureProgress.echo).map((entry) => {
+        const sourceLevel = ADVENTURE_LEVELS.find(
+          (level) => level.levelNumber === entry.sourceLevelNumber
+        );
+        const sourceGate = sourceLevel?.gates.find((gate) => gate.id === entry.sourceGateId);
+        const subject = sourceLevel?.letter
+          ? `буква ${sourceLevel.letter}`
+          : `поляна ${entry.sourceLevelNumber}`;
+        const skill =
+          sourceGate && sourceGate.kind !== 'merge'
+            ? sourceGate.topic === 'sound'
+              ? 'звук'
+              : sourceGate.topic === 'letter'
+                ? 'буква'
+                : 'чтение'
+            : 'задание';
+        return `${subject} · ${skill}`;
+      })
+    )
+  );
 
   const handleFetchAiInsights = async () => {
     if (aiLoading) return;
@@ -369,7 +391,7 @@ export const ParentCabinetView: React.FC<ParentCabinetViewProps> = ({
               <div className="space-y-1">
                 <h2 className="text-lg font-bold text-slate-900">Приключение: Тропа Умки</h2>
                 <p className="text-sm text-slate-600">
-                  Игровая тропа по первым 8 урокам Букваря: чтение через «ворота знаний» в лесу.
+                  Игровая тропа из 40 полян по курсу Букваря: чтение через «ворота знаний» в лесу.
                   Поляны открываются по порядку, за каждую можно получить до 3 звёзд.
                 </p>
               </div>
@@ -420,8 +442,39 @@ export const ParentCabinetView: React.FC<ParentCabinetViewProps> = ({
                 );
               })}
             </div>
+            <div
+              className={`rounded-xl border px-3 py-2.5 text-xs font-semibold ${
+                adventureEchoLabels.length > 0
+                  ? 'border-amber-200 bg-amber-50/80 text-amber-950'
+                  : 'border-emerald-200 bg-emerald-50/70 text-emerald-900'
+              }`}
+              data-testid="parent-adventure-echo"
+            >
+              <div className="font-extrabold">
+                Лесное эхо — задания, которые стоит повторить
+              </div>
+              {adventureEchoLabels.length > 0 ? (
+                <div className="mt-1 flex flex-wrap gap-1.5">
+                  {adventureEchoLabels.map((label) => (
+                    <span
+                      key={label}
+                      className="rounded-full border border-amber-300 bg-white/80 px-2 py-0.5 text-[11px] font-extrabold text-amber-900"
+                    >
+                      {label}
+                    </span>
+                  ))}
+                </div>
+              ) : (
+                <p className="mt-0.5 text-[11px] font-semibold text-emerald-800">
+                  Пока трудных заданий нет: ошибки автоматически возвращаются через 2 поляны.
+                </p>
+              )}
+              <p className="mt-1 text-[11px] font-medium text-slate-600">
+                Ошибка возвращается через 2 поляны и ещё раз через 2. После двух верных ответов подряд задание считается освоенным.
+              </p>
+            </div>
             <p className="text-xs text-slate-500">
-              Правила звёзд: 1 — пройти поляну, +1 — собрать оба жёлудя, +1 — ответить без ошибок в воротах знаний.
+              Правила звёзд: 1 — пройти поляну, +1 — собрать все жёлуди, +1 — ответить без ошибок в воротах знаний.
               Ошибки не наказываются: ребёнок слышит подсказку и пробует снова.
             </p>
           </section>

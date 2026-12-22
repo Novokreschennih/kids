@@ -346,12 +346,21 @@ export default function App() {
 
   const handleCompleteAdventureLevel = (
     levelNumber: number,
-    result: { stars: number; acorns: number; mistakes: number }
+    result: {
+      stars: number;
+      acorns: number;
+      mistakes: number;
+      review?: Parameters<typeof completeAdventureLevel>[2]['review'];
+    }
   ) => {
     triggerCelebration();
     setCelebrationTick((t) => t + 1);
     setState((prev) =>
-      completeAdventureLevel(prev, levelNumber, { stars: result.stars, acorns: result.acorns })
+      completeAdventureLevel(prev, levelNumber, {
+        stars: result.stars,
+        acorns: result.acorns,
+        review: result.review,
+      })
     );
   };
 

@@ -14,6 +14,7 @@ import {
   type LearnerState,
 } from '../engine/mastery';
 import { createAdventureLevelLayout } from '../engine/adventureSim';
+import { getDueAdventureEcho, type AdventureReviewResult } from '../engine/adventureReview';
 import { scrollPageToTop } from '../utils/scroll';
 import { playUiChime } from '../utils/speech';
 import { StoryIllustration } from './StoryIllustration';
@@ -26,7 +27,12 @@ interface AdventureViewProps {
   initialLevelNumber?: number | null;
   onCompleteLevel: (
     levelNumber: number,
-    result: { stars: number; acorns: number; mistakes: number }
+    result: {
+      stars: number;
+      acorns: number;
+      mistakes: number;
+      review?: AdventureReviewResult;
+    }
   ) => void;
   onBackToMap: () => void;
 }
@@ -80,6 +86,7 @@ export const AdventureView: React.FC<AdventureViewProps> = ({
   if (playingLevel !== null) {
     const nextAvailable =
       playingLevel < ADVENTURE_LEVEL_COUNT && isAdventureLevelUnlocked(completed, playingLevel + 1);
+    const dueEchoEntries = getDueAdventureEcho(progress.echo, playingLevel);
     return (
       <AdventureRunnerView
         key={`${playingLevel}-${runNonce}`}
@@ -88,6 +95,7 @@ export const AdventureView: React.FC<AdventureViewProps> = ({
         quietAnimations={state.settings.quietAnimations}
         hasNextLevel={nextAvailable}
         onCompleteLevel={onCompleteLevel}
+        dueEchoEntries={dueEchoEntries}
         onExitTrail={() => {
           setPlayingLevel(null);
           scrollPageToTop();

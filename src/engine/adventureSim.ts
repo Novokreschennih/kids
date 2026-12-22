@@ -180,10 +180,10 @@ const PILOT_TRAIL_RECIPES: Record<number, readonly AdventureTrailRecipeId[]> = {
   2: ['tree-climb', 'mushroom-canopy', 'leaf-bridge'],
   3: ['cave-crawl', 'double-stream', 'leaf-bridge'],
   4: ['floating-islands', 'double-stream', 'mushroom-canopy'],
-  5: ['valley-descent', 'mushroom-canopy', 'stream-jump'],
-  6: ['double-stream', 'tree-climb', 'meadow-stroll'],
-  7: ['mushroom-canopy', 'cave-crawl', 'stump-steps'],
-  8: ['leaf-bridge', 'stump-steps', 'floating-islands'],
+  5: ['valley-descent', 'mushroom-canopy', 'stream-jump', 'cave-crawl'],
+  6: ['double-stream', 'tree-climb', 'meadow-stroll', 'leaf-bridge'],
+  7: ['mushroom-canopy', 'cave-crawl', 'stump-steps', 'floating-islands'],
+  8: ['leaf-bridge', 'stump-steps', 'floating-islands', 'stream-jump'],
 };
 
 const CHAPTER_TRAIL_POOLS: Record<number, readonly AdventureTrailRecipeId[]> = {
@@ -480,9 +480,8 @@ function buildTrailPlan(
   return plan;
 }
 
-function buildLayout(levelNumber: number): AdventureLevelLayout {
-  const spec = getAdventureLevel(levelNumber);
-  if (!spec) throw new Error(`Unknown adventure level ${levelNumber}`);
+function buildLayoutFromSpec(spec: AdventureLevelSpec): AdventureLevelLayout {
+  const levelNumber = spec.levelNumber;
   const S = ADVENTURE_SIM;
   const rows = S.rows;
   const gateCount = spec.gates.length;
@@ -526,6 +525,9 @@ function buildLayout(levelNumber: number): AdventureLevelLayout {
     if (i < gateCount - 1) {
       const recipe = recipes[i] ?? 'stream-jump';
       const plan = buildTrailPlan(recipe, cursor, levelNumber, i);
+      // В полянах с добавочными воротами повторения оставляем прежние 3 жёлудя:
+      // на дополнительных отрезках тропы жёлуди не появляются.
+      if (plans.length >= 3) plan.acorns = [];
       plans.push(plan);
       cursor += plan.width;
     }
@@ -618,9 +620,18 @@ const LAYOUT_CACHE = new Map<number, AdventureLevelLayout>();
 export function createAdventureLevelLayout(levelNumber: number): AdventureLevelLayout {
   const cached = LAYOUT_CACHE.get(levelNumber);
   if (cached) return cached;
-  const layout = buildLayout(levelNumber);
+  const spec = getAdventureLevel(levelNumber);
+  if (!spec) throw new Error(`Unknown adventure level ${levelNumber}`);
+  const layout = buildLayoutFromSpec(spec);
   LAYOUT_CACHE.set(levelNumber, layout);
   return layout;
+}
+
+/** Собирает раскладку для изменённого spec (например, с заданиями «лесного эха»). */
+export function createAdventureLevelLayoutForSpec(
+  spec: AdventureLevelSpec
+): AdventureLevelLayout {
+  return buildLayoutFromSpec(spec);
 }
 
 export function isSolidTile(layout: AdventureLevelLayout, col: number, row: number): boolean {

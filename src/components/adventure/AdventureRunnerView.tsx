@@ -1,24 +1,33 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, BookOpen, ChevronRight, Pause, Play, RotateCcw, Star, Volume2 } from 'lucide-react';
 import {
+  ADVENTURE_LEVELS,
   ADVENTURE_LEVEL_COUNT,
   computeAdventureStars,
   findAdventureGateOption,
   getAdventureGateRound,
   getAdventureGateRoundCount,
+  getAdventureLevel,
   getChapterForLevel,
   isChapterFinalLevel,
   resolveAdventureSpeechSequence,
   type AdventureChoiceGate,
   type AdventureMergeGate,
+  type AdventureOptionGate,
   type AdventureSpeechRole,
   type AdventureWorldPickGate,
 } from '../../engine/adventure';
+import {
+  buildAdventureLevelWithEcho,
+  type AdventureDueEcho,
+  type AdventureReviewResult,
+} from '../../engine/adventureReview';
 import {
   ADVENTURE_SIM,
   ADVENTURE_STEP,
   answerAdventureGate,
   createAdventureLevelLayout,
+  createAdventureLevelLayoutForSpec,
   createAdventureSim,
   drainAdventureEvents,
   getActiveGate,
@@ -69,8 +78,15 @@ interface AdventureRunnerViewProps {
   hasNextLevel: boolean;
   onCompleteLevel: (
     levelNumber: number,
-    result: { stars: number; acorns: number; mistakes: number }
+    result: {
+      stars: number;
+      acorns: number;
+      mistakes: number;
+      review?: AdventureReviewResult;
+    }
   ) => void;
+  /** Задания «лесного эха», срок которых наступил на этой поляне. */
+  dueEchoEntries?: readonly AdventureDueEcho[];
   /** Выйти к списку полян «Тропы Умки». */
   onExitTrail: () => void;
   /** Выйти на основную карту «Слогомира». */
@@ -121,11 +137,33 @@ export const AdventureRunnerView: React.FC<AdventureRunnerViewProps> = ({
   quietAnimations,
   hasNextLevel,
   onCompleteLevel,
+  dueEchoEntries = [],
   onExitTrail,
   onExitToMap,
   onPlayLevel,
 }) => {
-  const layout = useMemo(() => createAdventureLevelLayout(levelNumber), [levelNumber]);
+  // Фиксируем «лесное эхо» на старте забега: завершение поляны обновляет прогресс,
+  // но не должно пересоздавать текущую симуляцию и исчезать с экрана итогов.
+  const dueEchoRef = useRef<readonly AdventureDueEcho[]>(dueEchoEntries);
+  const layout = useMemo(() => {
+    const dueOnStart = dueEchoRef.current;
+    if (dueOnStart.length === 0) return createAdventureLevelLayout(levelNumber);
+    const base = getAdventureLevel(levelNumber);
+    if (!base) return createAdventureLevelLayout(levelNumber);
+    const dueWithSources = dueOnStart
+      .map((entry) => {
+        const sourceLevel = ADVENTURE_LEVELS.find(
+          (level) => level.levelNumber === entry.sourceLevelNumber
+        );
+        const sourceGate = sourceLevel?.gates.find((gate) => gate.id === entry.sourceGateId);
+        if (!sourceGate || sourceGate.kind === 'merge') return null;
+        return { ...entry, sourceGate: sourceGate as AdventureOptionGate };
+      })
+      .filter((entry): entry is AdventureDueEcho & { sourceGate: AdventureOptionGate } => Boolean(entry));
+    if (dueWithSources.length === 0) return createAdventureLevelLayout(levelNumber);
+    return createAdventureLevelLayoutForSpec(buildAdventureLevelWithEcho(base, dueWithSources));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [levelNumber]);
   const chapter = useMemo(() => getChapterForLevel(levelNumber), [levelNumber]);
   const chapterFinal = isChapterFinalLevel(levelNumber);
   const letterIntro = useMemo(() => getLetterIntro(levelNumber), [levelNumber]);
@@ -165,6 +203,7 @@ export const AdventureRunnerView: React.FC<AdventureRunnerViewProps> = ({
   const owlRef = useRef<OwlFlightState | null>(null);
   const particlesRef = useRef<AdventureParticle[]>([]);
   const finishedHandledRef = useRef(false);
+  const wrongGateIndicesRef = useRef<Set<number>>(new Set());
 
   const soundEnabledRef = useRef(soundEnabled);
   soundEnabledRef.current = soundEnabled;
@@ -366,6 +405,9 @@ export const AdventureRunnerView: React.FC<AdventureRunnerViewProps> = ({
             spawnParticles('bounce', event.x ?? fallbackX, (event.y ?? fallbackY) + 0.65);
             break;
           case 'wrong':
+            if (typeof event.gateIndex === 'number') {
+              wrongGateIndicesRef.current.add(event.gateIndex);
+            }
             playUiChime('gentle');
             say('Попробуй ещё раз.', 0.95);
             break;
@@ -441,6 +483,26 @@ export const AdventureRunnerView: React.FC<AdventureRunnerViewProps> = ({
     (finishedSim: AdventureSimState) => {
       if (finishedHandledRef.current) return;
       finishedHandledRef.current = true;
+      const echoOutcomes: Array<{ echoKey: string; correctFirstTry: boolean }> = [];
+      const mistakes: Array<{ sourceLevelNumber: number; sourceGateId: string }> = [];
+      layout.spec.gates.forEach((gate, index) => {
+        if (gate.kind === 'merge') return;
+        const gateState = finishedSim.gates[index];
+        if (!gateState) return;
+        if (gate.reviewEchoKey) {
+          echoOutcomes.push({
+            echoKey: gate.reviewEchoKey,
+            correctFirstTry: !wrongGateIndicesRef.current.has(index),
+          });
+          return;
+        }
+        if (wrongGateIndicesRef.current.has(index)) {
+          mistakes.push({
+            sourceLevelNumber: gate.reviewSourceLevelNumber ?? levelNumber,
+            sourceGateId: gate.reviewSourceGateId ?? gate.id,
+          });
+        }
+      });
       const result = {
         stars: computeAdventureStars({
           acorns: finishedSim.acornsCollected,
@@ -449,6 +511,7 @@ export const AdventureRunnerView: React.FC<AdventureRunnerViewProps> = ({
         }),
         acorns: finishedSim.acornsCollected,
         mistakes: finishedSim.mistakes,
+        review: { echoOutcomes, mistakes },
       };
       callbacksRef.current.onCompleteLevel(levelNumber, result);
     },
@@ -1170,6 +1233,24 @@ export const AdventureRunnerView: React.FC<AdventureRunnerViewProps> = ({
                 <div className="flex-1 min-w-0">
                   <div className="flex flex-wrap items-center gap-1.5 text-[10px] sm:text-[11px] font-extrabold uppercase tracking-wider text-amber-700 leading-none mb-0.5">
                     <span>{isSpeaking ? 'Умка говорит…' : 'Умка спрашивает:'}</span>
+                    {activeInfo.gate.kind !== 'merge' && activeInfo.gate.reviewEchoKey && (
+                      <span
+                        className="rounded-full border border-violet-300 bg-violet-100 px-2 py-0.5 text-[9px] sm:text-[10px] tracking-normal text-violet-900"
+                        data-testid="adventure-echo-badge"
+                      >
+                        Лесное эхо
+                      </span>
+                    )}
+                    {activeInfo.gate.kind !== 'merge' &&
+                      !activeInfo.gate.reviewEchoKey &&
+                      typeof activeInfo.gate.reviewSourceLevelNumber === 'number' && (
+                        <span
+                          className="rounded-full border border-emerald-300 bg-emerald-100 px-2 py-0.5 text-[9px] sm:text-[10px] tracking-normal text-emerald-900"
+                          data-testid="adventure-recall-badge"
+                        >
+                          Вспомни из леса
+                        </span>
+                      )}
                     {activeRound && activeRound.roundCount > 1 && (
                       <span
                         className="rounded-full border border-amber-300 bg-amber-100 px-2 py-0.5 text-[9px] sm:text-[10px] tracking-normal text-amber-900"

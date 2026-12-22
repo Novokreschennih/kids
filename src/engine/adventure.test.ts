@@ -57,6 +57,7 @@ import {
 import { buildPilotLessonContent, extractRussianLetters, getPrimerLesson } from './primerCourse';
 import { getLetterIntro } from './letterIntros';
 import { getGladeMission } from './gladeMissions';
+import { buildAdventureLevelWithEcho, getDueAdventureEcho } from './adventureReview';
 
 const idle: AdventureInput = { left: false, right: false, jumpHeld: false, jumpPressed: false };
 const right: AdventureInput = { left: false, right: true, jumpHeld: false, jumpPressed: false };
@@ -101,7 +102,7 @@ function solveGateInTest(
   return tapAdventureMergePart(sim, layout, gateIndex, 1).solved;
 }
 
-test('adventure content: 40 levels across 6 chapters with 3–4 gates and one correct option each', () => {
+test('adventure content: 40 levels across 6 chapters with 3–6 gates and one correct option each', () => {
   assert.equal(ADVENTURE_LEVEL_COUNT, 40);
   assert.equal(ADVENTURE_LEVELS.length, 40);
   const targetLetters = new Set<string>();
@@ -115,7 +116,15 @@ test('adventure content: 40 levels across 6 chapters with 3–4 gates and one co
     if (level!.letter) targetLetters.add(level!.letter);
     assert.ok(level!.title.length > 3);
     assert.ok(level!.subtitle.length > 5);
-    assert.equal(level!.gates.length, n === 1 ? 3 : 4, `level ${n} gate count`);
+    const expectedGateCount =
+      n === 1
+        ? 3
+        : [15, 23, 29, 36, 39, 40].includes(n)
+          ? 6
+          : n >= 5 && level!.letter
+            ? 5
+            : 4;
+    assert.equal(level!.gates.length, expectedGateCount, `level ${n} gate count`);
     const ids = new Set(level!.gates.map((gate) => gate.id));
     assert.equal(ids.size, level!.gates.length, 'gate ids are unique');
     for (const gate of level!.gates) {
@@ -265,6 +274,166 @@ test('adventure series: letter glades repeat sound and letter recognition in ext
   assert.equal(letterGates, 33, 'every letter teaches recognition in 2 rounds');
   assert.equal(pictureSoundGates, 28, '28 letters have three picture-sound rounds');
   assert.equal(textSoundGates, 3, 'three letters repeat sound matching with letter buttons');
+});
+
+test('adventure spaced review: letter glades add a recall gate and review glades expand to six', () => {
+  for (let n = 5; n <= 40; n++) {
+    const level = getAdventureLevel(n)!;
+    const recallGate = level.gates.find((gate) => gate.id === 'gate_recall');
+    if (level.letter) {
+      assert.ok(recallGate, `level ${n} has recall gate`);
+      assert.ok(recallGate && recallGate.kind === 'choice', `level ${n} recall is a card gate`);
+      if (recallGate && recallGate.kind === 'choice') {
+        assert.ok(
+          typeof recallGate.reviewSourceLevelNumber === 'number' &&
+            recallGate.reviewSourceLevelNumber < n,
+          `level ${n} recall uses an earlier level`
+        );
+        const sourceLevel = getAdventureLevel(recallGate.reviewSourceLevelNumber!)!;
+        const sourceGate = sourceLevel.gates.find((gate) => gate.id === recallGate.reviewSourceGateId);
+        if (!sourceGate || sourceGate.kind === 'merge') {
+          assert.fail(`level ${n} recall source gate exists`);
+        }
+        assert.equal(recallGate.prompt, sourceGate.prompt, `level ${n} recall prompt reuses audio`);
+        assert.equal(recallGate.options.length, sourceGate.options.length);
+        assert.deepEqual(
+          recallGate.options.map((option) => option.audioText),
+          sourceGate.options.map((option) => option.audioText)
+        );
+        assert.equal(recallGate.options.filter((option) => option.correct).length, 1);
+      }
+    } else {
+      assert.equal(recallGate, undefined, `level ${n} has no main recall gate`);
+    }
+  }
+  for (const reviewLevel of [15, 23, 29, 36, 39, 40]) {
+    const level = getAdventureLevel(reviewLevel)!;
+    assert.equal(level.gates.length, 6, `review level ${reviewLevel} has six gates`);
+    const extras = level.gates.filter((gate) => gate.id.startsWith('gate_review_extra_'));
+    assert.equal(extras.length, 2, `review level ${reviewLevel} has two extra recall gates`);
+    const sourceKeys = new Set<string>();
+    for (const gate of extras) {
+      assert.ok(gate.kind === 'choice');
+      if (gate.kind === 'choice') {
+        assert.ok(gate.reviewSourceLevelNumber && gate.reviewSourceGateId);
+        sourceKeys.add(`${gate.reviewSourceLevelNumber}:${gate.reviewSourceGateId}`);
+        assert.ok(gate.reviewSourceLevelNumber! < reviewLevel);
+      }
+    }
+    assert.equal(sourceKeys.size, 2, `review level ${reviewLevel} recalls two different tasks`);
+  }
+});
+
+test('adventure echo: mistakes return after 2 glades, then once more, and retire after two clean answers', () => {
+  let state = createInitialLearnerState(1000);
+  // Ошибка на поляне 5 в звуковом задании.
+  state = completeAdventureLevel(
+    state,
+    5,
+    {
+      stars: 2,
+      acorns: 2,
+      review: {
+        echoOutcomes: [],
+        mistakes: [{ sourceLevelNumber: 5, sourceGateId: 'gate_sound' }],
+      },
+    },
+    undefined,
+    2000
+  );
+  const key = 'L5:gate_sound';
+  assert.deepEqual(state.adventure.echo[key], {
+    key,
+    sourceLevelNumber: 5,
+    sourceGateId: 'gate_sound',
+    dueLevelNumber: 7,
+    streak: 0,
+    attempts: 0,
+  });
+  assert.deepEqual(getDueAdventureEcho(state.adventure.echo, 6), []);
+  const dueAt7 = getDueAdventureEcho(state.adventure.echo, 7);
+  assert.equal(dueAt7.length, 1);
+  assert.equal(dueAt7[0].echoKey, key);
+
+  // На поляне 7 «лесное эхо» подменяет статический слот повторения.
+  const level7 = getAdventureLevel(7)!;
+  const sourceGate = getAdventureLevel(5)!.gates.find((gate) => gate.id === 'gate_sound')!;
+  if (sourceGate.kind === 'merge') {
+    assert.fail('source sound gate should be a card gate');
+  }
+  const echoSpec = buildAdventureLevelWithEcho(level7, [
+    { ...dueAt7[0], sourceGate },
+  ]);
+  const echoGate = echoSpec.gates.find(
+    (gate) => gate.kind !== 'merge' && gate.reviewEchoKey === key
+  );
+  assert.ok(echoGate && echoGate.kind === 'choice');
+  assert.equal(echoSpec.gates.length, level7.gates.length, 'echo replaces a recall slot in place');
+
+  // Первый верный ответ: задание возвращается ещё раз через 2 поляны.
+  state = completeAdventureLevel(
+    state,
+    7,
+    {
+      stars: 3,
+      acorns: 3,
+      review: {
+        echoOutcomes: [{ echoKey: key, correctFirstTry: true }],
+        mistakes: [],
+      },
+    },
+    undefined,
+    3000
+  );
+  assert.equal(state.adventure.echo[key].streak, 1);
+  assert.equal(state.adventure.echo[key].dueLevelNumber, 9);
+  assert.equal(state.adventure.echo[key].attempts, 1);
+  assert.equal(getDueAdventureEcho(state.adventure.echo, 8).length, 0);
+  assert.equal(getDueAdventureEcho(state.adventure.echo, 9).length, 1);
+
+  // Ошибка на повторе сбрасывает серию и снова переносит возврат.
+  state = completeAdventureLevel(
+    state,
+    9,
+    {
+      stars: 2,
+      acorns: 2,
+      review: {
+        echoOutcomes: [{ echoKey: key, correctFirstTry: false }],
+        mistakes: [],
+      },
+    },
+    undefined,
+    4000
+  );
+  assert.equal(state.adventure.echo[key].streak, 0);
+  assert.equal(state.adventure.echo[key].dueLevelNumber, 11);
+
+  // Два верных ответа подряд после этого — задание освоено и исчезает из эха.
+  state = completeAdventureLevel(
+    state,
+    11,
+    {
+      stars: 3,
+      acorns: 3,
+      review: { echoOutcomes: [{ echoKey: key, correctFirstTry: true }], mistakes: [] },
+    },
+    undefined,
+    5000
+  );
+  assert.equal(state.adventure.echo[key].streak, 1);
+  state = completeAdventureLevel(
+    state,
+    13,
+    {
+      stars: 3,
+      acorns: 3,
+      review: { echoOutcomes: [{ echoKey: key, correctFirstTry: true }], mistakes: [] },
+    },
+    undefined,
+    6000
+  );
+  assert.equal(state.adventure.echo[key], undefined);
 });
 
 test('adventure layout: glades, open trails, water gaps, leaf bridges and bonuses are consistent', () => {
@@ -985,6 +1154,7 @@ test('adventure progress: defaults, normalization of old saves and idempotent re
   delete legacy.adventure;
   const normalized = normalizeLearnerStateForToday(legacy as LearnerState, 1000);
   assert.deepEqual(normalized.adventure.completedLevelNumbers, []);
+  assert.deepEqual(normalized.adventure.echo, {});
   assert.equal(normalized.adventure.currentLevelNumber, 1);
   assert.equal(normalized.experience, legacy.experience);
 
@@ -998,6 +1168,9 @@ test('adventure progress: defaults, normalization of old saves and idempotent re
       acornsByLevel: { 1: 50, 2: 1 } as Record<number, number>,
       currentLevelNumber: 99,
       tutorialSeen: 'yes' as unknown as boolean,
+      echo: {
+        bad: { key: 'bad', sourceLevelNumber: 999, sourceGateId: 'gate_sound', dueLevelNumber: 1 },
+      } as unknown as Record<string, never>,
     },
   };
   const fixed = normalizeLearnerStateForToday(corrupt, 1000);
@@ -1008,6 +1181,7 @@ test('adventure progress: defaults, normalization of old saves and idempotent re
   assert.equal(fixed.adventure.acornsByLevel[2], 1);
   assert.equal(fixed.adventure.currentLevelNumber, 3);
   assert.equal(fixed.adventure.tutorialSeen, false);
+  assert.deepEqual(fixed.adventure.echo, {});
 
   // Завершение поляны: опыт один раз, звёзды и жёлуди — лучшие.
   const start = createInitialLearnerState(1000);

@@ -6,6 +6,12 @@ import {
   highestUnlockedAdventureLevel,
 } from './adventure';
 import { migrateLegacyLessonNumber, PRIMER_COURSE_VERSION } from './primerCourse';
+import {
+  normalizeAdventureEcho,
+  updateAdventureEcho,
+  type AdventureEchoEntry,
+  type AdventureReviewResult,
+} from './adventureReview';
 
 export type ErrorPatternId =
   | 'letter_name_trap'
@@ -132,6 +138,8 @@ export interface AdventureProgress {
   /** Следующая поляна, открытая для игры. */
   currentLevelNumber: number;
   tutorialSeen: boolean;
+  /** Карта «лесного эха»: задания, к которым нужно вернуться после ошибок. */
+  echo: Record<string, AdventureEchoEntry>;
 }
 
 export const ADVENTURE_LEVEL_COMPLETION_XP = 15;
@@ -144,6 +152,7 @@ export function createInitialAdventureProgress(): AdventureProgress {
     acornsByLevel: {},
     currentLevelNumber: 1,
     tutorialSeen: false,
+    echo: {},
   };
 }
 
@@ -405,6 +414,7 @@ export function normalizeAdventureProgress(
     acornsByLevel,
     currentLevelNumber: highestUnlockedAdventureLevel(completed),
     tutorialSeen: source.tutorialSeen === true,
+    echo: normalizeAdventureEcho((source as Partial<AdventureProgress>).echo),
   };
 }
 
@@ -436,7 +446,7 @@ export function getAdventureTotals(progress: Partial<AdventureProgress> | null |
 export function completeAdventureLevel(
   state: LearnerState,
   levelNumber: number,
-  result: { stars: number; acorns: number },
+  result: { stars: number; acorns: number; review?: AdventureReviewResult },
   bonusXp = ADVENTURE_LEVEL_COMPLETION_XP,
   now = Date.now()
 ): LearnerState {
@@ -469,6 +479,7 @@ export function completeAdventureLevel(
       },
       currentLevelNumber: highestUnlockedAdventureLevel(completedLevelNumbers),
       tutorialSeen: prev.tutorialSeen,
+      echo: updateAdventureEcho(prev.echo, levelNumber, result.review),
     },
   };
 }

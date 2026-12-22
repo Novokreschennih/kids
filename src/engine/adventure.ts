@@ -7,6 +7,7 @@ import {
   type PrimerLessonSpec,
 } from './primerCourse';
 import { attachAdventureSeries } from './adventureSeries';
+import { attachAdventureSpacedReview } from './adventureReview';
 
 /**
  * «Приключение: Тропа Умки» — игровой режим-платформер внутри «Слогомира».
@@ -202,6 +203,11 @@ export interface AdventureOptionBase {
   requiresReading: boolean;
   /** Дополнительные раунды серии: тот же навык, но с новыми вариантами ответа. */
   extraRounds?: readonly AdventureGateRound[];
+  /** Для ворот-повторений: откуда взят исходный материал. */
+  reviewSourceLevelNumber?: number;
+  reviewSourceGateId?: string;
+  /** Если задан — это задание «лесного эха» для конкретной записи повторения. */
+  reviewEchoKey?: string;
 }
 
 export interface ResolvedAdventureGateRound {
@@ -1817,6 +1823,22 @@ function buildAdventureLevelInternal(meta: AdventureLevelMeta): AdventureLevelSp
 }
 
 const LEVEL_CACHE = new Map<number, AdventureLevelSpec>();
+const RAW_LEVEL_CACHE = new Map<number, AdventureLevelSpec>();
+
+/** Базовая поляна с серийными раундами, но ещё без межполянных повторений. */
+function buildRawAdventureLevel(levelNumber: number): AdventureLevelSpec | null {
+  if (!Number.isInteger(levelNumber) || levelNumber < 1 || levelNumber > ADVENTURE_LEVEL_COUNT) {
+    return null;
+  }
+  const cached = RAW_LEVEL_CACHE.get(levelNumber);
+  if (cached) return cached;
+  const meta = LEVEL_META.find((item) => item.levelNumber === levelNumber);
+  if (!meta) return null;
+  const builtRaw = buildAdventureLevelInternal(meta);
+  const built = builtRaw ? attachAdventureSeries(builtRaw) : null;
+  if (built) RAW_LEVEL_CACHE.set(levelNumber, built);
+  return built;
+}
 
 export function buildAdventureLevel(levelNumber: number): AdventureLevelSpec | null {
   if (!Number.isInteger(levelNumber) || levelNumber < 1 || levelNumber > ADVENTURE_LEVEL_COUNT) {
@@ -1824,18 +1846,22 @@ export function buildAdventureLevel(levelNumber: number): AdventureLevelSpec | n
   }
   const cached = LEVEL_CACHE.get(levelNumber);
   if (cached) return cached;
-  const meta = LEVEL_META.find((item) => item.levelNumber === levelNumber);
-  if (!meta) return null;
-  const builtRaw = buildAdventureLevelInternal(meta);
-  const built = builtRaw ? attachAdventureSeries(builtRaw) : null;
-  if (built) LEVEL_CACHE.set(levelNumber, built);
-  return built;
+  const raw = buildRawAdventureLevel(levelNumber);
+  if (!raw) return null;
+  const earlierLetterLevels: AdventureLevelSpec[] = [];
+  for (let n = 2; n < levelNumber; n++) {
+    const earlier = buildRawAdventureLevel(n);
+    if (earlier?.letter) earlierLetterLevels.push(earlier);
+  }
+  const enhanced = attachAdventureSpacedReview(raw, earlierLetterLevels);
+  LEVEL_CACHE.set(levelNumber, enhanced);
+  return enhanced;
 }
 
-export const ADVENTURE_LEVELS: AdventureLevelSpec[] = LEVEL_META.map((meta) => {
-  const builtRaw = buildAdventureLevelInternal(meta);
-  return builtRaw ? attachAdventureSeries(builtRaw) : null;
-}).filter((level): level is AdventureLevelSpec => level !== null);
+export const ADVENTURE_LEVELS: AdventureLevelSpec[] = Array.from(
+  { length: ADVENTURE_LEVEL_COUNT },
+  (_, index) => buildAdventureLevel(index + 1)
+).filter((level): level is AdventureLevelSpec => level !== null);
 
 export function getAdventureLevel(levelNumber: number): AdventureLevelSpec | null {
   return buildAdventureLevel(levelNumber);

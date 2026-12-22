@@ -2,15 +2,85 @@ import { IllustrationKey, PHONEMES, PhonemeUnit } from './curriculum';
 import type { PrimerPromptId } from './primerPrompts';
 
 /**
- * Exact pedagogical introduction order of the 33 Russian letters
- * (vowels first, then sonorants and high-frequency consonants, then rare/special signs).
+ * Новый порядок знакомства с буквами: сначала семья и первые слова,
+ * затем остальные буквы по частоте и удобству чтения.
  */
+export const PRIMER_COURSE_VERSION = 2;
+
 export const PRIMER_LETTER_SEQUENCE = [
+  'А', 'М', 'П', 'Б', 'Д', 'Е', 'О',
+  'У', 'И', 'Т', 'Н', 'К', 'С',
+  'В', 'Ы', 'Л', 'Р', 'Я', 'Э', 'Г',
+  'З', 'Ш', 'Ж', 'Ф', 'Х',
+  'Ё', 'Й', 'Ч', 'Щ', 'Ц', 'Ю', 'Ь', 'Ъ',
+] as const;
+
+/** Прежний порядок — нужен только для миграции сохранений. */
+export const LEGACY_PRIMER_LETTER_SEQUENCE = [
   'А', 'О', 'У', 'И', 'Ы', 'Э',
   'М', 'П', 'Б', 'Н', 'Т', 'В', 'Д', 'Я', 'С',
   'Е', 'К', 'Ф', 'Г', 'Х', 'З', 'Ш', 'Ж', 'Л', 'Р',
   'Ё', 'Й', 'Ч', 'Щ', 'Ц', 'Ю', 'Ь', 'Ъ',
 ] as const;
+
+const LEGACY_SLOT_LETTERS: Array<string | null> = [
+  null,
+  ...LEGACY_PRIMER_LETTER_SEQUENCE.slice(0, 13),
+  null,
+  ...LEGACY_PRIMER_LETTER_SEQUENCE.slice(13, 20),
+  null,
+  ...LEGACY_PRIMER_LETTER_SEQUENCE.slice(20, 25),
+  null,
+  ...LEGACY_PRIMER_LETTER_SEQUENCE.slice(25, 31),
+  null,
+  ...LEGACY_PRIMER_LETTER_SEQUENCE.slice(31, 33),
+  null,
+  null,
+];
+
+const CURRENT_SLOT_LETTERS: Array<string | null> = [
+  null,
+  ...PRIMER_LETTER_SEQUENCE.slice(0, 13),
+  null,
+  ...PRIMER_LETTER_SEQUENCE.slice(13, 20),
+  null,
+  ...PRIMER_LETTER_SEQUENCE.slice(20, 25),
+  null,
+  ...PRIMER_LETTER_SEQUENCE.slice(25, 31),
+  null,
+  ...PRIMER_LETTER_SEQUENCE.slice(31, 33),
+  null,
+  null,
+];
+
+const CURRENT_LESSON_BY_LETTER = new Map<string, number>();
+CURRENT_SLOT_LETTERS.forEach((letter, index) => {
+  if (letter) CURRENT_LESSON_BY_LETTER.set(letter, index + 1);
+});
+
+/**
+ * Переводит старый номер урока/поляны (до перестройки порядка букв)
+ * в новый номер по той же букве. Подготовка и итоговые повторения
+ * остаются на своих местах.
+ */
+export function migrateLegacyLessonNumber(lessonNumber: number): number {
+  if (!Number.isInteger(lessonNumber) || lessonNumber < 1 || lessonNumber > 40) {
+    return lessonNumber;
+  }
+  const letter = LEGACY_SLOT_LETTERS[lessonNumber - 1];
+  if (!letter) return lessonNumber;
+  return CURRENT_LESSON_BY_LETTER.get(letter) ?? lessonNumber;
+}
+
+export function getLegacyPrimerLetterForLesson(lessonNumber: number): string | null {
+  if (!Number.isInteger(lessonNumber) || lessonNumber < 1 || lessonNumber > 40) return null;
+  return LEGACY_SLOT_LETTERS[lessonNumber - 1];
+}
+
+export function isLegacyPrimerLessonNumber(lessonNumber: number): boolean {
+  if (!Number.isInteger(lessonNumber) || lessonNumber < 1 || lessonNumber > 40) return false;
+  return Boolean(LEGACY_SLOT_LETTERS[lessonNumber - 1]);
+}
 
 export type PrimerStageId =
   | 'prep'
@@ -40,29 +110,29 @@ export const PRIMER_STAGES: PrimerStageMeta[] = [
   {
     id: 'vowels',
     order: 2,
-    title: 'Гласные',
-    description: 'А, О, У, И, Ы, Э — поём чистые гласные звуки и учимся узнавать их',
+    title: 'Первые буквы и слова',
+    description: 'А, М, П, Б, Д, Е, О — читаем МАМА, ПАПА, БАБА, ДЕДА, ДОМ, ОБЕД',
     accent: 'rose',
   },
   {
     id: 'first_consonants',
     order: 3,
-    title: 'Первые согласные',
-    description: 'М, П, Б, Н, Т, В, Д — первые слоги-слияния и простые слова',
+    title: 'Первые слова',
+    description: 'У, И, Т, Н, К, С — читаем ТУТ, НЕТ, КОТ, СОК, САМ',
     accent: 'indigo',
   },
   {
     id: 'words_syllables',
     order: 4,
     title: 'Слова и слоги',
-    description: 'Я, С, Е, К, Ф, Г, Х — читаем длинные слова без угадывания',
+    description: 'В, Ы, Л, Р, Я, Э, Г — читаем ВОДА, СЫН, ЛУНА, РЫБА, ИГРА',
     accent: 'emerald',
   },
   {
     id: 'sentences',
     order: 5,
     title: 'Предложения',
-    description: 'З, Ш, Ж, Л, Р — переходим к связным фразам из знакомых слов',
+    description: 'З, Ш, Ж, Ф, Х — переходим к связным фразам из знакомых слов',
     accent: 'amber',
   },
   {
@@ -141,7 +211,7 @@ interface RawPrimerLessonSeed {
   verificationCheck: string;
 }
 
-const RAW_PRIMER_SEEDS: RawPrimerLessonSeed[] = [
+const LEGACY_RAW_PRIMER_SEEDS: RawPrimerLessonSeed[] = [
   // 1. Подготовка (1)
   {
     stageId: 'prep',
@@ -569,6 +639,248 @@ const RAW_PRIMER_SEEDS: RawPrimerLessonSeed[] = [
   },
 ];
 
+const legacySeedByLetter = new Map<string, RawPrimerLessonSeed>();
+for (const seed of LEGACY_RAW_PRIMER_SEEDS) {
+  if (seed.targetLetter) legacySeedByLetter.set(seed.targetLetter, seed);
+}
+
+function requireLegacySeed(letter: string): RawPrimerLessonSeed {
+  const seed = legacySeedByLetter.get(letter);
+  if (!seed) throw new Error(`Missing legacy primer seed for ${letter}`);
+  return seed;
+}
+
+const CUSTOM_PRIMER_SEEDS: Record<string, RawPrimerLessonSeed> = {
+  М: {
+    stageId: 'vowels',
+    title: 'Буква М и первое слово МАМА',
+    targetLetter: 'М',
+    goal: 'Первая согласная М (чистый звук «ммм»): слоги МА и АМ, первое слово МАМА',
+    syllables: ['МА', 'АМ'],
+    words: ['МАМА'],
+    sentences: ['МАМА!'],
+    verificationCheck: 'Сливает слог МА и осознанно читает слово «МАМА»',
+  },
+  П: {
+    stageId: 'vowels',
+    title: 'Буква П и слово ПАПА',
+    targetLetter: 'П',
+    goal: 'Короткий глухой звук [п], слог ПА и чтение слова ПАПА',
+    syllables: ['ПА', 'АП'],
+    words: ['ПАПА', 'МАМА'],
+    sentences: ['ПАПА, МАМА!'],
+    verificationCheck: 'Произносит чистый «п» без «пэ» и читает слова «ПАПА» и «МАМА»',
+  },
+  Б: {
+    stageId: 'vowels',
+    title: 'Буква Б и слово БАБА',
+    targetLetter: 'Б',
+    goal: 'Звонкий звук [б], слог БА и слово БАБА',
+    syllables: ['БА', 'АБ'],
+    words: ['БАБА', 'МАМА', 'ПАПА'],
+    sentences: ['ПАПА, МАМА, БАБА!'],
+    verificationCheck: 'Различает БА/ПА на слух и читает слово «БАБА»',
+  },
+  Д: {
+    stageId: 'vowels',
+    title: 'Буква Д и слова ДА, ДАМ',
+    targetLetter: 'Д',
+    goal: 'Звонкий [д], слог ДА и короткие слова ДА, ДАМ',
+    syllables: ['ДА', 'АД'],
+    words: ['ДА', 'ДАМ'],
+    sentences: ['МАМА, ДА!', 'ПАПА, ДА!'],
+    verificationCheck: 'Читает слог ДА и короткие слова ДА, ДАМ',
+  },
+  Е: {
+    stageId: 'vowels',
+    title: 'Буква Е и слова ДЕДА, ЕДА, МЕД',
+    targetLetter: 'Е',
+    goal: 'Буква Е смягчает согласные в слогах ДЕ, МЕ, БЕ; читаем слова ДЕДА, ЕДА, МЕД, ЕМ',
+    syllables: ['ДЕ', 'МЕ', 'БЕ', 'ПЕ'],
+    words: ['ДЕДА', 'ЕДА', 'МЕД', 'ЕМ', 'БЕДА'],
+    sentences: ['ДЕДА, ЕМ МЕД!'],
+    verificationCheck: 'Читает слова ДЕДА, ЕДА, МЕД с мягким согласным перед Е',
+  },
+  О: {
+    stageId: 'vowels',
+    title: 'Буква О и слова ДОМ, ДОМА, ОБЕД',
+    targetLetter: 'О',
+    goal: 'Тянем круглый звук [о], читаем слог ДО и слова ДОМ, ДОМА, ОБЕД',
+    syllables: ['О', 'ДО', 'ОД', 'ПО', 'МО'],
+    words: ['ДОМ', 'ДОМА', 'ОБЕД', 'ДЕДА', 'МАМА'],
+    sentences: ['МАМА ДОМА. ОБЕД!', 'ПАПА ДОМА. ДОМ!'],
+    verificationCheck: 'Читает слова ДОМ, ДОМА, ОБЕД и короткие фразы о семье',
+  },
+  Т: {
+    stageId: 'first_consonants',
+    title: 'Буква Т и короткие слова',
+    targetLetter: 'Т',
+    goal: 'Короткий звук [т], слоги ТА/ТО/ТУ и слова ТАМ, ТУТ, ТОТ',
+    syllables: ['ТА', 'ТО', 'ТУ', 'ТИ', 'АТ', 'ОТ', 'УТ'],
+    words: ['ТАМ', 'ТУТ', 'ТОТ', 'ТОМ', 'ТОП', 'ДОМ'],
+    sentences: ['МАМА ТАМ.', 'ПАПА ТУТ.'],
+    verificationCheck: 'Читает слова ТАМ, ТУТ, ТОТ и короткие фразы',
+  },
+  Н: {
+    stageId: 'first_consonants',
+    title: 'Буква Н — слова ОН, ОНА, НИНА',
+    targetLetter: 'Н',
+    goal: 'Тянем звук «ннн», читаем слоги НА/НО/НУ и слова ОН, ОНА, НИНА',
+    syllables: ['НА', 'НО', 'НУ', 'НИ', 'АН', 'ОН', 'УН'],
+    words: ['ОН', 'ОНА', 'ОНИ', 'НИНА', 'ПИОН', 'БАНАН'],
+    sentences: ['НИНА, ПИОН ТАМ!', 'НА, БАНАН, МАМА!'],
+    verificationCheck: 'Уверенно читает обратные слоги АН/ОН и слово «БАНАН»',
+  },
+  К: {
+    stageId: 'first_consonants',
+    title: 'Буква К и слова КОТ, КОМ, МАК',
+    targetLetter: 'К',
+    goal: 'Отрывистый глухой [к], закрытые слоги КА/КО/КУ и слова КОТ, КОМ, МАК',
+    syllables: ['КА', 'КО', 'КУ', 'КИ', 'АК', 'ОК', 'УК'],
+    words: ['КОТ', 'КОМ', 'МАК', 'ТОК', 'КИТ', 'БАК', 'БОК', 'КАК'],
+    sentences: ['КОТ ТУТ. КТО ТАМ?', 'МАМА, КОТ ДОМА!'],
+    verificationCheck: 'Читает КОТ и КИТ без призвука «кэ»',
+  },
+  С: {
+    stageId: 'first_consonants',
+    title: 'Буква С — тихий ветерок',
+    targetLetter: 'С',
+    goal: 'Тянущийся глухой звук «ссс», слоги с С и слова САМ, СОК, СУП, САД',
+    syllables: ['СА', 'СО', 'СУ', 'СИ', 'ОС', 'УС'],
+    words: ['СОМ', 'САМ', 'САМА', 'НОС', 'СОН', 'СУП', 'САД', 'ОСА', 'СОК', 'СОСНА'],
+    sentences: ['У САДА СОСНА.', 'ТАМ СОК И СУП.'],
+    verificationCheck: 'Отличает букву С и читает слова САМ, СОК, СУП',
+  },
+  В: {
+    stageId: 'words_syllables',
+    title: 'Буква В — звонкое слияние',
+    targetLetter: 'В',
+    goal: 'Тянущийся звук «ввв», слоги ВА/ВО/ВУ и слова ВОТ, ВОДА, ВАТА',
+    syllables: ['ВА', 'ВО', 'ВУ', 'ВИ', 'АВ', 'ОВ'],
+    words: ['ВОТ', 'ИВА', 'ВАТА', 'ВОВА', 'ВИНТ', 'ВОДА'],
+    sentences: ['ВОТ ВОВА И ИВА.', 'ВОТ ВИНТ И ВАТА.'],
+    verificationCheck: 'Читает слова ВОТ, ВОДА, ВАТА и короткие предложения',
+  },
+  Ы: {
+    stageId: 'words_syllables',
+    title: 'Буква Ы и звук «ыыы»',
+    targetLetter: 'Ы',
+    goal: 'Знакомство со звуком [ы], читаем слова МЫ, ТЫ, ВЫ, СЫН, КОТЫ',
+    syllables: ['АЫ', 'ОЫ', 'УЫ', 'ИЫ', 'МЫ', 'ТЫ'],
+    words: ['МЫ', 'ТЫ', 'ВЫ', 'СЫН', 'КОТЫ', 'НОТЫ'],
+    sentences: ['МЫ ТУТ.', 'У МАМЫ СЫН.'],
+    verificationCheck: 'Находит Ы среди похожих букв и читает слова МЫ, СЫН, КОТЫ',
+  },
+  Л: {
+    stageId: 'words_syllables',
+    title: 'Буква Л — твёрдые и мягкие слоги',
+    targetLetter: 'Л',
+    goal: 'Сонорный «ллл», слоги ЛА/ЛО/ЛУ/ЛЫ/ЛИ и слова ЛУНА, ЛИСА, МОЛОКО',
+    syllables: ['ЛА', 'ЛО', 'ЛУ', 'ЛЫ', 'ЛИ', 'ЛЕ'],
+    words: ['ЛУНА', 'ЛИСА', 'МЫЛО', 'ЛИМОН', 'СТОЛ', 'ЛЕС', 'БЕЛКА', 'МОЛОКО'],
+    sentences: ['МАМА МЫЛА ПОЛ.', 'ЛИСА В ЛЕСУ.'],
+    verificationCheck: 'Читает слова ЛУНА, ЛИСА, МОЛОКО и короткие предложения',
+  },
+  Р: {
+    stageId: 'words_syllables',
+    title: 'Буква Р — раскатистый звук',
+    targetLetter: 'Р',
+    goal: 'Сонорный звук «ррр», слоги РА/РО/РУ/РЫ/РИ и слова РАМА, РЫБА, РУКА',
+    syllables: ['РА', 'РО', 'РУ', 'РЫ', 'РИ', 'РЕ'],
+    words: ['РАМА', 'РЫБА', 'НОРА', 'РАК', 'СЫР', 'МОРЕ', 'РУКА'],
+    sentences: ['МАМА МЫЛА РАМУ.', 'В РЕКЕ РЫБА.'],
+    verificationCheck: 'Читает без пауз слоги РА/РО и слова РАМА, РЫБА, РУКА',
+  },
+  Э: {
+    stageId: 'words_syllables',
+    title: 'Буква Э и слова ЭТО, ЭТА, ЭТИ',
+    targetLetter: 'Э',
+    goal: 'Звук [э] и буква Э: читаем слова ЭТО, ЭТА, ЭТИ и короткие фразы',
+    syllables: ['ЭА', 'ЭО', 'ЭУ', 'ЭИ'],
+    words: ['ЭТО', 'ЭТА', 'ЭТИ', 'АУ'],
+    sentences: ['ЭТО ДОМ.', 'ЭТА НИТКА.', 'ЭТО КОТ.'],
+    verificationCheck: 'Находит букву Э и читает слова ЭТО, ЭТА, ЭТИ',
+  },
+  Ш: {
+    stageId: 'sentences',
+    title: 'Буква Ш и правило ШИ',
+    targetLetter: 'Ш',
+    goal: 'Твёрдый шипящий «шшш», слоги ША/ШО/ШУ/ШИ и чтение предложений',
+    syllables: ['ША', 'ШО', 'ШУ', 'ШИ', 'ШЕ', 'АШ', 'ОШ'],
+    words: ['ШАПКА', 'КАША', 'МИША', 'МАША', 'ШИНА', 'УШИ', 'МЫШКА', 'КОШКА'],
+    sentences: ['КОШКА И МЫШКА ТУТ.', 'У МИШИ И МАШИ ШАПКА.'],
+    verificationCheck: 'Читает ШИ твёрдо и понимает смысл прочитанных фраз',
+  },
+};
+
+const CUSTOM_REVIEW_SEEDS: Record<number, RawPrimerLessonSeed> = {
+  15: {
+    stageId: 'first_consonants',
+    title: 'Повторение первых слов',
+    targetLetter: null,
+    goal: 'Закрепляем буквы А, М, П, Б, Д, Е, О, У, И, Т, Н, К, С и читаем первые слова',
+    syllables: ['МА', 'ПА', 'БА', 'ДА', 'ТА', 'НА', 'КА', 'СА', 'КО', 'СО'],
+    words: ['МАМА', 'ПАПА', 'БАБА', 'ДЕДА', 'ДОМ', 'ОБЕД', 'КОТ', 'СОК', 'НЕТ'],
+    sentences: ['МАМА И ПАПА ДОМА.', 'КОТ ТУТ, А СОК ТАМ.'],
+    verificationCheck: 'Читает 8 знакомых слов подряд и короткие фразы о семье',
+  },
+  23: {
+    stageId: 'words_syllables',
+    title: 'Закрепление слов и слогов',
+    targetLetter: null,
+    goal: 'Закрепляем буквы В, Ы, Л, Р, Я, Э, Г и читаем длинные слова',
+    syllables: ['МЫ', 'ВЫ', 'ЛА', 'РА', 'ГУ', 'ЯМ', 'ЭТ', 'ЛИ'],
+    words: ['КНИГА', 'ЯГОДА', 'БУМАГА', 'ГУСИ', 'НОГА', 'ДУГА', 'ВАГОН', 'КАРЕТА'],
+    sentences: ['ГУСИ ИДУТ В САД.', 'В САДУ ЯГОДА И ГУСИ.'],
+    verificationCheck: 'Прочитывает 8 слов разной длины с пониманием значения',
+  },
+};
+
+function stageForLessonNumber(lessonNumber: number): PrimerStageId {
+  if (lessonNumber === 1) return 'prep';
+  if (lessonNumber <= 8) return 'vowels';
+  if (lessonNumber <= 15) return 'first_consonants';
+  if (lessonNumber <= 23) return 'words_syllables';
+  if (lessonNumber <= 29) return 'sentences';
+  if (lessonNumber <= 36) return 'texts';
+  return 'consolidation';
+}
+
+function buildNewPrimerSeeds(): RawPrimerLessonSeed[] {
+  const legacyReviewByLesson = new Map<number, RawPrimerLessonSeed>([
+    [1, LEGACY_RAW_PRIMER_SEEDS[0]],
+    [29, LEGACY_RAW_PRIMER_SEEDS[28]],
+    [36, LEGACY_RAW_PRIMER_SEEDS[35]],
+    [39, LEGACY_RAW_PRIMER_SEEDS[38]],
+    [40, LEGACY_RAW_PRIMER_SEEDS[39]],
+  ]);
+
+  return CURRENT_SLOT_LETTERS.map((letter, index) => {
+    const lessonNumber = index + 1;
+    const stageId = stageForLessonNumber(lessonNumber);
+    if (lessonNumber === 1) {
+      return { ...legacyReviewByLesson.get(1)!, stageId };
+    }
+    if (letter) {
+      const seed =
+        CUSTOM_PRIMER_SEEDS[letter] ??
+        (() => {
+          if (letter === 'А') return requireLegacySeed('А');
+          if (letter === 'У') return requireLegacySeed('У');
+          if (letter === 'И') return requireLegacySeed('И');
+          const legacy = requireLegacySeed(letter);
+          return legacy;
+        })();
+      return { ...seed, stageId };
+    }
+    const review = CUSTOM_REVIEW_SEEDS[lessonNumber] ?? legacyReviewByLesson.get(lessonNumber);
+    if (!review) throw new Error(`Missing review seed for lesson ${lessonNumber}`);
+    return { ...review, stageId };
+  });
+}
+
+const RAW_PRIMER_SEEDS: RawPrimerLessonSeed[] = buildNewPrimerSeeds();
+
 function buildPrimerLessons(): PrimerLessonSpec[] {
   const unlocked: string[] = [];
   return RAW_PRIMER_SEEDS.map((seed, index) => {
@@ -869,366 +1181,27 @@ export function buildPilotLessonContent(lessonNumber: number): PilotLessonStepCo
         },
       };
 
-    case 3: // О
+    case 3: // М
       return {
         lessonNumber,
         spec,
         targetPhoneme,
         warmup: {
           promptId: 'listenWords',
-          questionText: 'В каком слове слышен первый звук «ооо»?',
+          questionText: 'Какое слово начинается со звука «ммм»?',
           options: [
-            { id: 'w3_cloud', label: 'Облако', audioText: 'облако', emoji: '☁️', isCorrect: true },
-            { id: 'w3_ball', label: 'Мяч', audioText: 'мяч', emoji: '⚽', iconKey: 'ball', isCorrect: false },
-            { id: 'w3_forest', label: 'Лес', audioText: 'лес', emoji: '🌲', iconKey: 'forest', isCorrect: false },
+            { id: 'w3_mom', label: 'Мама', audioText: 'мама', emoji: '👩', iconKey: 'mom', isCorrect: true },
+            { id: 'w3_dad', label: 'Папа', audioText: 'папа', emoji: '👨', iconKey: 'dad', isCorrect: false },
+            { id: 'w3_house', label: 'Дом', audioText: 'дом', emoji: '🏠', iconKey: 'house', isCorrect: false },
           ],
         },
         letterStep: {
           promptId: 'traceLetter',
           findPromptId: 'findLetter',
-          instructionText: 'Обведи круглую букву О и найди её',
-          soundFocusWord: { label: 'Облако', emoji: '☁️' },
-          letterChoices: ['С', 'О', 'А'],
-          correctChoice: 'О',
-        },
-        syllableStep: {
-          promptId: 'readLetters',
-          title: 'Читаем переклички гласных А и О',
-          cards: [
-            { label: 'АО', spokenText: 'ао', mergeCue: 'От «ааа» к «ооо»' },
-            { label: 'ОА', spokenText: 'оа', mergeCue: 'От «ооо» к «ааа»' },
-          ],
-          quizPrompt: 'Где написано «ОА»?',
-          quizChoices: ['АО', 'ОА', 'АА'],
-          correctChoice: 'ОА',
-        },
-        wordStep: {
-          promptId: 'choosePicture',
-          title: 'Найди слово со звуком «ооо»',
-          displayWords: ['О', 'АО', 'ОА'],
-          options: [
-            { id: 'w3_house', label: 'Дом', audioText: 'дом', emoji: '🏠', iconKey: 'house', isCorrect: true },
-            { id: 'w3_fish', label: 'Рыба', audioText: 'рыба', emoji: '🐟', iconKey: 'fish', isCorrect: false },
-            { id: 'w3_fox', label: 'Лиса', audioText: 'лиса', emoji: '🦊', iconKey: 'fox', isCorrect: false },
-          ],
-        },
-        sentenceStep: {
-          promptId: 'readAloud',
-          title: 'Прочитай звуковую цепочку вслух',
-          text: 'А — О — АО — ОА',
-          hint: 'Округляй губы колечком, когда читаешь О',
-        },
-        comprehensionStep: {
-          promptId: 'answerQuestion',
-          question: 'Что плывёт высоко по небу и начинается на звук «ооо»?',
-          options: [
-            { id: 'c3_cloud', text: 'Облако', emoji: '☁️', isCorrect: true },
-            { id: 'c3_cat', text: 'Кот', emoji: '🐱', iconKey: 'cat', isCorrect: false },
-            { id: 'c3_soap', text: 'Мыло', emoji: '🧼', iconKey: 'soap', isCorrect: false },
-          ],
-        },
-        reviewStep: {
-          promptId: 'readLetters',
-          items: ['А', 'О'],
-          challengeQuestion: 'Выбери букву, похожую на колечко',
-          choices: ['А', 'О', 'И'],
-          correctChoice: 'О',
-        },
-      };
-
-    case 4: // У
-      return {
-        lessonNumber,
-        spec,
-        targetPhoneme,
-        warmup: {
-          promptId: 'listenWords',
-          questionText: 'Какое слово начинается со звука «ууу»?',
-          options: [
-            { id: 'w4_snail', label: 'Улитка', audioText: 'улитка', emoji: '🐌', isCorrect: true },
-            { id: 'w4_cat', label: 'Кот', audioText: 'кот', emoji: '🐱', iconKey: 'cat', isCorrect: false },
-            { id: 'w4_house', label: 'Дом', audioText: 'дом', emoji: '🏠', iconKey: 'house', isCorrect: false },
-          ],
-        },
-        letterStep: {
-          promptId: 'traceLetter',
-          findPromptId: 'findLetter',
-          instructionText: 'Обведи букву У и найди её',
-          soundFocusWord: { label: 'Улитка', emoji: '🐌' },
-          letterChoices: ['У', 'А', 'О'],
-          correctChoice: 'У',
-        },
-        syllableStep: {
-          promptId: 'mergeSyllable',
-          title: 'Соединяем первые слова АУ и УА',
-          cards: [
-            { label: 'АУ', spokenText: 'ау', mergeCue: 'Зовут в лесу' },
-            { label: 'УА', spokenText: 'уа', mergeCue: 'Плачет малыш' },
-            { label: 'ОУ', spokenText: 'оу', mergeCue: 'От «ооо» к «ууу»' },
-          ],
-          quizPrompt: 'Что кричат, когда потерялись в лесу?',
-          quizChoices: ['ОА', 'АУ', 'УО'],
-          correctChoice: 'АУ',
-        },
-        wordStep: {
-          promptId: 'readWords',
-          title: 'Найди слово, где живёт звук ууу.',
-          displayWords: ['АУ', 'УА'],
-          options: [
-            { id: 'w4_moon', label: 'Луна', audioText: 'луна', emoji: '🌙', iconKey: 'moon', isCorrect: true },
-            { id: 'w4_sun', label: 'Солнце', audioText: 'солнце', emoji: '☀️', iconKey: 'sun', isCorrect: false },
-            { id: 'w4_milk', label: 'Молоко', audioText: 'молоко', emoji: '🥛', iconKey: 'milk', isCorrect: false },
-          ],
-        },
-        sentenceStep: {
-          promptId: 'readSentence',
-          title: 'Прочитай первое восклицание',
-          text: 'АУ!',
-          hint: 'Протяни А и сразу перейди к У',
-        },
-        comprehensionStep: {
-          promptId: 'answerQuestion',
-          question: 'Кто носит домик на спине и начинается на «ууу»?',
-          options: [
-            { id: 'c4_snail', text: 'Улитка', emoji: '🐌', isCorrect: true },
-            { id: 'c4_fox', text: 'Лиса', emoji: '🦊', iconKey: 'fox', isCorrect: false },
-            { id: 'c4_lemon', text: 'Лимон', emoji: '🍋', iconKey: 'lemon', isCorrect: false },
-          ],
-        },
-        reviewStep: {
-          promptId: 'readLetters',
-          items: ['А', 'О', 'У'],
-          challengeQuestion: 'Прочитай слово-перекличку в лесу',
-          choices: ['АУ', 'ОА', 'УО'],
-          correctChoice: 'АУ',
-        },
-      };
-
-    case 5: // И
-      return {
-        lessonNumber,
-        spec,
-        targetPhoneme,
-        warmup: {
-          promptId: 'listenWords',
-          questionText: 'Какое слово начинается со звука «иии»?',
-          options: [
-            { id: 'w5_needle', label: 'Игла', audioText: 'игла', emoji: '🪡', isCorrect: true },
-            { id: 'w5_cat', label: 'Кот', audioText: 'кот', emoji: '🐱', iconKey: 'cat', isCorrect: false },
-            { id: 'w5_house', label: 'Дом', audioText: 'дом', emoji: '🏠', iconKey: 'house', isCorrect: false },
-          ],
-        },
-        letterStep: {
-          promptId: 'traceLetter',
-          findPromptId: 'findLetter',
-          instructionText: 'Обведи букву И и найди её',
-          soundFocusWord: { label: 'Игла', emoji: '🪡' },
-          letterChoices: ['Н', 'И', 'П'],
-          correctChoice: 'И',
-        },
-        syllableStep: {
-          promptId: 'readLetters',
-          title: 'Сочетания с буквой И',
-          cards: [
-            { label: 'ИА', spokenText: 'иа', mergeCue: 'Голос ослика' },
-            { label: 'АИ', spokenText: 'аи', mergeCue: 'Улыбнись в конце' },
-            { label: 'УИ', spokenText: 'уи', mergeCue: 'От трубочки к улыбке' },
-          ],
-          quizPrompt: 'Как кричит ослик в сказке?',
-          quizChoices: ['АУ', 'ИА', 'ОУ'],
-          correctChoice: 'ИА',
-        },
-        wordStep: {
-          promptId: 'choosePicture',
-          title: 'Найди слово со звуком «иии»',
-          displayWords: ['АУ', 'ИА'],
-          options: [
-            { id: 'w5_fox', label: 'Лиса', audioText: 'лиса', emoji: '🦊', iconKey: 'fox', isCorrect: true },
-            { id: 'w5_house', label: 'Дом', audioText: 'дом', emoji: '🏠', iconKey: 'house', isCorrect: false },
-            { id: 'w5_snowball', label: 'Ком', audioText: 'ком', emoji: '❄️', iconKey: 'snowball', isCorrect: false },
-          ],
-        },
-        sentenceStep: {
-          promptId: 'readSentence',
-          title: 'Прочитай короткий диалог звуками',
-          text: 'АУ! ИА!',
-          hint: 'Первое слово — зовём в лесу, второе — отвечает ослик',
-        },
-        comprehensionStep: {
-          promptId: 'answerQuestion',
-          question: 'Что помогает пришить пуговицу и начинается на звук «иии»?',
-          options: [
-            { id: 'c5_needle', text: 'Игла', emoji: '🪡', isCorrect: true },
-            { id: 'c5_soap', text: 'Мыло', emoji: '🧼', iconKey: 'soap', isCorrect: false },
-            { id: 'c5_ball', text: 'Мяч', emoji: '⚽', iconKey: 'ball', isCorrect: false },
-          ],
-        },
-        reviewStep: {
-          promptId: 'readLetters',
-          items: ['А', 'О', 'У', 'И'],
-          challengeQuestion: 'Найди букву с косой перекладиной',
-          choices: ['Н', 'И', 'П'],
-          correctChoice: 'И',
-        },
-      };
-
-    case 6: // Ы
-      return {
-        lessonNumber,
-        spec,
-        targetPhoneme,
-        warmup: {
-          promptId: 'listenWords',
-          questionText: 'В каком слове живёт звук «ыыы»?',
-          options: [
-            { id: 'w6_soap', label: 'Мыло', audioText: 'мыло', emoji: '🧼', iconKey: 'soap', isCorrect: true },
-            { id: 'w6_house', label: 'Дом', audioText: 'дом', emoji: '🏠', iconKey: 'house', isCorrect: false },
-            { id: 'w6_forest', label: 'Лес', audioText: 'лес', emoji: '🌲', iconKey: 'forest', isCorrect: false },
-          ],
-        },
-        letterStep: {
-          promptId: 'traceLetter',
-          findPromptId: 'findLetter',
-          instructionText: 'Обведи букву Ы и отличи её от И и Ь',
-          soundFocusWord: { label: 'Мыло', emoji: '🧼', iconKey: 'soap' },
-          letterChoices: ['Ь', 'Ы', 'И'],
-          correctChoice: 'Ы',
-        },
-        syllableStep: {
-          promptId: 'readLetters',
-          title: 'Слушаем и читаем глубокий звук «Ы»',
-          cards: [
-            { label: 'АЫ', spokenText: 'аы', mergeCue: 'Широко и глубоко' },
-            { label: 'ОЫ', spokenText: 'оы', mergeCue: 'От кружочка к «ыыы»' },
-            { label: 'УЫ', spokenText: 'уы', mergeCue: 'Чёткий переход' },
-          ],
-          quizPrompt: 'Какая буква никогда не стоит в начале обычных русских слов?',
-          quizChoices: ['А', 'О', 'Ы'],
-          correctChoice: 'Ы',
-        },
-        wordStep: {
-          promptId: 'choosePicture',
-          title: 'В каком слове слышно «ыыы»?',
-          displayWords: ['АУ', 'ИА'],
-          options: [
-            { id: 'w6_fish', label: 'Рыба', audioText: 'рыба', emoji: '🐟', iconKey: 'fish', isCorrect: true },
-            { id: 'w6_cat', label: 'Кот', audioText: 'кот', emoji: '🐱', iconKey: 'cat', isCorrect: false },
-            { id: 'w6_lemon', label: 'Лимон', audioText: 'лимон', emoji: '🍋', iconKey: 'lemon', isCorrect: false },
-          ],
-        },
-        sentenceStep: {
-          promptId: 'readAloud',
-          title: 'Прочитай ряд всех пяти гласных',
-          text: 'А — О — У — И — Ы',
-          hint: 'Каждую букву пропой протяжно и чисто',
-        },
-        comprehensionStep: {
-          promptId: 'answerQuestion',
-          question: 'Кто плавает в реке и прячет звук «ыыы» в первом слоге?',
-          options: [
-            { id: 'c6_fish', text: 'Рыба', emoji: '🐟', iconKey: 'fish', isCorrect: true },
-            { id: 'c6_moon', text: 'Луна', emoji: '🌙', iconKey: 'moon', isCorrect: false },
-            { id: 'c6_umbrella', text: 'Зонт', emoji: '☂️', iconKey: 'umbrella', isCorrect: false },
-          ],
-        },
-        reviewStep: {
-          promptId: 'readLetters',
-          items: ['А', 'О', 'У', 'И', 'Ы'],
-          challengeQuestion: 'Выбери букву Ы',
-          choices: ['И', 'Ы', 'Ь'],
-          correctChoice: 'Ы',
-        },
-      };
-
-    case 7: // Э
-      return {
-        lessonNumber,
-        spec,
-        targetPhoneme,
-        warmup: {
-          promptId: 'listenWords',
-          questionText: 'Какое слово начинается со звука «эээ»?',
-          options: [
-            { id: 'w7_echo', label: 'Эхо', audioText: 'эхо', emoji: '🏔️', isCorrect: true },
-            { id: 'w7_mom', label: 'Мама', audioText: 'мама', emoji: '👩', iconKey: 'mom', isCorrect: false },
-            { id: 'w7_fish', label: 'Рыба', audioText: 'рыба', emoji: '🐟', iconKey: 'fish', isCorrect: false },
-          ],
-        },
-        letterStep: {
-          promptId: 'traceLetter',
-          findPromptId: 'findLetter',
-          instructionText: 'Обведи букву Э и отличи её от О и С',
-          soundFocusWord: { label: 'Эхо', emoji: '🏔️' },
-          letterChoices: ['Э', 'З', 'С'],
-          correctChoice: 'Э',
-        },
-        syllableStep: {
-          promptId: 'readLetters',
-          title: 'Сочетания с буквой Э',
-          cards: [
-            { label: 'ЭА', spokenText: 'эа', mergeCue: 'Звучит как эхо' },
-            { label: 'ЭО', spokenText: 'эо', mergeCue: 'От улыбки к колечку' },
-            { label: 'ЭУ', spokenText: 'эу', mergeCue: 'К трубочке «ууу»' },
-          ],
-          quizPrompt: 'Найди букву Э в этом списке',
-          quizChoices: ['Е', 'Э', 'З'],
-          correctChoice: 'Э',
-        },
-        wordStep: {
-          promptId: 'choosePicture',
-          title: 'Какое слово повторяет голос в горах?',
-          displayWords: ['АУ', 'ИА'],
-          options: [
-            { id: 'w7_echo2', label: 'Эхо', audioText: 'эхо', emoji: '🏔️', isCorrect: true },
-            { id: 'w7_soap', label: 'Мыло', audioText: 'мыло', emoji: '🧼', iconKey: 'soap', isCorrect: false },
-            { id: 'w7_milk', label: 'Молоко', audioText: 'молоко', emoji: '🥛', iconKey: 'milk', isCorrect: false },
-          ],
-        },
-        sentenceStep: {
-          promptId: 'readAloud',
-          title: 'Прочитай все 6 изученных гласных',
-          text: 'А — О — У — И — Ы — Э',
-          hint: 'Протяни каждый звук чисто и ровно',
-        },
-        comprehensionStep: {
-          promptId: 'answerQuestion',
-          question: 'Что отзывается в лесу или в горах на наше «АУ!»?',
-          options: [
-            { id: 'c7_echo', text: 'Эхо', emoji: '🏔️', isCorrect: true },
-            { id: 'c7_frame', text: 'Рама', emoji: '🖼️', iconKey: 'frame', isCorrect: false },
-            { id: 'c7_cat', text: 'Кот', emoji: '🐱', iconKey: 'cat', isCorrect: false },
-          ],
-        },
-        reviewStep: {
-          promptId: 'inventWords',
-          items: ['А', 'О', 'У', 'И', 'Ы', 'Э'],
-          challengeQuestion: 'Выбери букву, которая открывает слово «ЭХО»',
-          choices: ['О', 'Э', 'У'],
-          correctChoice: 'Э',
-        },
-      };
-
-    case 8: // М
-    default:
-      return {
-        lessonNumber: 8,
-        spec,
-        targetPhoneme,
-        warmup: {
-          promptId: 'listenWords',
-          questionText: 'Какое слово начинается с чистого звука «ммм»?',
-          options: [
-            { id: 'w8_mom', label: 'Мама', audioText: 'мама', emoji: '👩', iconKey: 'mom', isCorrect: true },
-            { id: 'w8_moon', label: 'Луна', audioText: 'луна', emoji: '🌙', iconKey: 'moon', isCorrect: false },
-            { id: 'w8_fish', label: 'Рыба', audioText: 'рыба', emoji: '🐟', iconKey: 'fish', isCorrect: false },
-          ],
-        },
-        letterStep: {
-          promptId: 'traceLetter',
-          findPromptId: 'findLetter',
-          instructionText: 'Обведи букву М и запомни чистый звук «ммм» (без «эм»)',
+          instructionText: 'Обведи букву М и найди её среди похожих букв',
+          soundCue: 'ммм',
           soundFocusWord: { label: 'Мама', emoji: '👩', iconKey: 'mom' },
-          letterChoices: ['М', 'Ш', 'Л'],
+          letterChoices: ['М', 'А', 'П'],
           correctChoice: 'М',
         },
         syllableStep: {
@@ -1236,46 +1209,383 @@ export function buildPilotLessonContent(lessonNumber: number): PilotLessonStepCo
           title: 'Первые слоги-слияния с буквой М',
           cards: [
             { label: 'МА', spokenText: 'ма', mergeCue: 'М‑м‑ма' },
-            { label: 'МО', spokenText: 'мо', mergeCue: 'М‑м‑мо' },
-            { label: 'МУ', spokenText: 'му', mergeCue: 'М‑м‑му' },
-            { label: 'МЫ', spokenText: 'мы', mergeCue: 'М‑м‑мы' },
             { label: 'АМ', spokenText: 'ам', mergeCue: 'Обратный слог А‑ам' },
           ],
           quizPrompt: 'Какой слог получается, если соединить «м» и «а»?',
-          quizChoices: ['МО', 'МА', 'МУ', 'АМ'],
+          quizChoices: ['АМ', 'МА', 'МАМА'],
           correctChoice: 'МА',
         },
         wordStep: {
           promptId: 'readWords',
-          title: 'Читаем первые целые слова из знакомых букв!',
-          displayWords: ['МАМА', 'МЫ', 'УМ', 'МИМО'],
+          title: 'Читаем первое слово МАМА',
+          displayWords: ['МАМА'],
           options: [
-            { id: 'w8_mom2', label: 'Мама', audioText: 'мама', emoji: '👩', iconKey: 'mom', isCorrect: true },
-            { id: 'w8_house', label: 'Дом', audioText: 'дом', emoji: '🏠', iconKey: 'house', isCorrect: false },
-            { id: 'w8_cat', label: 'Кот', audioText: 'кот', emoji: '🐱', iconKey: 'cat', isCorrect: false },
+            { id: 'w3_mom2', label: 'Мама', audioText: 'мама', emoji: '👩', iconKey: 'mom', isCorrect: true },
+            { id: 'w3_dad2', label: 'Папа', audioText: 'папа', emoji: '👨', iconKey: 'dad', isCorrect: false },
+            { id: 'w3_house2', label: 'Дом', audioText: 'дом', emoji: '🏠', iconKey: 'house', isCorrect: false },
           ],
         },
         sentenceStep: {
           promptId: 'readSentence',
-          title: 'Прочитай первое настоящее предложение!',
-          text: 'АУ, МАМА!',
-          hint: 'Сначала прочитай «АУ», а потом соедини «МА‑МА»',
+          title: 'Прочитай первое слово целиком',
+          text: 'МАМА!',
+          hint: 'Слог МА повторяется два раза: МА‑МА',
         },
         comprehensionStep: {
-          promptId: 'answerQuestion',
-          question: 'Кого зовут в предложении «АУ, МАМА!»?',
+          promptId: 'choosePicture',
+          question: 'Кого мы читаем в слове «МАМА»?',
           options: [
-            { id: 'c8_mom', text: 'Маму', emoji: '👩', iconKey: 'mom', isCorrect: true },
-            { id: 'c8_cat', text: 'Кота', emoji: '🐱', iconKey: 'cat', isCorrect: false },
-            { id: 'c8_fox', text: 'Лису', emoji: '🦊', iconKey: 'fox', isCorrect: false },
+            { id: 'c3_mom', text: 'Мама', emoji: '👩', iconKey: 'mom', isCorrect: true },
+            { id: 'c3_dad', text: 'Папа', emoji: '👨', iconKey: 'dad', isCorrect: false },
+            { id: 'c3_house', text: 'Дом', emoji: '🏠', iconKey: 'house', isCorrect: false },
           ],
         },
         reviewStep: {
-          promptId: 'readSyllables',
-          items: ['МА', 'МО', 'МУ', 'МЫ', 'МИ', 'АМ', 'ОМ', 'УМ'],
+          promptId: 'readWords',
+          items: ['МА', 'АМ', 'МАМА'],
           challengeQuestion: 'Выбери слово, составленное из двух одинаковых слогов МА',
-          choices: ['МАМА', 'МИМО', 'АМ'],
+          choices: ['МАМА', 'АМ', 'МА'],
           correctChoice: 'МАМА',
+        },
+      };
+
+    case 4: // П
+      return {
+        lessonNumber,
+        spec,
+        targetPhoneme,
+        warmup: {
+          promptId: 'listenWords',
+          questionText: 'Какое слово начинается со звука «п»?',
+          options: [
+            { id: 'w4_dad', label: 'Папа', audioText: 'папа', emoji: '👨', iconKey: 'dad', isCorrect: true },
+            { id: 'w4_mom', label: 'Мама', audioText: 'мама', emoji: '👩', iconKey: 'mom', isCorrect: false },
+            { id: 'w4_house', label: 'Дом', audioText: 'дом', emoji: '🏠', iconKey: 'house', isCorrect: false },
+          ],
+        },
+        letterStep: {
+          promptId: 'traceLetter',
+          findPromptId: 'findLetter',
+          instructionText: 'Обведи букву П и найди её среди похожих букв',
+          soundFocusWord: { label: 'Папа', emoji: '👨', iconKey: 'dad' },
+          letterChoices: ['П', 'М', 'А'],
+          correctChoice: 'П',
+        },
+        syllableStep: {
+          promptId: 'mergeSyllable',
+          title: 'Слог ПА и слово ПАПА',
+          cards: [
+            { label: 'ПА', spokenText: 'па', mergeCue: 'П‑п‑па' },
+            { label: 'АП', spokenText: 'ап', mergeCue: 'Обратный слог А‑ап' },
+          ],
+          quizPrompt: 'Какой слог получается, если соединить «п» и «а»?',
+          quizChoices: ['АП', 'ПА', 'МА'],
+          correctChoice: 'ПА',
+        },
+        wordStep: {
+          promptId: 'readWords',
+          title: 'Читаем слова ПАПА и МАМА',
+          displayWords: ['ПАПА', 'МАМА'],
+          options: [
+            { id: 'w4_dad2', label: 'Папа', audioText: 'папа', emoji: '👨', iconKey: 'dad', isCorrect: true },
+            { id: 'w4_mom2', label: 'Мама', audioText: 'мама', emoji: '👩', iconKey: 'mom', isCorrect: false },
+            { id: 'w4_house2', label: 'Дом', audioText: 'дом', emoji: '🏠', iconKey: 'house', isCorrect: false },
+          ],
+        },
+        sentenceStep: {
+          promptId: 'readSentence',
+          title: 'Прочитай слова о папе и маме',
+          text: 'ПАПА, МАМА!',
+          hint: 'Прочитай по слогам: ПА‑ПА, МА‑МА',
+        },
+        comprehensionStep: {
+          promptId: 'choosePicture',
+          question: 'Кого называют словом «ПАПА»?',
+          options: [
+            { id: 'c4_dad', text: 'Папа', emoji: '👨', iconKey: 'dad', isCorrect: true },
+            { id: 'c4_mom', text: 'Мама', emoji: '👩', iconKey: 'mom', isCorrect: false },
+            { id: 'c4_house', text: 'Дом', emoji: '🏠', iconKey: 'house', isCorrect: false },
+          ],
+        },
+        reviewStep: {
+          promptId: 'readWords',
+          items: ['А', 'М', 'П'],
+          challengeQuestion: 'Выбери слово, которое начинается на П',
+          choices: ['ПАПА', 'МАМА', 'АМ'],
+          correctChoice: 'ПАПА',
+        },
+      };
+
+    case 5: // Б
+      return {
+        lessonNumber,
+        spec,
+        targetPhoneme,
+        warmup: {
+          promptId: 'listenWords',
+          questionText: 'В каком слове есть звук «б»?',
+          options: [
+            { id: 'w5_baba', label: 'Баба', audioText: 'баба', emoji: '👵', isCorrect: true },
+            { id: 'w5_mom', label: 'Мама', audioText: 'мама', emoji: '👩', iconKey: 'mom', isCorrect: false },
+            { id: 'w5_dad', label: 'Папа', audioText: 'папа', emoji: '👨', iconKey: 'dad', isCorrect: false },
+          ],
+        },
+        letterStep: {
+          promptId: 'traceLetter',
+          findPromptId: 'findLetter',
+          instructionText: 'Обведи букву Б и найди её среди похожих букв',
+          soundFocusWord: { label: 'Баба', emoji: '👵' },
+          letterChoices: ['Б', 'П', 'М'],
+          correctChoice: 'Б',
+        },
+        syllableStep: {
+          promptId: 'mergeSyllable',
+          title: 'Слог БА и слово БАБА',
+          cards: [
+            { label: 'БА', spokenText: 'ба', mergeCue: 'Б‑б‑ба' },
+            { label: 'АБ', spokenText: 'аб', mergeCue: 'Обратный слог А‑аб' },
+          ],
+          quizPrompt: 'Какой слог получается, если соединить «б» и «а»?',
+          quizChoices: ['АБ', 'БА', 'ПА'],
+          correctChoice: 'БА',
+        },
+        wordStep: {
+          promptId: 'readWords',
+          title: 'Читаем слова БАБА, МАМА, ПАПА',
+          displayWords: ['БАБА', 'МАМА', 'ПАПА'],
+          options: [
+            { id: 'w5_baba2', label: 'Баба', audioText: 'баба', emoji: '👵', isCorrect: true },
+            { id: 'w5_mom2', label: 'Мама', audioText: 'мама', emoji: '👩', iconKey: 'mom', isCorrect: false },
+            { id: 'w5_dad2', label: 'Папа', audioText: 'папа', emoji: '👨', iconKey: 'dad', isCorrect: false },
+          ],
+        },
+        sentenceStep: {
+          promptId: 'readSentence',
+          title: 'Прочитай слова о семье',
+          text: 'ПАПА, МАМА, БАБА!',
+          hint: 'Читай по слогам: БА‑БА, МА‑МА, ПА‑ПА',
+        },
+        comprehensionStep: {
+          promptId: 'choosePicture',
+          question: 'Кого называют словом «БАБА»?',
+          options: [
+            { id: 'c5_baba', text: 'Баба', emoji: '👵', isCorrect: true },
+            { id: 'c5_mom', text: 'Мама', emoji: '👩', iconKey: 'mom', isCorrect: false },
+            { id: 'c5_dad', text: 'Папа', emoji: '👨', iconKey: 'dad', isCorrect: false },
+          ],
+        },
+        reviewStep: {
+          promptId: 'readWords',
+          items: ['Б', 'А', 'М', 'П'],
+          challengeQuestion: 'Выбери слово с буквой Б',
+          choices: ['БАБА', 'МАМА', 'ПАПА'],
+          correctChoice: 'БАБА',
+        },
+      };
+
+    case 6: // Д
+      return {
+        lessonNumber,
+        spec,
+        targetPhoneme,
+        warmup: {
+          promptId: 'listenWords',
+          questionText: 'Какое слово начинается со звука «д»?',
+          options: [
+            { id: 'w6_house', label: 'Дом', audioText: 'дом', emoji: '🏠', iconKey: 'house', isCorrect: true },
+            { id: 'w6_mom', label: 'Мама', audioText: 'мама', emoji: '👩', iconKey: 'mom', isCorrect: false },
+            { id: 'w6_dad', label: 'Папа', audioText: 'папа', emoji: '👨', iconKey: 'dad', isCorrect: false },
+          ],
+        },
+        letterStep: {
+          promptId: 'traceLetter',
+          findPromptId: 'findLetter',
+          instructionText: 'Обведи букву Д и найди её среди похожих букв',
+          soundFocusWord: { label: 'Дом', emoji: '🏠', iconKey: 'house' },
+          letterChoices: ['Д', 'А', 'Б'],
+          correctChoice: 'Д',
+        },
+        syllableStep: {
+          promptId: 'mergeSyllable',
+          title: 'Слог ДА и короткие слова',
+          cards: [
+            { label: 'ДА', spokenText: 'да', mergeCue: 'Д‑д‑да' },
+            { label: 'АД', spokenText: 'ад', mergeCue: 'Обратный слог А‑ад' },
+          ],
+          quizPrompt: 'Какой слог получается, если соединить «д» и «а»?',
+          quizChoices: ['АД', 'ДА', 'БА'],
+          correctChoice: 'ДА',
+        },
+        wordStep: {
+          promptId: 'readWords',
+          title: 'Читаем слова ДА и ДАМ',
+          displayWords: ['ДА', 'ДАМ'],
+          options: [
+            { id: 'w6_house2', label: 'Дом', audioText: 'дом', emoji: '🏠', iconKey: 'house', isCorrect: true },
+            { id: 'w6_mom2', label: 'Мама', audioText: 'мама', emoji: '👩', iconKey: 'mom', isCorrect: false },
+            { id: 'w6_dad2', label: 'Папа', audioText: 'папа', emoji: '👨', iconKey: 'dad', isCorrect: false },
+          ],
+        },
+        sentenceStep: {
+          promptId: 'readSentence',
+          title: 'Прочитай слова согласия',
+          text: 'ДА, МАМА! ДА, ПАПА!',
+          hint: 'Слово ДА короткое и читается целиком',
+        },
+        comprehensionStep: {
+          promptId: 'choosePicture',
+          question: 'Что говорят, когда согласны?',
+          options: [
+            { id: 'c6_yes', text: 'Да', emoji: '✅', isCorrect: true },
+            { id: 'c6_no', text: 'Нет', emoji: '❌', isCorrect: false },
+            { id: 'c6_dom', text: 'Дом', emoji: '🏠', iconKey: 'house', isCorrect: false },
+          ],
+        },
+        reviewStep: {
+          promptId: 'readWords',
+          items: ['Д', 'А', 'М'],
+          challengeQuestion: 'Выбери слово, которое начинается с Д',
+          choices: ['ДА', 'МАМА', 'ПАПА'],
+          correctChoice: 'ДА',
+        },
+      };
+
+    case 7: // Е
+      return {
+        lessonNumber,
+        spec,
+        targetPhoneme,
+        warmup: {
+          promptId: 'listenWords',
+          questionText: 'В каком слове есть звук «э»?',
+          options: [
+            { id: 'w7_deda', label: 'Деда', audioText: 'деда', emoji: '👴', isCorrect: true },
+            { id: 'w7_mom', label: 'Мама', audioText: 'мама', emoji: '👩', iconKey: 'mom', isCorrect: false },
+            { id: 'w7_dad', label: 'Папа', audioText: 'папа', emoji: '👨', iconKey: 'dad', isCorrect: false },
+          ],
+        },
+        letterStep: {
+          promptId: 'traceLetter',
+          findPromptId: 'findLetter',
+          instructionText: 'Обведи букву Е и найди её среди похожих букв',
+          soundFocusWord: { label: 'Деда', emoji: '👴' },
+          letterChoices: ['Е', 'Ё', 'Э'],
+          correctChoice: 'Е',
+        },
+        syllableStep: {
+          promptId: 'mergeSyllable',
+          title: 'Слоги с буквой Е',
+          cards: [
+            { label: 'ДЕ', spokenText: 'де', mergeCue: 'Дь‑э' },
+            { label: 'МЕ', spokenText: 'ме', mergeCue: 'Мь‑э' },
+            { label: 'БЕ', spokenText: 'бе', mergeCue: 'Бь‑э' },
+            { label: 'ПЕ', spokenText: 'пе', mergeCue: 'Пь‑э' },
+          ],
+          quizPrompt: 'Какой слог получается, если соединить «д» и «е»?',
+          quizChoices: ['ДЕ', 'ЕД', 'МЕ'],
+          correctChoice: 'ДЕ',
+        },
+        wordStep: {
+          promptId: 'readWords',
+          title: 'Читаем слова ДЕДА, ЕДА, МЕД, ЕМ',
+          displayWords: ['ДЕДА', 'ЕДА', 'МЕД', 'ЕМ'],
+          options: [
+            { id: 'w7_deda2', label: 'Деда', audioText: 'деда', emoji: '👴', isCorrect: true },
+            { id: 'w7_mom2', label: 'Мама', audioText: 'мама', emoji: '👩', iconKey: 'mom', isCorrect: false },
+            { id: 'w7_dad2', label: 'Папа', audioText: 'папа', emoji: '👨', iconKey: 'dad', isCorrect: false },
+          ],
+        },
+        sentenceStep: {
+          promptId: 'readSentence',
+          title: 'Прочитай предложение про дедушку',
+          text: 'ДЕДА, ЕМ МЕД!',
+          hint: 'Прочитай по слогам: ДЕ‑ДА, ЕМ, МЕД',
+        },
+        comprehensionStep: {
+          promptId: 'choosePicture',
+          question: 'Кто старший в семье и любит мёд?',
+          options: [
+            { id: 'c7_deda', text: 'Деда', emoji: '👴', isCorrect: true },
+            { id: 'c7_mom', text: 'Мама', emoji: '👩', iconKey: 'mom', isCorrect: false },
+            { id: 'c7_dad', text: 'Папа', emoji: '👨', iconKey: 'dad', isCorrect: false },
+          ],
+        },
+        reviewStep: {
+          promptId: 'readWords',
+          items: ['А', 'М', 'П', 'Б', 'Д', 'Е'],
+          challengeQuestion: 'Выбери слово, в котором есть буква Е',
+          choices: ['ДЕДА', 'МАМА', 'ПАПА'],
+          correctChoice: 'ДЕДА',
+        },
+      };
+
+    case 8: // О
+    default:
+      return {
+        lessonNumber: 8,
+        spec,
+        targetPhoneme,
+        warmup: {
+          promptId: 'listenWords',
+          questionText: 'В каком слове слышен звук «ооо»?',
+          options: [
+            { id: 'w8_house', label: 'Дом', audioText: 'дом', emoji: '🏠', iconKey: 'house', isCorrect: true },
+            { id: 'w8_mom', label: 'Мама', audioText: 'мама', emoji: '👩', iconKey: 'mom', isCorrect: false },
+            { id: 'w8_dad', label: 'Папа', audioText: 'папа', emoji: '👨', iconKey: 'dad', isCorrect: false },
+          ],
+        },
+        letterStep: {
+          promptId: 'traceLetter',
+          findPromptId: 'findLetter',
+          instructionText: 'Обведи круглую букву О и найди её среди похожих букв',
+          soundFocusWord: { label: 'Дом', emoji: '🏠', iconKey: 'house' },
+          letterChoices: ['О', 'А', 'С'],
+          correctChoice: 'О',
+        },
+        syllableStep: {
+          promptId: 'mergeSyllable',
+          title: 'Слоги с буквой О',
+          cards: [
+            { label: 'ДО', spokenText: 'до', mergeCue: 'Д‑д‑до' },
+            { label: 'ОД', spokenText: 'од', mergeCue: 'Обратный слог О‑од' },
+            { label: 'ПО', spokenText: 'по', mergeCue: 'П‑п‑по' },
+            { label: 'МО', spokenText: 'мо', mergeCue: 'М‑м‑мо' },
+          ],
+          quizPrompt: 'Какой слог получается, если соединить «д» и «о»?',
+          quizChoices: ['ДО', 'ОД', 'ДА'],
+          correctChoice: 'ДО',
+        },
+        wordStep: {
+          promptId: 'readWords',
+          title: 'Читаем слова ДОМ, ДОМА, ОБЕД',
+          displayWords: ['ДОМ', 'ДОМА', 'ОБЕД'],
+          options: [
+            { id: 'w8_house2', label: 'Дом', audioText: 'дом', emoji: '🏠', iconKey: 'house', isCorrect: true },
+            { id: 'w8_deda', label: 'Деда', audioText: 'деда', emoji: '👴', isCorrect: false },
+            { id: 'w8_mom2', label: 'Мама', audioText: 'мама', emoji: '👩', iconKey: 'mom', isCorrect: false },
+          ],
+        },
+        sentenceStep: {
+          promptId: 'readSentence',
+          title: 'Прочитай фразы про дом и обед',
+          text: 'МАМА ДОМА. ОБЕД!',
+          hint: 'Прочитай слова: МА‑МА, ДО‑МА, О‑БЕД',
+        },
+        comprehensionStep: {
+          promptId: 'choosePicture',
+          question: 'Что мама готовит дома?',
+          options: [
+            { id: 'c8_obed', text: 'Обед', emoji: '🍲', isCorrect: true },
+            { id: 'c8_mom', text: 'Мама', emoji: '👩', iconKey: 'mom', isCorrect: false },
+            { id: 'c8_house', text: 'Дом', emoji: '🏠', iconKey: 'house', isCorrect: false },
+          ],
+        },
+        reviewStep: {
+          promptId: 'readWords',
+          items: ['О', 'Д', 'М'],
+          challengeQuestion: 'Выбери слово, где есть буква О',
+          choices: ['ДОМ', 'МАМА', 'ПАПА'],
+          correctChoice: 'ДОМ',
         },
       };
   }

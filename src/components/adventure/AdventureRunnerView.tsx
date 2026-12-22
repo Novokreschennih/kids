@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowLeft, ArrowRight, ChevronRight, Pause, Play, RotateCcw, Star, Volume2 } from 'lucide-react';
+import { ArrowLeft, ArrowRight, BookOpen, ChevronRight, Pause, Play, RotateCcw, Star, Volume2 } from 'lucide-react';
 import {
   ADVENTURE_LEVEL_COUNT,
   computeAdventureStars,
@@ -9,6 +9,7 @@ import {
   type AdventureChoiceGate,
   type AdventureMergeGate,
   type AdventureSpeechRole,
+  type AdventureWorldPickGate,
 } from '../../engine/adventure';
 import {
   ADVENTURE_SIM,
@@ -20,6 +21,7 @@ import {
   getActiveGate,
   stepAdventureSim,
   tapAdventureMergePart,
+  tapAdventureWorldOption,
   type AdventureInput,
   type AdventureSimEvent,
   type AdventureSimState,
@@ -48,6 +50,14 @@ import {
 } from '../../utils/speech';
 import { StoryIllustration } from '../StoryIllustration';
 import { UmkaAvatar } from '../UmkaAvatar';
+import { nextPraisePhrase } from '../../utils/praise';
+import {
+  getLetterIntro,
+  hasSeenAdventureLetterIntro,
+  markAdventureLetterIntroSeen,
+} from '../../engine/letterIntros';
+import { getGladeMission } from '../../engine/gladeMissions';
+import { AdventureLetterIntro } from './AdventureLetterIntro';
 
 interface AdventureRunnerViewProps {
   levelNumber: number;
@@ -113,6 +123,8 @@ export const AdventureRunnerView: React.FC<AdventureRunnerViewProps> = ({
   const layout = useMemo(() => createAdventureLevelLayout(levelNumber), [levelNumber]);
   const chapter = useMemo(() => getChapterForLevel(levelNumber), [levelNumber]);
   const chapterFinal = isChapterFinalLevel(levelNumber);
+  const letterIntro = useMemo(() => getLetterIntro(levelNumber), [levelNumber]);
+  const gladeMission = useMemo(() => getGladeMission(levelNumber), [levelNumber]);
   const spec = layout.spec;
   const simRef = useRef<AdventureSimState | null>(null);
   if (!simRef.current) simRef.current = createAdventureSim(layout);
@@ -123,8 +135,21 @@ export const AdventureRunnerView: React.FC<AdventureRunnerViewProps> = ({
   const [highlight, setHighlight] = useState(0);
   const [touchMode, setTouchMode] = useState(false);
   const [isSpeaking, setIsSpeaking] = useState(false);
+  const [introOpen, setIntroOpen] = useState(() => !hasSeenAdventureLetterIntro(levelNumber));
 
   const pausedRef = useRef(false);
+  const introOpenRef = useRef(introOpen);
+  introOpenRef.current = introOpen;
+  const closeLetterIntro = useCallback(() => {
+    markAdventureLetterIntroSeen(levelNumber);
+    setIntroOpen(false);
+  }, [levelNumber]);
+  const openLetterIntro = useCallback(() => {
+    keysRef.current = { left: false, right: false, jumpHeld: false };
+    jumpPressedRef.current = false;
+    stopActiveSpeech();
+    setIntroOpen(true);
+  }, []);
   const highlightRef = useRef(0);
   const speakingRef = useRef(false);
   const keysRef = useRef({ left: false, right: false, jumpHeld: false });
@@ -156,6 +181,12 @@ export const AdventureRunnerView: React.FC<AdventureRunnerViewProps> = ({
   const mergeActive = Boolean(
     activeInfo && activeInfo.gate.kind === 'merge' && activeInfo.state.status === 'locked' && !ui.finished
   );
+  const worldActive = Boolean(
+    activeInfo &&
+      (activeInfo.gate.kind === 'bubble' || activeInfo.gate.kind === 'dweller') &&
+      activeInfo.state.status === 'locked' &&
+      !ui.finished
+  );
   const activeChoiceGate: AdventureChoiceGate | null =
     choiceActive && activeInfo && activeInfo.gate.kind === 'choice'
       ? (activeInfo.gate as AdventureChoiceGate)
@@ -164,6 +195,21 @@ export const AdventureRunnerView: React.FC<AdventureRunnerViewProps> = ({
     mergeActive && activeInfo && activeInfo.gate.kind === 'merge'
       ? (activeInfo.gate as AdventureMergeGate)
       : null;
+  const activeWorldGate: AdventureWorldPickGate | null =
+    worldActive &&
+    activeInfo &&
+    (activeInfo.gate.kind === 'bubble' || activeInfo.gate.kind === 'dweller')
+      ? (activeInfo.gate as AdventureWorldPickGate)
+      : null;
+  const worldPromptHint = activeWorldGate
+    ? activeWorldGate.kind === 'bubble'
+      ? touchMode
+        ? 'Прыгни в нужный фонарик или нажми на него'
+        : 'Прыгни в нужный фонарик или щёлкни по нему'
+      : touchMode
+        ? 'Остановись у нужного домика и прыгни или нажми на него'
+        : 'Остановись у нужного домика и прыгни (или щёлкни по нему)'
+    : '';
 
   const finishStars = computeAdventureStars({
     acorns: ui.acorns,
@@ -206,7 +252,7 @@ export const AdventureRunnerView: React.FC<AdventureRunnerViewProps> = ({
     (gateIndex: number) => {
       const gate = spec.gates[gateIndex];
       if (!gate) return;
-      if (gate.kind === 'choice' && gate.promptAudioParts && gate.promptAudioParts.length > 0) {
+      if (gate.kind !== 'merge' && gate.promptAudioParts && gate.promptAudioParts.length > 0) {
         if (!soundEnabledRef.current) return;
         const paths = gate.promptAudioParts
           .map((part) => getLocalSpeechClipPath(part.text, part.kind))
@@ -307,10 +353,41 @@ export const AdventureRunnerView: React.FC<AdventureRunnerViewProps> = ({
             playUiChime('gentle');
             say('Попробуй ещё раз.', 0.95);
             break;
-          case 'correct':
+          case 'correct': {
             playUiChime('success');
-            say('Молодец!', 0.95);
+            const praise = nextPraisePhrase();
+            if (soundEnabledRef.current) {
+              const paths: string[] = [];
+              if (typeof event.gateIndex === 'number') {
+                const gate = layout.spec.gates[event.gateIndex];
+                if (gate) {
+                  let chosenText: string | null = null;
+                  if (gate.kind === 'merge') {
+                    chosenText = gate.result;
+                  } else if (event.optionId) {
+                    const chosen = gate.options.find((option) => option.id === event.optionId);
+                    if (chosen) chosenText = chosen.audioText;
+                  }
+                  if (chosenText) {
+                    const chosenPaths = resolveAdventureSpeechSequence(
+                      chosenText,
+                      'option',
+                      (value, kind) => getLocalSpeechClipPath(value, kind)
+                    );
+                    if (chosenPaths && chosenPaths.length > 0) paths.push(...chosenPaths);
+                  }
+                }
+              }
+              const praisePath = getLocalSpeechClipPath(praise, 'sentence');
+              if (praisePath) paths.push(praisePath);
+              if (paths.length > 0) {
+                void playLocalSpeechSequence(paths, true);
+              } else {
+                say(praise, 0.92);
+              }
+            }
             break;
+          }
           case 'open': {
             playAdventureSfx('gateOpen');
             const glade = typeof event.gateIndex === 'number' ? layout.glades[event.gateIndex] : undefined;
@@ -404,7 +481,7 @@ export const AdventureRunnerView: React.FC<AdventureRunnerViewProps> = ({
       const dtReal = Math.min(0.05, Math.max(0, (now - last) / 1000));
       last = now;
 
-      if (!pausedRef.current && !current.finished) {
+      if (!pausedRef.current && !introOpenRef.current && !current.finished) {
         acc += dtReal;
         let steps = 0;
         while (acc >= ADVENTURE_STEP && steps < 6) {
@@ -452,11 +529,33 @@ export const AdventureRunnerView: React.FC<AdventureRunnerViewProps> = ({
       }
 
       const metrics = getAdventureViewMetrics(cssW, cssH);
-      const targetCam = clampAdventureCameraX(
-        layout,
-        current.player.x + Math.max(-0.9, Math.min(0.9, current.player.vx * 0.16)) + current.player.facing * 0.5,
-        metrics.viewW
-      );
+      let focusX =
+        current.player.x +
+        Math.max(-0.9, Math.min(0.9, current.player.vx * 0.16)) +
+        current.player.facing * 0.5;
+      // В мировых воротах камера мягко охватывает и героя, и все ответы,
+      // чтобы крупные фонарики/домики не уезжали за край экрана.
+      const activeIdx = current.activeGateIndex;
+      if (activeIdx >= 0) {
+        const activeGate = spec.gates[activeIdx];
+        const positions = layout.glades[activeIdx]?.worldPickPositions;
+        if (
+          positions &&
+          activeGate &&
+          (activeGate.kind === 'bubble' || activeGate.kind === 'dweller')
+        ) {
+          const xs = activeGate.options
+            .map((option) => positions[option.id]?.x)
+            .filter((value): value is number => typeof value === 'number');
+          if (xs.length > 0) {
+            const pad = activeGate.kind === 'dweller' ? 1.9 : 1.15;
+            const minX = Math.min(current.player.x - 0.45, ...xs.map((x) => x - pad));
+            const maxX = Math.max(current.player.x + 0.45, ...xs.map((x) => x + pad));
+            focusX = (minX + maxX) / 2;
+          }
+        }
+      }
+      const targetCam = clampAdventureCameraX(layout, focusX, metrics.viewW);
       if (!pausedRef.current) {
         camX += (targetCam - camX) * (1 - Math.exp(-dtReal * 6));
       }
@@ -574,6 +673,13 @@ export const AdventureRunnerView: React.FC<AdventureRunnerViewProps> = ({
       const code = e.code;
       const current = simRef.current;
       if (!current) return;
+      if (introOpenRef.current) {
+        if (code === 'Enter' || code === 'NumpadEnter' || code === 'Space' || code === 'Escape') {
+          e.preventDefault();
+          if (code !== 'Escape' || !e.repeat) closeLetterIntro();
+        }
+        return;
+      }
       if (pausedRef.current) {
         if (code === 'Escape' || code === 'KeyP') {
           e.preventDefault();
@@ -691,36 +797,72 @@ export const AdventureRunnerView: React.FC<AdventureRunnerViewProps> = ({
       window.removeEventListener('blur', onBlur);
       document.removeEventListener('visibilitychange', onVisibility);
     };
-  }, [layout, levelNumber, setPauseState]);
+  }, [layout, levelNumber, setPauseState, closeLetterIntro]);
 
   // ── тап по буквам моста-слияния на canvas ──
   const handleStagePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     const current = simRef.current;
-    if (!current || pausedRef.current) return;
+    const canvas = canvasRef.current;
+    if (!current || !canvas || pausedRef.current || current.finished) return;
+    // Реагируем только на тапы по самой сцене, не по кнопкам и панели задания.
+    if (e.target !== canvas) return;
     const active = getActiveGate(layout, current);
     if (
       !active ||
-      active.gate.kind !== 'merge' ||
       active.state.status !== 'locked' ||
-      !active.state.armed ||
-      current.finished
+      !active.state.armed
     ) {
       return;
     }
-    const parts = active.glade.mergePartX;
-    if (!parts) return;
-    const target = e.target as HTMLElement;
-    const rect = target.tagName === 'CANVAS' && canvasRef.current
-      ? canvasRef.current.getBoundingClientRect()
-      : canvasRef.current?.getBoundingClientRect();
-    if (!rect) return;
+    const rect = canvas.getBoundingClientRect();
     const metrics = getAdventureViewMetrics(rect.width, rect.height);
-    const world = screenToAdventureWorld(metrics, viewRef.current.camX, e.clientX - rect.left, e.clientY - rect.top);
-    if (world.y < ADVENTURE_SIM.groundTop + 0.7 || world.y > ADVENTURE_SIM.groundTop + 3.6) return;
-    for (const idx of [0, 1] as const) {
-      if (Math.abs(world.x - parts[idx]) <= 0.95) {
-        tapAdventureMergePart(current, layout, current.activeGateIndex, idx);
-        break;
+    const world = screenToAdventureWorld(
+      metrics,
+      viewRef.current.camX,
+      e.clientX - rect.left,
+      e.clientY - rect.top
+    );
+
+    if (active.gate.kind === 'merge') {
+      const parts = active.glade.mergePartX;
+      if (!parts) return;
+      if (world.y < ADVENTURE_SIM.groundTop + 0.7 || world.y > ADVENTURE_SIM.groundTop + 3.6) return;
+      for (const idx of [0, 1] as const) {
+        if (Math.abs(world.x - parts[idx]) <= 0.95) {
+          tapAdventureMergePart(current, layout, current.activeGateIndex, idx);
+          break;
+        }
+      }
+      return;
+    }
+
+    if (active.gate.kind === 'bubble' || active.gate.kind === 'dweller') {
+      const positions = active.glade.worldPickPositions;
+      if (!positions) return;
+      const isBubble = active.gate.kind === 'bubble';
+      if (isBubble) {
+        if (world.y < ADVENTURE_SIM.groundTop + 1.0 || world.y > ADVENTURE_SIM.groundTop + 4.2) return;
+      } else if (world.y < ADVENTURE_SIM.groundTop - 0.2 || world.y > ADVENTURE_SIM.groundTop + 3.8) {
+        return;
+      }
+      let picked: string | null = null;
+      let pickedDist = Infinity;
+      for (const option of active.gate.options) {
+        const pos = positions[option.id];
+        if (!pos) continue;
+        const dx = Math.abs(world.x - pos.x);
+        const dy = Math.abs(world.y - pos.y);
+        const radius = isBubble ? 1.1 : 1.55;
+        if (dx <= radius && (isBubble ? dy <= radius : dy <= 3.5)) {
+          const dist = dx + dy * 0.2;
+          if (dist < pickedDist) {
+            pickedDist = dist;
+            picked = option.id;
+          }
+        }
+      }
+      if (picked) {
+        tapAdventureWorldOption(current, layout, current.activeGateIndex, picked);
       }
     }
   };
@@ -753,11 +895,22 @@ export const AdventureRunnerView: React.FC<AdventureRunnerViewProps> = ({
             {chapter.storyRewardEmoji} Цель: {chapter.storyGoal}
           </div>
         </div>
-        <div className="inline-flex items-center gap-1.5 rounded-2xl border border-[#DFC99B] bg-[#FDFBF6]/95 px-3 py-1.5 text-xs sm:text-sm font-extrabold text-slate-800 whitespace-nowrap">
-          <span aria-hidden>🌰</span>
-          <span data-testid="adventure-acorns">
-            {ui.acorns}/{layout.totalAcorns}
-          </span>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={openLetterIntro}
+            data-testid="adventure-letter-intro-open"
+            className="btn-toy inline-flex min-h-11 items-center gap-1.5 rounded-2xl border-2 border-b-4 border-[#DFC99B] bg-[#FDFBF6]/95 px-3 py-2 text-xs sm:text-sm font-extrabold text-slate-800 hover:border-sky-400 cursor-pointer whitespace-nowrap"
+          >
+            <BookOpen className="h-4 w-4" />
+            {letterIntro.kind === 'letter' ? 'О букве' : 'О поляне'}
+          </button>
+          <div className="inline-flex items-center gap-1.5 rounded-2xl border border-[#DFC99B] bg-[#FDFBF6]/95 px-3 py-1.5 text-xs sm:text-sm font-extrabold text-slate-800 whitespace-nowrap">
+            <span aria-hidden>🌰</span>
+            <span data-testid="adventure-acorns">
+              {ui.acorns}/{layout.totalAcorns}
+            </span>
+          </div>
         </div>
       </div>
 
@@ -844,6 +997,42 @@ export const AdventureRunnerView: React.FC<AdventureRunnerViewProps> = ({
             </div>
             <span className="rounded-full bg-white/80 px-2.5 py-0.5 text-[11px] sm:text-xs font-extrabold text-slate-700">
               Наступи на буквы по порядку или нажми на них
+            </span>
+          </div>
+        )}
+
+        {/* Задание-загадка прямо в мире: Умка спрашивает, ответы — фонарики или домики */}
+        {activeWorldGate && activeInfo && !paused && !ui.finished && (
+          <div className="pointer-events-none absolute inset-x-0 top-12 sm:top-14 flex flex-col items-center gap-1 px-2">
+            <div className="pointer-events-auto inline-flex max-w-xl items-center gap-2.5 rounded-2xl border-2 border-[#D4B47A] bg-[#FFFDF6]/95 px-3 py-1.5 shadow-md">
+              <UmkaAvatar
+                size="sm"
+                speaking={isSpeaking}
+                title="Послушать Умку ещё раз"
+                onClick={() => speakGatePrompt(activeInfo.index)}
+              />
+              <div className="min-w-0">
+                <div className="text-[10px] font-extrabold uppercase tracking-wider text-amber-700 leading-none mb-0.5">
+                  {isSpeaking ? 'Умка говорит…' : 'Умка спрашивает:'}
+                </div>
+                <p
+                  className="font-display text-xs sm:text-sm font-black leading-snug text-slate-900"
+                  data-testid="adventure-gate-prompt"
+                >
+                  {activeWorldGate.prompt}
+                </p>
+              </div>
+              <button
+                type="button"
+                aria-label="Повторить задание"
+                onClick={() => speakGatePrompt(activeInfo.index)}
+                className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-sky-200 bg-sky-50 text-sky-700 hover:bg-sky-100 cursor-pointer"
+              >
+                <Volume2 className="h-4 w-4" />
+              </button>
+            </div>
+            <span className="rounded-full bg-white/85 px-2.5 py-0.5 text-[11px] sm:text-xs font-extrabold text-slate-700">
+              {worldPromptHint}
             </span>
           </div>
         )}
@@ -1189,9 +1378,19 @@ export const AdventureRunnerView: React.FC<AdventureRunnerViewProps> = ({
 
       <p className="text-center text-xs font-semibold text-slate-500">
         {touchMode
-          ? 'Кнопки внизу — идти и прыгать. В воротах знаний нажимай на карточку с ответом, а на мосту-слиянии — на буквы.'
-          : '← → или A/D — идти, Пробел — прыжок. В воротах знаний выбирай ответ стрелками и подтверждай Пробелом или Enter.'}
+          ? 'Кнопки внизу — идти и прыгать. В лесных загадках прыгни в фонарик или к домику (или нажми на него), а на мосту-слиянии нажми на буквы.'
+          : '← → или A/D — идти, Пробел — прыжок. В лесных загадках прыгни в фонарик или к домику (можно щёлкнуть по нему), а в карточках выбирай стрелками и Enter.'}
       </p>
+
+      {introOpen && (
+        <AdventureLetterIntro
+          intro={letterIntro}
+          mission={gladeMission}
+          isSpeaking={isSpeaking}
+          soundEnabled={soundEnabled}
+          onStart={closeLetterIntro}
+        />
+      )}
     </div>
   );
 };

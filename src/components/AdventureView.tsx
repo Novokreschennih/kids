@@ -216,7 +216,7 @@ export const AdventureView: React.FC<AdventureViewProps> = ({
         </div>
       </section>
 
-      {/* Тропа по главам: 1–8 (гласные) и 9–14 (первые согласные) */}
+      {/* Тропа по главам: 1–8 (первые слова) и 9–15 (У, И, Т, Н, К, С) */}
       <div className="space-y-6" data-testid="adventure-trail">
         {ADVENTURE_CHAPTERS.map((chapter) => {
           const chapterLevels = ADVENTURE_LEVELS.filter((lvl) => chapter.levelNumbers.includes(lvl.levelNumber));

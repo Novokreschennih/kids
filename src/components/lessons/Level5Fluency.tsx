@@ -33,6 +33,7 @@ import {
   startRussianRecognition,
   SpeechRecognitionHandle,
 } from '../../utils/speech';
+import { nextPraisePhrase } from '../../utils/praise';
 import { LessonProgressDots } from './LessonProgressDots';
 import { LessonStepCompleteCard, LessonSubNav } from './LessonSubNav';
 
@@ -442,7 +443,7 @@ export const Level5Fluency: React.FC<Level5FluencyProps> = ({
     });
     if (isCorrect) {
       playUiChime('success');
-      speakRussian('Молодец! Верно!', soundEnabled, 0.9, 'sentence');
+      speakRussian(nextPraisePhrase(), soundEnabled, 0.92, 'sentence');
       setClaimResult('success');
       onStoryComplete(claim.storyId);
     } else {

@@ -1,4 +1,5 @@
-import type { AdventureGate, AdventureLevelSpec } from '../engine/adventure';
+import type { AdventureGate, AdventureLevelSpec, AdventureOption, AdventureWorldPickGate } from '../engine/adventure';
+import { ILLUSTRATION_IMAGE_MAP } from '../utils/illustrationMap';
 import {
   ADVENTURE_SIM,
   ADVENTURE_VIEW_HEIGHT,
@@ -124,6 +125,106 @@ const OWL = {
 };
 
 const FONT_STACK = '"Nunito", "Trebuchet MS", "Segoe UI", Arial, sans-serif';
+
+const ILLUSTRATION_IMAGE_CACHE = new Map<string, HTMLImageElement>();
+
+function getIllustrationImage(key: AdventureOption['iconKey']): HTMLImageElement | null {
+  if (!key) return null;
+  const src = ILLUSTRATION_IMAGE_MAP[key];
+  if (!src || typeof Image === 'undefined') return null;
+  let image = ILLUSTRATION_IMAGE_CACHE.get(src);
+  if (!image) {
+    image = new Image();
+    image.decoding = 'async';
+    image.src = src;
+    ILLUSTRATION_IMAGE_CACHE.set(src, image);
+  }
+  return image.complete && image.naturalWidth > 0 ? image : null;
+}
+
+function drawRoundImage(
+  ctx: CanvasRenderingContext2D,
+  image: HTMLImageElement,
+  cx: number,
+  cy: number,
+  radius: number
+): void {
+  const ratio = Math.max((radius * 2) / image.naturalWidth, (radius * 2) / image.naturalHeight);
+  const dw = image.naturalWidth * ratio;
+  const dh = image.naturalHeight * ratio;
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+  ctx.clip();
+  ctx.drawImage(image, cx - dw / 2, cy - dh / 2, dw, dh);
+  ctx.restore();
+}
+
+function drawOptionFace(
+  ctx: CanvasRenderingContext2D,
+  option: AdventureOption,
+  picture: boolean,
+  cx: number,
+  cy: number,
+  radius: number
+): void {
+  ctx.save();
+  if (picture) {
+    const image = getIllustrationImage(option.iconKey);
+    if (image) {
+      drawRoundImage(ctx, image, cx, cy, radius);
+    } else {
+      ctx.fillStyle = '#fff9ed';
+      ctx.beginPath();
+      ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#4a3721';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.font = `${Math.round(radius * 1.25)}px "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif`;
+      ctx.fillText(option.emoji ?? '❔', cx, cy + radius * 0.06);
+    }
+  } else {
+    ctx.fillStyle = '#fff9ed';
+    ctx.beginPath();
+    ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+    ctx.fill();
+    const len = option.label.length;
+    const fontScale = len <= 1 ? 1.55 : len === 2 ? 1.12 : len === 3 ? 0.86 : 0.7;
+    ctx.fillStyle = '#45321f';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font = `900 ${Math.round(radius * fontScale)}px ${FONT_STACK}`;
+    ctx.fillText(option.label, cx, cy + radius * 0.05);
+  }
+  ctx.restore();
+}
+
+function drawOptionLabel(
+  ctx: CanvasRenderingContext2D,
+  label: string,
+  cx: number,
+  cy: number,
+  scale: number,
+  size = 1
+): void {
+  ctx.save();
+  ctx.font = `900 ${Math.round(0.26 * scale * size)}px ${FONT_STACK}`;
+  const textW = ctx.measureText(label).width;
+  const pw = Math.max(0.94 * scale * size, textW + 0.38 * scale * size);
+  const ph = 0.36 * scale * size;
+  roundRectPath(ctx, cx - pw / 2, cy - ph / 2, pw, ph, ph / 2);
+  ctx.fillStyle = 'rgba(255,250,240,0.97)';
+  ctx.fill();
+  ctx.lineWidth = Math.max(1.5, 0.045 * scale * size);
+  ctx.strokeStyle = '#d7b98a';
+  ctx.stroke();
+  ctx.fillStyle = '#4f3b28';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(label, cx, cy + 0.015 * scale * size);
+  ctx.restore();
+}
 
 interface Screen {
   m: AdventureViewMetrics;
@@ -522,6 +623,51 @@ function drawPlatform(
   const topY = s.sy(plat.y);
   const groundY = s.sy(ADVENTURE_SIM.groundTop);
 
+  if (plat.style === 'leaf') {
+    const midX = (x0 + x1) / 2;
+    const leafTop = topY + 0.04 * scale;
+    // Тень под листом
+    ctx.fillStyle = 'rgba(35, 65, 30, 0.16)';
+    roundRectPath(ctx, x0 + 0.12 * scale, topY + 0.16 * scale, wPx - 0.24 * scale, 0.34 * scale, 0.16 * scale);
+    ctx.fill();
+    // Лист-мост с мягкими кончиками
+    ctx.beginPath();
+    ctx.moveTo(x0, leafTop + 0.04 * scale);
+    ctx.quadraticCurveTo(midX, leafTop - 0.08 * scale, x1, leafTop + 0.04 * scale);
+    ctx.quadraticCurveTo(midX, leafTop + 0.42 * scale, x0, leafTop + 0.04 * scale);
+    ctx.closePath();
+    ctx.fillStyle = '#82c97b';
+    ctx.fill();
+    ctx.lineWidth = Math.max(1.5, 0.055 * scale);
+    ctx.strokeStyle = '#4f9658';
+    ctx.stroke();
+    // Светлая прожилка сверху
+    ctx.strokeStyle = 'rgba(232, 250, 205, 0.75)';
+    ctx.lineWidth = Math.max(1.2, 0.045 * scale);
+    ctx.beginPath();
+    ctx.moveTo(x0 + 0.18 * scale, leafTop + 0.05 * scale);
+    ctx.quadraticCurveTo(midX, leafTop - 0.03 * scale, x1 - 0.18 * scale, leafTop + 0.05 * scale);
+    ctx.stroke();
+    // Центральная и боковые жилки
+    ctx.strokeStyle = 'rgba(63, 128, 72, 0.65)';
+    ctx.lineWidth = Math.max(1, 0.03 * scale);
+    ctx.beginPath();
+    ctx.moveTo(x0 + 0.24 * scale, leafTop + 0.16 * scale);
+    ctx.quadraticCurveTo(midX, leafTop + 0.22 * scale, x1 - 0.24 * scale, leafTop + 0.16 * scale);
+    ctx.stroke();
+    const veinCount = Math.max(2, Math.round(wPx / (1.1 * scale)));
+    for (let i = 1; i < veinCount; i++) {
+      const t = i / veinCount;
+      const vx = x0 + wPx * t;
+      const vy = leafTop + 0.12 * scale + Math.sin(t * Math.PI) * 0.06 * scale;
+      ctx.beginPath();
+      ctx.moveTo(vx, vy);
+      ctx.lineTo(vx + 0.16 * scale, vy + 0.18 * scale);
+      ctx.stroke();
+    }
+    return;
+  }
+
   // Тонкие деревянные опоры, уходящие в землю, чтобы мостик выглядел прочно
   ctx.fillStyle = pal.woodDark;
   for (const px of [x0 + 0.22 * scale, x1 - 0.36 * scale]) {
@@ -766,6 +912,260 @@ function drawMergeGate(
   }
   drawCard(parts[0], gate.parts[0], states[0]);
   drawCard(parts[1], gate.parts[1], states[1]);
+}
+
+function drawWorldBubbleOptions(
+  ctx: CanvasRenderingContext2D,
+  s: Screen,
+  sim: AdventureSimState,
+  gateIndex: number,
+  glade: AdventureGlade,
+  gate: AdventureWorldPickGate,
+  time: number,
+  quiet: boolean
+): void {
+  const gs = sim.gates[gateIndex];
+  const positions = glade.worldPickPositions;
+  if (!gs || gs.status === 'solved' || !positions) return;
+  const { scale } = s.m;
+  const active = sim.activeGateIndex === gateIndex && gs.armed;
+  for (const option of gate.options) {
+    const pos = positions[option.id];
+    if (!pos) continue;
+    const baseX = s.sx(pos.x);
+    if (baseX < -3.5 * scale || baseX > s.m.w + 3.5 * scale) continue;
+    const baseY = s.sy(pos.y);
+    const wrong = gs.shakeT > 0 && gs.shakeOptionId === option.id;
+    const shakeK = wrong ? gs.shakeT / 0.55 : 0;
+    const shakeX = wrong ? Math.sin((0.55 - gs.shakeT) * 58) * 0.15 * scale * shakeK : 0;
+    const bob = quiet ? 0 : Math.sin(time * 2.2 + pos.x * 1.3) * 0.07 * scale;
+    const cx = baseX + shakeX;
+    const cy = baseY + bob;
+    const rOuter = 1.1 * scale;
+    const rInner = 0.86 * scale;
+
+    // Мягкий световой след на траве под активным фонариком: сюда нужно прыгнуть.
+    if (active) {
+      const groundY = s.sy(ADVENTURE_SIM.groundTop);
+      const alpha = quiet ? 0.26 : 0.22 + Math.sin(time * 3.2 + pos.x) * 0.06;
+      ellipse(ctx, baseX, groundY - 0.03 * scale, 0.72 * scale, 0.17 * scale, `rgba(255,224,130,${alpha.toFixed(3)})`);
+    }
+
+    const glow = ctx.createRadialGradient(cx, cy, rInner * 0.65, cx, cy, rOuter * 1.65);
+    glow.addColorStop(0, active ? 'rgba(255,224,130,0.62)' : 'rgba(255,224,130,0.34)');
+    glow.addColorStop(1, 'rgba(255,224,130,0)');
+    ctx.fillStyle = glow;
+    ctx.fillRect(cx - rOuter * 1.7, cy - rOuter * 1.7, rOuter * 3.4, rOuter * 3.4);
+
+    // Листики-подвесы снизу медальона.
+    ctx.save();
+    ctx.translate(cx, cy + rOuter * 0.84);
+    ctx.rotate(-0.24);
+    ellipse(ctx, -0.2 * scale, 0.06 * scale, 0.28 * scale, 0.13 * scale, '#7cc47f', -0.35);
+    ctx.restore();
+    ctx.save();
+    ctx.translate(cx, cy + rOuter * 0.84);
+    ctx.rotate(0.24);
+    ellipse(ctx, 0.2 * scale, 0.06 * scale, 0.28 * scale, 0.13 * scale, '#93d78c', 0.35);
+    ctx.restore();
+
+    // Медальон-фонарик.
+    ctx.save();
+    ctx.shadowColor = 'rgba(55, 35, 10, 0.28)';
+    ctx.shadowBlur = 16 * (scale / 60);
+    ctx.shadowOffsetY = 6 * (scale / 60);
+    ellipse(ctx, cx, cy, rOuter, rOuter, wrong ? '#ffefe4' : '#fff8e7');
+    ctx.restore();
+    ellipse(ctx, cx, cy, rOuter, rOuter, wrong ? '#ffefe4' : '#fff8e7');
+    ctx.lineWidth = Math.max(2.5, 0.14 * scale);
+    ctx.strokeStyle = wrong ? '#e07a5f' : active ? '#f0b23c' : '#c99a5b';
+    ctx.beginPath();
+    ctx.arc(cx, cy, rOuter, 0, Math.PI * 2);
+    ctx.stroke();
+
+    drawOptionFace(ctx, option, gate.optionStyle === 'picture', cx, cy, rInner);
+
+    ctx.lineWidth = Math.max(1.5, 0.055 * scale);
+    ctx.strokeStyle = 'rgba(201,154,91,0.85)';
+    ctx.beginPath();
+    ctx.arc(cx, cy, rInner, 0, Math.PI * 2);
+    ctx.stroke();
+
+    if (gate.optionStyle === 'picture') {
+      drawOptionLabel(ctx, option.label, cx, cy + rOuter + 0.34 * scale, scale);
+    }
+
+    if (active && !quiet) {
+      const pulse = 0.5 + Math.sin(time * 4 + pos.x) * 0.5;
+      ctx.strokeStyle = `rgba(255,201,77,${(0.22 + pulse * 0.34).toFixed(3)})`;
+      ctx.lineWidth = Math.max(2, 0.07 * scale);
+      ctx.beginPath();
+      ctx.arc(cx, cy, rOuter + (0.13 + 0.05 * pulse) * scale, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+  }
+}
+
+function drawWorldDwellerHouses(
+  ctx: CanvasRenderingContext2D,
+  s: Screen,
+  sim: AdventureSimState,
+  gateIndex: number,
+  glade: AdventureGlade,
+  gate: AdventureWorldPickGate,
+  time: number,
+  quiet: boolean
+): void {
+  const gs = sim.gates[gateIndex];
+  const positions = glade.worldPickPositions;
+  if (!gs || !positions) return;
+  const { scale } = s.m;
+  const solved = gs.status === 'solved';
+  const active = sim.activeGateIndex === gateIndex && gs.armed && !solved;
+  const groundY = s.sy(ADVENTURE_SIM.groundTop);
+  for (const option of gate.options) {
+    const pos = positions[option.id];
+    if (!pos) continue;
+    const baseX = s.sx(pos.x);
+    if (baseX < -6 * scale || baseX > s.m.w + 6 * scale) continue;
+    const wrong = gs.shakeT > 0 && gs.shakeOptionId === option.id;
+    const shakeK = wrong ? gs.shakeT / 0.55 : 0;
+    const shakeX = wrong ? Math.sin((0.55 - gs.shakeT) * 55) * 0.19 * scale * shakeK : 0;
+    const cx = baseX + shakeX;
+
+    // Домики в 1.5 раза крупнее прошлой версии.
+    const wallW = 2.85 * scale;
+    const wallH = 2.4 * scale;
+    const roofH = 1.425 * scale;
+    const wallTop = groundY - wallH;
+
+    // Тень на земле.
+    ellipse(ctx, baseX, groundY + 0.02 * scale, wallW * 0.56, 0.25 * scale, 'rgba(20,40,20,0.18)');
+
+    // Труба за крышей.
+    ctx.fillStyle = '#b6774c';
+    roundRectPath(ctx, cx + wallW * 0.24, wallTop - roofH * 0.9, 0.39 * scale, roofH * 0.62, 0.09 * scale);
+    ctx.fill();
+    ctx.fillStyle = '#d49a6a';
+    roundRectPath(ctx, cx + wallW * 0.22, wallTop - roofH * 0.94, 0.45 * scale, 0.16 * scale, 0.06 * scale);
+    ctx.fill();
+
+    // Стена домика.
+    ctx.save();
+    ctx.shadowColor = 'rgba(40, 25, 10, 0.22)';
+    ctx.shadowBlur = 18 * (scale / 60);
+    ctx.shadowOffsetY = 6 * (scale / 60);
+    roundRectPath(ctx, cx - wallW / 2, wallTop, wallW, wallH, 0.24 * scale);
+    ctx.fillStyle = '#fff0d2';
+    ctx.fill();
+    ctx.restore();
+    ctx.lineWidth = Math.max(3, 0.105 * scale);
+    ctx.strokeStyle = '#c79862';
+    roundRectPath(ctx, cx - wallW / 2, wallTop, wallW, wallH, 0.24 * scale);
+    ctx.stroke();
+
+    // Деревянные балки по краям стены.
+    ctx.strokeStyle = 'rgba(159,111,67,0.5)';
+    ctx.lineWidth = Math.max(2, 0.075 * scale);
+    for (const side of [-1, 1]) {
+      ctx.beginPath();
+      ctx.moveTo(cx + side * wallW * 0.37, wallTop + 0.22 * scale);
+      ctx.lineTo(cx + side * wallW * 0.37, groundY - 0.21 * scale);
+      ctx.stroke();
+    }
+
+    // Сказочная крыша с мягким коньком.
+    ctx.beginPath();
+    ctx.moveTo(cx - wallW * 0.64, wallTop + 0.1 * scale);
+    ctx.quadraticCurveTo(cx, wallTop - roofH * 1.18, cx + wallW * 0.64, wallTop + 0.1 * scale);
+    ctx.closePath();
+    ctx.fillStyle = wrong ? '#e08366' : '#dd7f59';
+    ctx.fill();
+    ctx.lineWidth = Math.max(3, 0.105 * scale);
+    ctx.strokeStyle = '#a54f35';
+    ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,240,210,0.32)';
+    ctx.lineWidth = Math.max(2, 0.068 * scale);
+    ctx.beginPath();
+    ctx.moveTo(cx - wallW * 0.33, wallTop - roofH * 0.12);
+    ctx.quadraticCurveTo(cx, wallTop - roofH * 0.62, cx + wallW * 0.33, wallTop - roofH * 0.12);
+    ctx.stroke();
+
+    if (solved) {
+      // Домик после разгадки: большое окошко с зелёной галочкой.
+      const faceY = wallTop + wallH * 0.42;
+      const r = 0.69 * scale;
+      ellipse(ctx, cx, faceY, r + 0.12 * scale, r + 0.12 * scale, '#fff8e7');
+      ctx.lineWidth = Math.max(3, 0.105 * scale);
+      ctx.strokeStyle = '#7bbf7f';
+      ctx.beginPath();
+      ctx.arc(cx, faceY, r + 0.12 * scale, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.strokeStyle = '#3f9a58';
+      ctx.lineWidth = Math.max(3.5, 0.15 * scale);
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.beginPath();
+      ctx.moveTo(cx - r * 0.5, faceY);
+      ctx.lineTo(cx - r * 0.12, faceY + r * 0.38);
+      ctx.lineTo(cx + r * 0.55, faceY - r * 0.36);
+      ctx.stroke();
+    } else {
+      const faceY = wallTop + wallH * 0.4;
+      const r = 0.78 * scale;
+      ellipse(ctx, cx, faceY, r + 0.11 * scale, r + 0.11 * scale, '#fff8e7');
+      ctx.lineWidth = Math.max(3, 0.15 * scale);
+      ctx.strokeStyle = wrong ? '#e07a5f' : active ? '#f0b23c' : '#c99a5b';
+      ctx.beginPath();
+      ctx.arc(cx, faceY, r + 0.11 * scale, 0, Math.PI * 2);
+      ctx.stroke();
+      drawOptionFace(ctx, option, gate.optionStyle === 'picture', cx, faceY, r);
+      if (gate.optionStyle === 'picture') {
+        drawOptionLabel(ctx, option.label, cx, groundY - 0.27 * scale, scale, 1.25);
+      }
+    }
+
+    // Травинки и цветочек у основания.
+    ctx.strokeStyle = '#6cba70';
+    ctx.lineWidth = Math.max(1.8, 0.068 * scale);
+    ctx.lineCap = 'round';
+    for (const side of [-1, 1]) {
+      ctx.beginPath();
+      ctx.moveTo(cx + side * wallW * 0.48, groundY);
+      ctx.quadraticCurveTo(
+        cx + side * wallW * 0.55,
+        groundY - 0.3 * scale,
+        cx + side * wallW * 0.62 + (quiet ? 0 : Math.sin(time * 2 + pos.x + side) * 0.045 * scale),
+        groundY - 0.42 * scale
+      );
+      ctx.stroke();
+    }
+    if (!solved) {
+      ellipse(ctx, cx - wallW * 0.44, groundY - 0.135 * scale, 0.135 * scale, 0.135 * scale, '#ffd166');
+      ellipse(ctx, cx - wallW * 0.44, groundY - 0.135 * scale, 0.06 * scale, 0.06 * scale, '#fff8e1');
+    }
+
+    // Подсказка у домика, к которому подошёл игрок: остановись и прыгни.
+    if (!solved && active && Math.abs(sim.player.x - pos.x) <= 1.9) {
+      const bob = quiet ? 0 : Math.sin(time * 5) * 0.12 * scale;
+      const cueY = wallTop - roofH * 0.62 - 0.5 * scale + bob;
+      ellipse(ctx, cx, cueY, 0.36 * scale, 0.36 * scale, '#fff3cf');
+      ctx.lineWidth = Math.max(3, 0.105 * scale);
+      ctx.strokeStyle = '#f0b23c';
+      ctx.beginPath();
+      ctx.arc(cx, cueY, 0.36 * scale, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.strokeStyle = '#c07a19';
+      ctx.lineWidth = Math.max(3.5, 0.135 * scale);
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.beginPath();
+      ctx.moveTo(cx - 0.15 * scale, cueY + 0.06 * scale);
+      ctx.lineTo(cx, cueY - 0.12 * scale);
+      ctx.lineTo(cx + 0.15 * scale, cueY + 0.06 * scale);
+      ctx.stroke();
+    }
+  }
 }
 
 function drawVineGate(
@@ -1428,6 +1828,20 @@ export function renderAdventureScene(
         drawMergeGate(ctx, s, sim, i, glade, gate, time, quiet);
       }
       drawVineGate(ctx, s, glade, sim.gates[i], time, quiet);
+    } else if (gate.kind === 'bubble') {
+      if (gx > -10 * m.scale && gx < m.w + 10 * m.scale) {
+        drawWorldBubbleOptions(ctx, s, sim, i, glade, gate, time, quiet);
+      }
+      if (gx > -6 * m.scale && gx < m.w + 6 * m.scale) {
+        drawVineGate(ctx, s, glade, sim.gates[i], time, quiet);
+      }
+    } else if (gate.kind === 'dweller') {
+      if (gx > -10 * m.scale && gx < m.w + 10 * m.scale) {
+        drawWorldDwellerHouses(ctx, s, sim, i, glade, gate, time, quiet);
+      }
+      if (gx > -6 * m.scale && gx < m.w + 6 * m.scale) {
+        drawVineGate(ctx, s, glade, sim.gates[i], time, quiet);
+      }
     } else if (gx > -6 * m.scale && gx < m.w + 6 * m.scale) {
       drawVineGate(ctx, s, glade, sim.gates[i], time, quiet);
     }

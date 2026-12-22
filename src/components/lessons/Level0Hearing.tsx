@@ -6,6 +6,7 @@ import { getSyllableDotCount, LearnerState, orderItemsBySrs } from '../../engine
 import { StoryIllustration } from '../StoryIllustration';
 import { scrollPageToTop } from '../../utils/scroll';
 import { playUiChime, speakRussian } from '../../utils/speech';
+import { nextPraisePhrase } from '../../utils/praise';
 import { LessonProgressDots } from './LessonProgressDots';
 import { LessonStepCompleteCard, LessonSubNav } from './LessonSubNav';
 
@@ -159,7 +160,7 @@ export const Level0Hearing: React.FC<Level0HearingProps> = ({
 
     if (isCorrect) {
       playUiChime('success');
-      speakRussian('Молодец! Верно!', soundEnabled, 0.9, 'sentence');
+      speakRussian(nextPraisePhrase(), soundEnabled, 0.92, 'sentence');
       setFeedback({ kind: 'success', text: 'Верно!' });
       onAttempt({
         itemId: task.itemIdForMastery,

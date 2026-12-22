@@ -279,7 +279,7 @@ export const JourneyMapView: React.FC<JourneyMapViewProps> = ({
                 Букварь с Умкой
               </div>
               <div className="text-xs font-semibold leading-snug text-slate-600">
-                Первые звуки, гласные и первые слова по шагам · пройдено {Math.min(8, state.primerCourse.completedLessonNumbers.length)} из 8
+                Первые звуки, буквы и слова по шагам · пройдено {Math.min(8, state.primerCourse.completedLessonNumbers.length)} из 8
               </div>
             </div>
           </div>

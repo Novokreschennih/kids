@@ -1,6 +1,7 @@
 import type { IllustrationKey } from './curriculum';
 import {
   buildPilotLessonContent,
+  getLegacyPrimerLetterForLesson,
   getPrimerLesson,
   type PilotPictureOption,
   type PrimerLessonSpec,
@@ -9,16 +10,17 @@ import {
 /**
  * «Приключение: Тропа Умки» — игровой режим-платформер внутри «Слогомира».
  *
- * Глава 1 (поляны 1–8) собирается из пилотных уроков букваря (гласные и М).
- * Глава 2 (поляны 9–15) знакомит с первыми согласными (П, Б, Н, Т, В, Д) и поляной повторения.
- * Глава 3 (поляны 16–22) открывает слова и слоги (Я, С, Е, К, Ф, Г, Х).
- * Глава 4 (поляны 23–29) закрепляет слоги и вводит З, Ш, Ж, Л, Р с первыми крупными словами.
- * Глава 5 (поляны 30–36) открывает редкие буквы (Ё, Й, Ч, Щ, Ц, Ю) и короткие тексты.
- * Глава 6 (поляны 37–40) завершает алфавит (Ь, Ъ) и итоговые поляны чтения,
+ * Глава 1 (поляны 1–8) собирается из пилотных уроков букваря:
+ * подготовка, А, М, П, Б, Д, Е, О — семья и первые слова.
+ * Глава 2 (поляны 9–15) — У, И, Т, Н, К, С и первые бытовые слова.
+ * Глава 3 (поляны 16–22) — В, Ы, Л, Р, Я, Э, Г.
+ * Глава 4 (поляны 23–29) — повторение, З, Ш, Ж, Ф, Х.
+ * Глава 5 (поляны 30–36) — Ё, Й, Ч, Щ, Ц, Ю и короткие тексты.
+ * Глава 6 (поляны 37–40) — Ь, Ъ и итоговые поляны чтения,
  * используя строго уже изученные буквы и готовые локальные озвучки.
  */
 
-export const ADVENTURE_COURSE_VERSION = 1;
+export const ADVENTURE_COURSE_VERSION = 2;
 export const ADVENTURE_LEVEL_COUNT = 40;
 export const ADVENTURE_MAX_ACORNS = 4;
 
@@ -49,32 +51,32 @@ export const ADVENTURE_STORY_INTRO = {
 export const ADVENTURE_CHAPTERS: readonly AdventureChapterMeta[] = [
   {
     id: 1,
-    title: 'Глава 1 · Звуки и гласные',
-    subtitle: 'Поляны 1–8: слух, гласные А, О, У, И, Ы, Э и первая согласная М',
+    title: 'Глава 1 · Первые буквы и слова',
+    subtitle: 'Поляны 1–8: подготовка, А, М, П, Б, Д, Е, О — МАМА, ПАПА, БАБА, ДЕДА, ДОМ',
     storyGoal: 'Зажечь фонарики звуков в утреннем лесу',
     storyRewardTitle: 'Фонарик первых звуков',
     storyRewardEmoji: '🏮',
     storyParagraph:
-      'В утреннем лесу погасли фонарики, и тропинка спряталась в тумане. Когда Тиша слушает первые звуки и поёт гласные с Умкой, фонарики один за другим загораются тёплым светом!',
-    storyCompleteText: 'Фонарик зажёгся! Теперь утренняя тропа светится первыми звуками и гласными.',
+      'В утреннем лесу погасли фонарики, и тропинка спряталась в тумане. Когда Тиша слушает первые звуки, находит буквы и читает слова о маме, папе, бабе и деде, фонарики один за другим загораются тёплым светом!',
+    storyCompleteText: 'Фонарик зажёгся! Теперь утренняя тропа светится первыми звуками и словами.',
     levelNumbers: [1, 2, 3, 4, 5, 6, 7, 8],
   },
   {
     id: 2,
-    title: 'Глава 2 · Первые согласные',
-    subtitle: 'Поляны 9–15: буквы П, Б, Н, Т, В, Д, мосты-слоги и большое повторение',
+    title: 'Глава 2 · Первые слова',
+    subtitle: 'Поляны 9–15: буквы У, И, Т, Н, К, С и слова ТУТ, НЕТ, КОТ, СОК',
     storyGoal: 'Починить мосты дружбы через лесной ручей',
     storyRewardTitle: 'Ключик от мостов',
     storyRewardEmoji: '🌉',
     storyParagraph:
-      'Весенний ручей размыл тропу к книжной поляне. Новые согласные помогают Тише сложить крепкие мосты-слоги, чтобы перебраться на другой берег и добыть Ключик от мостов.',
-    storyCompleteText: 'Все мосты-слоги крепко стоят! Путь к книжной поляне открыт.',
+      'Весенний ручей размыл тропу к книжной поляне. Новые буквы помогают Тише складывать слова и строить крепкие мостики, чтобы перебраться на другой берег и добыть Ключик от мостов.',
+    storyCompleteText: 'Все мосты-слова крепко стоят! Путь к книжной поляне открыт.',
     levelNumbers: [9, 10, 11, 12, 13, 14, 15],
   },
   {
     id: 3,
     title: 'Глава 3 · Слова и слоги',
-    subtitle: 'Поляны 16–22: буквы Я, С, Е, К, Ф, Г, Х и чтение коротких слов',
+    subtitle: 'Поляны 16–22: буквы В, Ы, Л, Р, Я, Э, Г и чтение коротких слов',
     storyGoal: 'Собрать потерянные страницы лесной сказки',
     storyRewardTitle: 'Свиток слов',
     storyRewardEmoji: '📜',
@@ -85,8 +87,8 @@ export const ADVENTURE_CHAPTERS: readonly AdventureChapterMeta[] = [
   },
   {
     id: 4,
-    title: 'Глава 4 · Предложения и сонорные',
-    subtitle: 'Поляны 23–29: повторение, буквы З, Ш, Ж, Л, Р и любимые слова букваря',
+    title: 'Глава 4 · Предложения и звонкие буквы',
+    subtitle: 'Поляны 23–29: повторение, буквы З, Ш, Ж, Ф, Х и любимые слова букваря',
     storyGoal: 'Принести угощения друзьям на лесной пикник',
     storyRewardTitle: 'Корзинка дружбы',
     storyRewardEmoji: '🧺',
@@ -140,6 +142,22 @@ export function getAdventureStoryFullText(): string {
   return [ADVENTURE_STORY_INTRO.spokenText, ...chapterLines].join(' ');
 }
 
+export function getAdventureStoryIntroText(): string {
+  return ADVENTURE_STORY_INTRO.spokenText;
+}
+
+export function getAdventureChapterStoryText(chapterId: number): string {
+  const chapter =
+    ADVENTURE_CHAPTERS.find((item) => item.id === chapterId) ?? ADVENTURE_CHAPTERS[0];
+  return `${chapter.storyRewardTitle}. ${chapter.storyParagraph}`;
+}
+
+export function getAdventureChapterCompleteText(chapterId: number): string {
+  const chapter =
+    ADVENTURE_CHAPTERS.find((item) => item.id === chapterId) ?? ADVENTURE_CHAPTERS[0];
+  return chapter.storyCompleteText;
+}
+
 export interface AdventurePromptAudioPart {
   text: string;
   kind: 'phoneme' | 'syllable' | 'word' | 'sentence';
@@ -162,9 +180,8 @@ export interface AdventureOption {
   correct: boolean;
 }
 
-export interface AdventureChoiceGate {
+export interface AdventureOptionBase {
   id: string;
-  kind: 'choice';
   topic: Exclude<AdventureGateTopic, 'merge'>;
   prompt: string;
   /** Опциональная последовательность локальных клипов для составных заданий. */
@@ -174,6 +191,20 @@ export interface AdventureChoiceGate {
   /** true, если все надписи-варианты читаются из уже изученных букв урока. */
   requiresReading: boolean;
 }
+
+export interface AdventureChoiceGate extends AdventureOptionBase {
+  kind: 'choice';
+}
+
+/**
+ * Ворота-действие в мире пилота: «bubble» — фонарик-ответ, в который нужно
+ * прыгнуть; «dweller» — домик жителя, у которого нужно остановиться и прыгнуть.
+ */
+export interface AdventureWorldPickGate extends AdventureOptionBase {
+  kind: 'bubble' | 'dweller';
+}
+
+export type AdventureOptionGate = AdventureChoiceGate | AdventureWorldPickGate;
 
 export interface AdventureMergeGate {
   id: string;
@@ -185,7 +216,13 @@ export interface AdventureMergeGate {
   requiresReading: boolean;
 }
 
-export type AdventureGate = AdventureChoiceGate | AdventureMergeGate;
+export type AdventureGate = AdventureOptionGate | AdventureMergeGate;
+
+export function isAdventureWorldPickGate(
+  gate: AdventureGate | null | undefined
+): gate is AdventureWorldPickGate {
+  return gate?.kind === 'bubble' || gate?.kind === 'dweller';
+}
 
 export interface AdventureLevelSpec {
   levelNumber: number;
@@ -212,7 +249,7 @@ interface AdventureLevelMeta {
   lastGate: LastGateSource;
 }
 
-const LEVEL_META: AdventureLevelMeta[] = [
+const LEGACY_LEVEL_META: AdventureLevelMeta[] = [
   {
     levelNumber: 1,
     title: 'Поляна первых звуков',
@@ -502,6 +539,158 @@ const LEVEL_META: AdventureLevelMeta[] = [
   },
 ];
 
+const LEGACY_LEVEL_META_BY_LEVEL = new Map<number, AdventureLevelMeta>(
+  LEGACY_LEVEL_META.map((meta) => [meta.levelNumber, meta])
+);
+
+const LEGACY_LESSON_BY_LETTER = new Map<string, number>();
+for (let lesson = 1; lesson <= 40; lesson++) {
+  const letter = getLegacyPrimerLetterForLesson(lesson);
+  if (letter) LEGACY_LESSON_BY_LETTER.set(letter, lesson);
+}
+
+/** Карта: новая буква → ключ старого набора ворот (плюс новые наборы для У, И, Ы, Э). */
+const reviewConfigKey = (lessonNumber: number): number => (lessonNumber === 15 ? 115 : lessonNumber);
+
+const CHAPTER_TWO_CONFIG_KEY_BY_LETTER: Record<string, number> = {
+  У: 109,
+  И: 110,
+  Ы: 117,
+  Э: 121,
+};
+for (const [letter, oldLesson] of LEGACY_LESSON_BY_LETTER.entries()) {
+  if (oldLesson >= 9 && !CHAPTER_TWO_CONFIG_KEY_BY_LETTER[letter]) {
+    CHAPTER_TWO_CONFIG_KEY_BY_LETTER[letter] = oldLesson;
+  }
+}
+
+const NEW_FIRST_CHAPTER_META: Record<number, AdventureLevelMeta> = {
+  2: {
+    levelNumber: 2,
+    title: 'Поляна буквы А',
+    subtitle: 'Поём «ааа» и находим букву А среди похожих',
+    theme: 'forest',
+    syllableSource: 'quiz',
+    lastGate: 'comprehension',
+  },
+  3: {
+    levelNumber: 3,
+    title: 'Поляна буквы М',
+    subtitle: 'Собираем слог МА и читаем первое слово МАМА',
+    theme: 'glade',
+    syllableSource: 'merge',
+    lastGate: 'review',
+  },
+  4: {
+    levelNumber: 4,
+    title: 'Поляна буквы П',
+    subtitle: 'Короткий звук «п», слог ПА и слово ПАПА',
+    theme: 'meadow',
+    syllableSource: 'merge',
+    lastGate: 'review',
+  },
+  5: {
+    levelNumber: 5,
+    title: 'Поляна буквы Б',
+    subtitle: 'Звонкий звук «б», слог БА и слово БАБА',
+    theme: 'forest',
+    syllableSource: 'merge',
+    lastGate: 'review',
+  },
+  6: {
+    levelNumber: 6,
+    title: 'Поляна буквы Д',
+    subtitle: 'Звук «д», слог ДА и короткие слова ДА, ДАМ',
+    theme: 'hill',
+    syllableSource: 'merge',
+    lastGate: 'review',
+  },
+  7: {
+    levelNumber: 7,
+    title: 'Поляна буквы Е',
+    subtitle: 'Буква Е смягчает согласные: ДЕДА, ЕДА, МЕД, ЕМ',
+    theme: 'glade',
+    syllableSource: 'quiz',
+    lastGate: 'review',
+  },
+  8: {
+    levelNumber: 8,
+    title: 'Поляна буквы О',
+    subtitle: 'Звук «ооо», слог ДО и слова ДОМ, ДОМА, ОБЕД',
+    theme: 'meadow',
+    syllableSource: 'quiz',
+    lastGate: 'review',
+  },
+};
+
+const NEW_REVIEW_META: Record<number, AdventureLevelMeta> = {
+  15: {
+    levelNumber: 15,
+    title: 'Большая поляна повторения',
+    subtitle: 'Повторяем А, М, П, Б, Д, Е, О, У, И, Т, Н, К, С и читаем первые слова',
+    theme: 'meadow',
+    lastGate: 'review',
+  },
+  23: {
+    levelNumber: 23,
+    title: 'Поляна слов и слогов',
+    subtitle: 'Повторяем В, Ы, Л, Р, Я, Э, Г и закрепляем слоги',
+    theme: 'hill',
+    lastGate: 'review',
+  },
+  29: {
+    levelNumber: 29,
+    title: 'Большая поляна предложений',
+    subtitle: 'Закрепляем З, Ш, Ж, Ф, Х и читаем длинные слова',
+    theme: 'meadow',
+    lastGate: 'review',
+  },
+};
+
+function buildOrderedLevelMeta(): AdventureLevelMeta[] {
+  const legacyByLetter = new Map<string, AdventureLevelMeta>();
+  for (const [letter, oldLesson] of LEGACY_LESSON_BY_LETTER.entries()) {
+    const oldMeta = LEGACY_LEVEL_META_BY_LEVEL.get(oldLesson);
+    if (oldMeta) legacyByLetter.set(letter, oldMeta);
+  }
+  const ordered: AdventureLevelMeta[] = [];
+  for (let levelNumber = 1; levelNumber <= 40; levelNumber++) {
+    if (levelNumber === 1) {
+      ordered.push({ ...LEGACY_LEVEL_META_BY_LEVEL.get(1)!, levelNumber });
+      continue;
+    }
+    if (NEW_FIRST_CHAPTER_META[levelNumber]) {
+      ordered.push(NEW_FIRST_CHAPTER_META[levelNumber]);
+      continue;
+    }
+    if (NEW_REVIEW_META[levelNumber]) {
+      ordered.push(NEW_REVIEW_META[levelNumber]);
+      continue;
+    }
+    const letter = getPrimerLesson(levelNumber)?.targetLetter ?? null;
+    if (letter) {
+      const oldMeta = legacyByLetter.get(letter);
+      if (oldMeta) {
+        ordered.push({
+          ...oldMeta,
+          levelNumber,
+          subtitle:
+            letter === 'Р'
+              ? 'Звук «ррр», мост РА и слова РАМА, РЫБА, РУКА'
+              : oldMeta.subtitle,
+        });
+        continue;
+      }
+    }
+    const legacy = LEGACY_LEVEL_META_BY_LEVEL.get(levelNumber);
+    if (!legacy) throw new Error(`Missing adventure metadata for level ${levelNumber}`);
+    ordered.push({ ...legacy, levelNumber });
+  }
+  return ordered;
+}
+
+const LEVEL_META: AdventureLevelMeta[] = buildOrderedLevelMeta();
+
 function fromPictureOptions(options: PilotPictureOption[]): AdventureOption[] {
   return options.map((option) => ({
     id: option.id,
@@ -525,6 +714,41 @@ function buildChoiceGate(
   return { id, kind: 'choice', topic, prompt, promptAudioParts, optionStyle, options, requiresReading };
 }
 
+/**
+ * Пилот мировых заданий на полянах 1–3: варианты ответа вынесены в мир.
+ * Чередуем фонарики («bubble») и домики жителей («dweller»).
+ */
+const PILOT_WORLD_GATE_KINDS: Record<number, readonly ('bubble' | 'dweller')[]> = {
+  1: ['bubble', 'dweller', 'bubble'],
+  2: ['bubble', 'dweller', 'bubble', 'dweller'],
+  3: ['bubble', 'dweller', 'bubble', 'dweller'],
+};
+
+function toWorldPickGate(
+  gate: AdventureChoiceGate,
+  kind: 'bubble' | 'dweller'
+): AdventureWorldPickGate {
+  return {
+    id: gate.id,
+    kind,
+    topic: gate.topic,
+    prompt: gate.prompt,
+    promptAudioParts: gate.promptAudioParts,
+    optionStyle: gate.optionStyle,
+    options: gate.options,
+    requiresReading: gate.requiresReading,
+  };
+}
+
+function applyPilotWorldGates(levelNumber: number, gates: AdventureGate[]): AdventureGate[] {
+  const kinds = PILOT_WORLD_GATE_KINDS[levelNumber];
+  if (!kinds) return gates;
+  return gates.map((gate, index) => {
+    const kind = kinds[index];
+    return kind && gate.kind === 'choice' ? toWorldPickGate(gate, kind) : gate;
+  });
+}
+
 function buildTextOptions(choices: string[], correctChoice: string, prefix: string): AdventureOption[] {
   return choices.map((choice, index) => ({
     id: `${prefix}_${index}`,
@@ -542,6 +766,125 @@ function buildChapterTwoLevel(meta: AdventureLevelMeta): AdventureLevelSpec | nu
   const mergePrompt = 'Протяни звук и прочитай слог.';
 
   const configs: Record<number, AdventureGate[]> = {
+    115: [
+      buildChoiceGate('gate_sound', 'sound', 'Какое слово начинается со звука «к»?', 'picture', [
+        { id: 's115_cat', label: 'Кот', emoji: '🐱', iconKey: 'cat', audioText: 'кот', correct: true },
+        { id: 's115_mom', label: 'Мама', emoji: '👩', iconKey: 'mom', audioText: 'мама', correct: false },
+        { id: 's115_house', label: 'Дом', emoji: '🏠', iconKey: 'house', audioText: 'дом', correct: false },
+      ], false),
+      buildChoiceGate('gate_letter', 'letter', 'Найди букву К.', 'text', buildTextOptions(['К', 'С', 'О'], 'К', 'l115'), false),
+      buildChoiceGate(
+        'gate_syllable',
+        'syllable',
+        'Найди слово «КОТ»',
+        'text',
+        buildTextOptions(['КОТ', 'СОК', 'ДОМ'], 'КОТ', 'sy115'),
+        true
+      ),
+      buildChoiceGate(
+        'gate_final',
+        'review',
+        'Найди слово «МАМА»',
+        'text',
+        buildTextOptions(['МАМА', 'ПАПА', 'БАБА'], 'МАМА', 'f115'),
+        true
+      ),
+    ],
+    109: [
+      buildChoiceGate('gate_sound', 'sound', 'Какое слово начинается со звука «ууу»?', 'picture', [
+        { id: 's109_snail', label: 'Улитка', emoji: '🐌', audioText: 'улитка', correct: true },
+        { id: 's109_cat', label: 'Кот', emoji: '🐱', iconKey: 'cat', audioText: 'кот', correct: false },
+        { id: 's109_house', label: 'Дом', emoji: '🏠', iconKey: 'house', audioText: 'дом', correct: false },
+      ], false),
+      buildChoiceGate('gate_letter', 'letter', 'Найди букву У.', 'text', buildTextOptions(['У', 'А', 'О'], 'У', 'l109'), false),
+      { id: 'gate_merge', kind: 'merge', topic: 'merge', prompt: mergePrompt, parts: ['М', 'У'], result: 'МУ', requiresReading: true },
+      buildChoiceGate(
+        'gate_final',
+        'review',
+        'Найди слово «УМ»',
+        'text',
+        buildTextOptions(['УМ', 'АУ', 'МА'], 'УМ', 'f109'),
+        true,
+        [
+          { text: 'Прочитай слово целиком.', kind: 'sentence' },
+          { text: 'ум', kind: 'word' },
+        ]
+      ),
+    ],
+    110: [
+      buildChoiceGate('gate_sound', 'sound', 'Какое слово начинается со звука «иии»?', 'picture', [
+        { id: 's110_needle', label: 'Игла', emoji: '🪡', audioText: 'игла', correct: true },
+        { id: 's110_cat', label: 'Кот', emoji: '🐱', iconKey: 'cat', audioText: 'кот', correct: false },
+        { id: 's110_house', label: 'Дом', emoji: '🏠', iconKey: 'house', audioText: 'дом', correct: false },
+      ], false),
+      buildChoiceGate('gate_letter', 'letter', 'Найди букву И.', 'text', buildTextOptions(['И', 'У', 'М'], 'И', 'l110'), false),
+      { id: 'gate_merge', kind: 'merge', topic: 'merge', prompt: mergePrompt, parts: ['М', 'И'], result: 'МИ', requiresReading: true },
+      buildChoiceGate(
+        'gate_final',
+        'review',
+        'Найди слово «МИ»',
+        'text',
+        buildTextOptions(['МИ', 'МА', 'МУ'], 'МИ', 'f110'),
+        true,
+        [
+          { text: 'Прочитай слоги.', kind: 'sentence' },
+          { text: 'ми', kind: 'syllable' },
+        ]
+      ),
+    ],
+    117: [
+      buildChoiceGate('gate_sound', 'sound', 'В каком слове слышно «ыыы»?', 'picture', [
+        { id: 's117_soap', label: 'Мыло', emoji: '🧼', iconKey: 'soap', audioText: 'мыло', correct: true },
+        { id: 's117_house', label: 'Дом', emoji: '🏠', iconKey: 'house', audioText: 'дом', correct: false },
+        { id: 's117_cat', label: 'Кот', emoji: '🐱', iconKey: 'cat', audioText: 'кот', correct: false },
+      ], false),
+      buildChoiceGate('gate_letter', 'letter', 'Найди букву Ы.', 'text', buildTextOptions(['Ы', 'И', 'У'], 'Ы', 'l117'), false),
+      { id: 'gate_merge', kind: 'merge', topic: 'merge', prompt: mergePrompt, parts: ['М', 'Ы'], result: 'МЫ', requiresReading: true },
+      buildChoiceGate(
+        'gate_final',
+        'review',
+        'Найди слово «СЫН»',
+        'text',
+        buildTextOptions(['СЫН', 'СОН', 'КОТ'], 'СЫН', 'f117'),
+        true,
+        [
+          { text: 'Прочитай слово целиком.', kind: 'sentence' },
+          { text: 'сын', kind: 'word' },
+        ]
+      ),
+    ],
+    121: [
+      buildChoiceGate('gate_sound', 'sound', 'Какое слово начинается со звука «эээ»?', 'picture', [
+        { id: 's121_echo', label: 'Эхо', emoji: '🏔️', audioText: 'эхо', correct: true },
+        { id: 's121_mom', label: 'Мама', emoji: '👩', iconKey: 'mom', audioText: 'мама', correct: false },
+        { id: 's121_fish', label: 'Рыба', emoji: '🐟', iconKey: 'fish', audioText: 'рыба', correct: false },
+      ], false),
+      buildChoiceGate('gate_letter', 'letter', 'Найди букву Э.', 'text', buildTextOptions(['Э', 'О', 'Е'], 'Э', 'l121'), false),
+      buildChoiceGate(
+        'gate_syllable',
+        'syllable',
+        'Найди слово «ЭТО»',
+        'text',
+        buildTextOptions(['ЭТО', 'ЭТА', 'ЭТИ'], 'ЭТО', 'sy121'),
+        true,
+        [
+          { text: 'Прочитай слово.', kind: 'sentence' },
+          { text: 'это', kind: 'word' },
+        ]
+      ),
+      buildChoiceGate(
+        'gate_final',
+        'review',
+        'Найди слово «ЭТИ»',
+        'text',
+        buildTextOptions(['ЭТИ', 'ЭТО', 'ЭТА'], 'ЭТИ', 'f121'),
+        true,
+        [
+          { text: 'Прочитай слово целиком.', kind: 'sentence' },
+          { text: 'эти', kind: 'word' },
+        ]
+      ),
+    ],
     9: [
       buildChoiceGate('gate_sound', 'sound', 'Найди звук п', 'text', buildTextOptions(['П', 'Б', 'Т'], 'П', 's9'), false),
       buildChoiceGate('gate_letter', 'letter', 'Найди букву П.', 'text', buildTextOptions(['Н', 'П', 'Г'], 'П', 'l9'), false),
@@ -714,7 +1057,7 @@ function buildChapterTwoLevel(meta: AdventureLevelMeta): AdventureLevelSpec | nu
         'review',
         'Найди слово «НОС»',
         'text',
-        buildTextOptions(['НОС', 'ДОМ', 'ВОДА'], 'НОС', 'f17'),
+        buildTextOptions(['НОС', 'ДОМ', 'СОК'], 'НОС', 'f17'),
         true,
         [
           { text: 'Прочитай слово целиком.', kind: 'sentence' },
@@ -952,7 +1295,7 @@ function buildChapterTwoLevel(meta: AdventureLevelMeta): AdventureLevelSpec | nu
         'review',
         'Найди слово «РАМА»',
         'text',
-        buildTextOptions(['РАМА', 'РЫБА', 'АРБУЗ'], 'РАМА', 'f28'),
+        buildTextOptions(['РАМА', 'РЫБА', 'НОРА'], 'РАМА', 'f28'),
         true,
         [
           { text: 'Прочитай слово целиком.', kind: 'sentence' },
@@ -1268,7 +1611,10 @@ function buildChapterTwoLevel(meta: AdventureLevelMeta): AdventureLevelSpec | nu
     ],
   };
 
-  const gates = configs[lessonNumber];
+  const configKey = letter
+    ? (CHAPTER_TWO_CONFIG_KEY_BY_LETTER[letter] ?? lessonNumber)
+    : reviewConfigKey(lessonNumber);
+  const gates = configs[configKey];
   if (!gates) return null;
 
   return {
@@ -1346,7 +1692,7 @@ function buildAdventureLevelInternal(meta: AdventureLevelMeta): AdventureLevelSp
       letter: null,
       theme: meta.theme,
       spec,
-      gates,
+      gates: applyPilotWorldGates(lessonNumber, gates),
     };
   }
 
@@ -1443,7 +1789,7 @@ function buildAdventureLevelInternal(meta: AdventureLevelMeta): AdventureLevelSp
     letter,
     theme: meta.theme,
     spec,
-    gates,
+    gates: applyPilotWorldGates(lessonNumber, gates),
   };
 }
 
@@ -1470,7 +1816,7 @@ export function getAdventureLevel(levelNumber: number): AdventureLevelSpec | nul
   return buildAdventureLevel(levelNumber);
 }
 
-export function getCorrectOption(gate: AdventureChoiceGate): AdventureOption {
+export function getCorrectOption(gate: AdventureOptionGate): AdventureOption {
   return gate.options.find((option) => option.correct) ?? gate.options[0];
 }
 

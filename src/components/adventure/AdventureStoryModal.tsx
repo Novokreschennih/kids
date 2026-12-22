@@ -3,9 +3,16 @@ import { BookOpen, Play, Square, Volume2, X } from 'lucide-react';
 import {
   ADVENTURE_CHAPTERS,
   ADVENTURE_STORY_INTRO,
-  getAdventureStoryFullText,
+  getAdventureChapterCompleteText,
+  getAdventureChapterStoryText,
+  getAdventureStoryIntroText,
 } from '../../engine/adventure';
-import { speakRussian, stopActiveSpeech, subscribeSpeechStatus } from '../../utils/speech';
+import {
+  getLocalSpeechClipPath,
+  playLocalSpeechSequence,
+  stopActiveSpeech,
+  subscribeSpeechStatus,
+} from '../../utils/speech';
 import { StoryIllustration } from '../StoryIllustration';
 import { UmkaAvatar } from '../UmkaAvatar';
 
@@ -66,7 +73,7 @@ export const AdventureStoryModal: React.FC<AdventureStoryModalProps> = ({
     }
   }, [focusChapterId]);
 
-  const toggleSpeak = (key: string, text: string) => {
+  const toggleSpeak = (key: string, texts: string[]) => {
     if (!soundEnabled) return;
     if (speakingKeyRef.current === key) {
       stopActiveSpeech();
@@ -74,10 +81,24 @@ export const AdventureStoryModal: React.FC<AdventureStoryModalProps> = ({
       setSpeakingKey(null);
       return;
     }
+    const paths = texts
+      .map((text) => getLocalSpeechClipPath(text, 'sentence'))
+      .filter((path): path is string => Boolean(path));
+    if (paths.length === 0) return;
     speakingKeyRef.current = key;
     setSpeakingKey(key);
-    speakRussian(text, true, 0.9, 'sentence');
+    void playLocalSpeechSequence(paths, true);
   };
+
+  const allStoryTexts = [
+    getAdventureStoryIntroText(),
+    ...ADVENTURE_CHAPTERS.flatMap((chapter) => {
+      const earned = chapter.levelNumbers.every((n) => completedLevels.includes(n));
+      return earned
+        ? [getAdventureChapterStoryText(chapter.id), getAdventureChapterCompleteText(chapter.id)]
+        : [getAdventureChapterStoryText(chapter.id)];
+    }),
+  ];
 
   return (
     <div
@@ -147,7 +168,7 @@ export const AdventureStoryModal: React.FC<AdventureStoryModalProps> = ({
                   type="button"
                   data-testid="adventure-story-listen-all"
                   disabled={!soundEnabled}
-                  onClick={() => toggleSpeak('all', getAdventureStoryFullText())}
+                  onClick={() => toggleSpeak('all', allStoryTexts)}
                   className="btn-toy inline-flex min-h-10 items-center gap-1.5 rounded-2xl border-b-4 border-sky-700 bg-sky-500 px-4 py-1.5 text-xs font-extrabold text-white hover:bg-sky-600 disabled:opacity-50 cursor-pointer"
                 >
                   {speakingKey === 'all' ? (
@@ -166,7 +187,7 @@ export const AdventureStoryModal: React.FC<AdventureStoryModalProps> = ({
                   type="button"
                   data-testid="adventure-story-listen-intro"
                   disabled={!soundEnabled}
-                  onClick={() => toggleSpeak('intro', ADVENTURE_STORY_INTRO.spokenText)}
+                  onClick={() => toggleSpeak('intro', [getAdventureStoryIntroText()])}
                   className="inline-flex min-h-10 items-center gap-1.5 rounded-2xl border-2 border-[#DFC99B] bg-white px-3.5 py-1.5 text-xs font-extrabold text-slate-800 hover:border-sky-400 disabled:opacity-50 cursor-pointer"
                 >
                   {speakingKey === 'intro' ? (
@@ -259,9 +280,12 @@ export const AdventureStoryModal: React.FC<AdventureStoryModalProps> = ({
                       onClick={() =>
                         toggleSpeak(
                           key,
-                          `${chapter.storyRewardTitle}. ${chapter.storyParagraph}${
-                            earned ? ` ${chapter.storyCompleteText}` : ''
-                          }`
+                          earned
+                            ? [
+                                getAdventureChapterStoryText(chapter.id),
+                                getAdventureChapterCompleteText(chapter.id),
+                              ]
+                            : [getAdventureChapterStoryText(chapter.id)]
                         )
                       }
                       aria-label={

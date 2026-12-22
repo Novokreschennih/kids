@@ -21,6 +21,7 @@ import {
   speakRussian,
   stopActiveSpeech,
 } from '../../utils/speech';
+import { nextPraisePhrase } from '../../utils/praise';
 import { StoryIllustration } from '../StoryIllustration';
 import { ConceptHint } from '../ConceptHint';
 import { LEVEL_CONCEPTS } from '../../engine/concepts';
@@ -186,7 +187,7 @@ export const Level1LetterPilot: React.FC<Level1LetterPilotProps> = ({
 
   const advanceTrial = () => {
     playUiChime('success');
-    speakRussian('Молодец! Верно!', soundEnabled, 0.9, 'sentence');
+    speakRussian(nextPraisePhrase(), soundEnabled, 0.92, 'sentence');
 
     if (trial + 1 < 3) {
       onUpdateLetterPilot({ ...progress, trials: trial + 1 });

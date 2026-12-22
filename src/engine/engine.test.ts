@@ -673,9 +673,10 @@ test('primer course defines 40 sequential lessons across 7 stages and all 33 let
   assert.equal(PRIMER_LESSONS.length, 40);
 
   const expectedSequence = [
-    'А', 'О', 'У', 'И', 'Ы', 'Э',
-    'М', 'П', 'Б', 'Н', 'Т', 'В', 'Д', 'Я', 'С',
-    'Е', 'К', 'Ф', 'Г', 'Х', 'З', 'Ш', 'Ж', 'Л', 'Р',
+    'А', 'М', 'П', 'Б', 'Д', 'Е', 'О',
+    'У', 'И', 'Т', 'Н', 'К', 'С',
+    'В', 'Ы', 'Л', 'Р', 'Я', 'Э', 'Г',
+    'З', 'Ш', 'Ж', 'Ф', 'Х',
     'Ё', 'Й', 'Ч', 'Щ', 'Ц', 'Ю', 'Ь', 'Ъ',
   ];
   assert.deepEqual([...PRIMER_LETTER_SEQUENCE], expectedSequence);
@@ -792,7 +793,7 @@ test('prep lesson 1 keeps one focus sound and lesson 4 uses only introduced lett
 
   const lesson4 = buildPilotLessonContent(4);
   assert.ok(lesson4);
-  assert.match(lesson4.wordStep.title.toLowerCase(), /ууу/);
+  assert.match(lesson4.wordStep.title.toLowerCase(), /папа/);
   assert.ok(
     lesson4.letterStep.letterChoices.every((letter) =>
       lesson4.spec.unlockedLetters.includes(letter)
@@ -803,7 +804,7 @@ test('prep lesson 1 keeps one focus sound and lesson 4 uses only introduced lett
 
 test('primerCourse state backfills safely for legacy states and completes lessons idempotently', () => {
   const fresh = createInitialLearnerState(10_000);
-  assert.equal(fresh.primerCourse.courseVersion, 1);
+  assert.equal(fresh.primerCourse.courseVersion, 2);
   assert.equal(fresh.primerCourse.currentLessonNumber, 1);
   assert.deepEqual(fresh.primerCourse.completedLessonNumbers, []);
 
@@ -812,6 +813,25 @@ test('primerCourse state backfills safely for legacy states and completes lesson
   const migrated = normalizeLearnerStateForToday(legacy as LearnerState, 20_000);
   assert.equal(migrated.primerCourse.currentLessonNumber, 1);
   assert.deepEqual(migrated.primerCourse.completedLessonNumbers, []);
+
+  // Старое сохранение с пройденными уроками 1–8 (подготовка + А,О,У,И,Ы,Э,М)
+  // переносит знакомые буквы в новый порядок: подготовка, А, М → дальше П.
+  const legacyCourse = normalizeLearnerStateForToday(
+    {
+      ...fresh,
+      primerCourse: {
+        courseVersion: 1,
+        currentLessonNumber: 8,
+        completedLessonNumbers: [1, 2, 3, 4, 5, 6, 7, 8],
+        currentStepIndex: 3,
+      },
+    },
+    25_000
+  );
+  assert.equal(legacyCourse.primerCourse.courseVersion, 2);
+  assert.deepEqual(legacyCourse.primerCourse.completedLessonNumbers, [1, 2, 3]);
+  assert.equal(legacyCourse.primerCourse.currentLessonNumber, 4);
+  assert.equal(legacyCourse.primerCourse.currentStepIndex, 0);
 
   const afterLesson1 = completePrimerLesson(migrated, 1);
   assert.equal(afterLesson1.primerCourse.currentLessonNumber, 2);

@@ -3,6 +3,7 @@ import {
   getAdventureLevel,
   type AdventureGate,
   type AdventureLevelSpec,
+  type AdventureOption,
 } from './adventure';
 
 /**
@@ -36,10 +37,23 @@ export const ADVENTURE_SIM = {
   acornRadiusY: 0.78,
   mushroomRadiusX: 0.7,
   mushroomTopY: 0.78,
+  /** Фонарики-ответы висят выше зоны обычного бега; нужен намеренный прыжок. */
+  bubbleRadiusX: 0.62,
+  bubbleRadiusY: 0.62,
+  bubbleHeight: 2.65,
+  /** Домик-ответ выбирается прыжком на месте рядом с ним. */
+  dwellerZoneHalf: 1.2,
+  dwellerStopSpeed: 1.4,
+  /** Крупные фонарики: шаг 3.4 тайла, крайний правый — в 4.0 тайла левее барьера. */
+  worldPickRightOffset: 4.0,
+  worldPickSpacing: 3.4,
+  /** Крупные домики (в 1.5 раза больше): плотный ряд, чтобы все три помещались в кадр. */
+  dwellerPickRightOffset: 3.1,
+  dwellerPickSpacing: 3.7,
   barrierHeight: 4.3,
   rows: 13,
   groundTop: 2,
-  gladeWidth: 13,
+  gladeWidth: 17,
   stretchWidth: 10,
   finishWidth: 7.5,
   startX: 1.8,
@@ -47,12 +61,19 @@ export const ADVENTURE_SIM = {
   mergePartOffsets: [4.4, 8.6] as [number, number],
 } as const;
 
+export interface AdventureWorldPickPosition {
+  x: number;
+  y: number;
+}
+
 export interface AdventureGlade {
   index: number;
   x0: number;
   x1: number;
   barrierX: number;
   mergePartX?: [number, number];
+  /** Позиции мировых ответов (фонарики/домики) по id варианта. */
+  worldPickPositions?: Record<string, AdventureWorldPickPosition>;
 }
 
 export interface AdventureAcorn {
@@ -66,6 +87,8 @@ export interface AdventurePlatform {
   x0: number;
   x1: number;
   y: number;
+  /** leaf — листовой мостик/полянка, wood — деревянная доска. */
+  style?: 'wood' | 'leaf';
 }
 
 export interface AdventureMushroom {
@@ -119,26 +142,247 @@ function removeGroundColumn(grid: string[][], rows: number, col: number): void {
   }
 }
 
+export type AdventureTrailRecipeId =
+  | 'meadow-stroll'
+  | 'stream-jump'
+  | 'double-stream'
+  | 'mushroom-canopy'
+  | 'stump-steps'
+  | 'leaf-bridge';
+
+/** Первая глава — ручная раскладка, чтобы приёмы появлялись постепенно. */
+const PILOT_TRAIL_RECIPES: Record<number, readonly AdventureTrailRecipeId[]> = {
+  1: ['stream-jump', 'mushroom-canopy'],
+  2: ['mushroom-canopy', 'stream-jump', 'leaf-bridge'],
+  3: ['stump-steps', 'double-stream', 'leaf-bridge'],
+  4: ['leaf-bridge', 'double-stream', 'mushroom-canopy'],
+  5: ['stump-steps', 'mushroom-canopy', 'stream-jump'],
+  6: ['double-stream', 'leaf-bridge', 'meadow-stroll'],
+  7: ['mushroom-canopy', 'stump-steps', 'double-stream'],
+  8: ['leaf-bridge', 'stream-jump', 'mushroom-canopy'],
+};
+
+const CHAPTER_TRAIL_POOLS: Record<number, readonly AdventureTrailRecipeId[]> = {
+  2: ['stream-jump', 'double-stream', 'mushroom-canopy', 'leaf-bridge', 'stump-steps'],
+  3: ['double-stream', 'leaf-bridge', 'mushroom-canopy', 'stump-steps', 'stream-jump'],
+  4: ['mushroom-canopy', 'stump-steps', 'double-stream', 'leaf-bridge', 'meadow-stroll'],
+  5: ['leaf-bridge', 'mushroom-canopy', 'double-stream', 'stump-steps', 'stream-jump'],
+  6: ['meadow-stroll', 'stream-jump', 'double-stream', 'mushroom-canopy', 'stump-steps', 'leaf-bridge'],
+};
+
+function chapterForTrail(levelNumber: number): number {
+  if (levelNumber <= 8) return 1;
+  if (levelNumber <= 15) return 2;
+  if (levelNumber <= 22) return 3;
+  if (levelNumber <= 29) return 4;
+  if (levelNumber <= 36) return 5;
+  return 6;
+}
+
+/** Детерминированный набор рецептов тропы для поляны. */
+export function getAdventureTrailRecipes(levelNumber: number): AdventureTrailRecipeId[] {
+  const spec = getAdventureLevel(levelNumber);
+  if (!spec) return [];
+  const stretches = Math.max(0, spec.gates.length - 1);
+  const pilot = PILOT_TRAIL_RECIPES[levelNumber];
+  if (pilot) return pilot.slice(0, stretches);
+  const chapter = chapterForTrail(levelNumber);
+  const pool = CHAPTER_TRAIL_POOLS[chapter];
+  const recipes: AdventureTrailRecipeId[] = [];
+  for (let s = 0; s < stretches; s++) {
+    let index = (levelNumber + s * 2) % pool.length;
+    if (pool[index] === recipes[recipes.length - 1]) index = (index + 1) % pool.length;
+    recipes.push(pool[index]);
+  }
+  return recipes;
+}
+
+function trailNoise(levelNumber: number, stretchIndex: number, salt: number): number {
+  let value =
+    Math.imul(levelNumber + 1, 73856093) ^
+    Math.imul(stretchIndex + 1, 19349663) ^
+    Math.imul(salt + 1, 83492791);
+  value = Math.imul(value ^ (value >>> 13), 1274126177);
+  return ((value ^ (value >>> 16)) >>> 0) / 4294967296;
+}
+
+interface TrailGapPlan {
+  gapCol: number;
+  width: number;
+}
+
+interface TrailBlockPlan {
+  col: number;
+  height: number;
+}
+
+interface TrailPlan {
+  width: number;
+  gaps: TrailGapPlan[];
+  blocks: TrailBlockPlan[];
+  platforms: AdventurePlatform[];
+  mushrooms: AdventureMushroom[];
+  acorns: AdventureAcorn[];
+}
+
+function buildTrailPlan(
+  recipe: AdventureTrailRecipeId,
+  start: number,
+  levelNumber: number,
+  stretchIndex: number
+): TrailPlan {
+  const S = ADVENTURE_SIM;
+  const prefix = `${levelNumber}_s${stretchIndex}`;
+  const plan: TrailPlan = {
+    width: 9,
+    gaps: [],
+    blocks: [],
+    platforms: [],
+    mushrooms: [],
+    acorns: [],
+  };
+
+  if (recipe === 'meadow-stroll') {
+    plan.width = 9;
+    plan.acorns.push({
+      id: `${prefix}_acorn_meadow`,
+      x: start + 4.5,
+      y: S.groundTop + 0.78,
+    });
+    return plan;
+  }
+
+  if (recipe === 'stream-jump') {
+    plan.width = 10;
+    const gapWidth = levelNumber >= 5 && trailNoise(levelNumber, stretchIndex, 1) > 0.45 ? 2 : 1;
+    const gapCol = start + 2;
+    plan.gaps.push({ gapCol, width: gapWidth });
+    plan.acorns.push({
+      id: `${prefix}_acorn_stream`,
+      x: gapCol + gapWidth / 2,
+      y: S.groundTop + 2.25,
+    });
+    return plan;
+  }
+
+  if (recipe === 'double-stream') {
+    plan.width = 11;
+    const gap1 = start + 2;
+    const gap2 = start + 6;
+    plan.gaps.push({ gapCol: gap1, width: 1 }, { gapCol: gap2, width: 1 });
+    plan.acorns.push({
+      id: `${prefix}_acorn_stream1`,
+      x: gap1 + 0.5,
+      y: S.groundTop + 2.25,
+    });
+    return plan;
+  }
+
+  if (recipe === 'mushroom-canopy') {
+    plan.width = 10;
+    const mushX = start + 2.8;
+    const platX0 = mushX + 0.95;
+    const platX1 = Math.min(start + plan.width - 0.7, mushX + 3.65);
+    const platY = S.groundTop + (2.2 + (trailNoise(levelNumber, stretchIndex, 2) > 0.5 ? 0.25 : 0));
+    plan.mushrooms.push({ id: `${prefix}_mush`, x: mushX, y: S.groundTop });
+    plan.platforms.push({
+      id: `${prefix}_plat`,
+      x0: platX0,
+      x1: platX1,
+      y: platY,
+      style: 'leaf',
+    });
+    plan.acorns.push({
+      id: `${prefix}_acorn_canopy`,
+      x: (platX0 + platX1) / 2,
+      y: platY + 0.72,
+    });
+    return plan;
+  }
+
+  if (recipe === 'stump-steps') {
+    plan.width = 11;
+    // Лёгкая лесенка: ступенька, верхняя площадка и спуск.
+    plan.blocks.push(
+      { col: start + 2, height: 1 },
+      { col: start + 3, height: 1 },
+      { col: start + 4, height: 2 },
+      { col: start + 5, height: 2 },
+      { col: start + 6, height: 2 },
+      { col: start + 7, height: 1 }
+    );
+    plan.acorns.push({
+      id: `${prefix}_acorn_steps`,
+      x: start + 5.5,
+      y: S.groundTop + 2 + 0.75,
+    });
+    return plan;
+  }
+
+  // leaf-bridge: широкий ручей, через который лежит односторонний лист-мост.
+  const gapCol = start + 2;
+  const gapWidth = levelNumber >= 5 && trailNoise(levelNumber, stretchIndex, 3) > 0.5 ? 4 : 3;
+  plan.width = gapCol - start + gapWidth + 5;
+  plan.gaps.push({ gapCol, width: gapWidth });
+  plan.platforms.push({
+    id: `${prefix}_leafbridge`,
+    x0: gapCol - 0.25,
+    x1: gapCol + gapWidth + 0.25,
+    y: S.groundTop,
+    style: 'leaf',
+  });
+  plan.acorns.push({
+    id: `${prefix}_acorn_bridge`,
+    x: gapCol + gapWidth / 2,
+    y: S.groundTop + 2.25,
+  });
+  return plan;
+}
+
 function buildLayout(levelNumber: number): AdventureLevelLayout {
   const spec = getAdventureLevel(levelNumber);
   if (!spec) throw new Error(`Unknown adventure level ${levelNumber}`);
   const S = ADVENTURE_SIM;
   const rows = S.rows;
   const gateCount = spec.gates.length;
+  const recipes = getAdventureTrailRecipes(levelNumber);
 
-  // Поляны идут подряд, между ними — отрезки тропы с ямками и пенёчками.
+  // Поляны идут подряд, между ними — участки тропы по рецептам.
   const glades: AdventureGlade[] = [];
+  const plans: TrailPlan[] = [];
   let cursor: number = S.firstGladeX0;
   for (let i = 0; i < gateCount; i++) {
     const x0 = cursor;
     const x1 = x0 + S.gladeWidth;
+    const gate = spec.gates[i];
     const glade: AdventureGlade = { index: i, x0, x1, barrierX: x1 - 0.75 };
-    if (spec.gates[i].kind === 'merge') {
+    if (gate.kind === 'merge') {
       glade.mergePartX = [x0 + S.mergePartOffsets[0], x0 + S.mergePartOffsets[1]];
+    } else if (gate.kind === 'bubble' || gate.kind === 'dweller') {
+      const count = gate.options.length;
+      const positions: Record<string, AdventureWorldPickPosition> = {};
+      const rightOffset =
+        gate.kind === 'dweller' ? S.dwellerPickRightOffset : S.worldPickRightOffset;
+      const spacing = gate.kind === 'dweller' ? S.dwellerPickSpacing : S.worldPickSpacing;
+      gate.options.forEach((option, optionIndex) => {
+        // Детерминированно чередуем места ответов, чтобы правильный не был всегда слева.
+        const slot = (optionIndex + i + levelNumber) % count;
+        const x = glade.barrierX - rightOffset - (count - 1 - slot) * spacing;
+        positions[option.id] = {
+          x,
+          y: gate.kind === 'bubble' ? S.groundTop + S.bubbleHeight : S.groundTop,
+        };
+      });
+      glade.worldPickPositions = positions;
     }
     glades.push(glade);
     cursor = x1;
-    if (i < gateCount - 1) cursor += S.stretchWidth;
+    if (i < gateCount - 1) {
+      const recipe = recipes[i] ?? 'stream-jump';
+      const plan = buildTrailPlan(recipe, cursor, levelNumber, i);
+      plans.push(plan);
+      cursor += plan.width;
+    }
   }
   const finishStartX = cursor; // сразу после последней поляны
   const finishX = finishStartX + 4.2;
@@ -155,95 +399,24 @@ function buildLayout(levelNumber: number): AdventureLevelLayout {
   const mushrooms: AdventureMushroom[] = [];
   const bridges: AdventureBridgeCue[] = [];
 
-  // Отрезки тропы между полянами: ручейки с мостиками/камнями, пеньки,
-  // прыгучие грибы и верхние деревянные мостики с бонусными желудями.
-  for (let s = 0; s < gateCount - 1; s++) {
-    const stretchStart = glades[s].x1;
-    const isWideGap =
-      levelNumber >= 3 && ((s + levelNumber) % 2 === 1);
-    const gapWidth = isWideGap ? 2 : 1;
-    const gapStartCol = stretchStart + 2;
-    for (let k = 0; k < gapWidth; k++) removeGroundColumn(grid, rows, gapStartCol + k);
-    bridges.push({ id: `${levelNumber}_bridge_${s}`, gapCol: gapStartCol, width: gapWidth });
-
-    if (s === 0) {
-      // Первый жёлудь висит над первым ручейком — достаётся в прыжке.
-      acorns.push({
-        id: `${levelNumber}_acorn_gap`,
-        x: gapStartCol + gapWidth / 2,
-        y: S.groundTop + 2.25,
+  for (let s = 0; s < plans.length; s++) {
+    const plan = plans[s];
+    plan.gaps.forEach((gap, gapIndex) => {
+      for (let k = 0; k < gap.width; k++) removeGroundColumn(grid, rows, gap.gapCol + k);
+      bridges.push({
+        id: `${levelNumber}_bridge_${s}_${gapIndex}`,
+        gapCol: gap.gapCol,
+        width: gap.width,
       });
-      if (levelNumber >= 2) {
-        const blockCol = gapStartCol + gapWidth + 2;
-        setTile(grid, rows, blockCol, S.groundTop + 0.2, '#');
-        // На чётных полянах добавим озорной гриб-батут после пенька.
-        if (levelNumber % 2 === 0 && blockCol + 2.4 < stretchStart + S.stretchWidth - 0.6) {
-          mushrooms.push({
-            id: `${levelNumber}_mush_s0`,
-            x: blockCol + 2.35,
-            y: S.groundTop,
-          });
-        }
-      } else {
-        // На подготовительной поляне 1 — мягкое знакомство с грибом-батутом.
-        mushrooms.push({
-          id: `${levelNumber}_mush_intro`,
-          x: stretchStart + 6.4,
-          y: S.groundTop,
-        });
-      }
-    }
-
-    if (s === 1) {
-      if (levelNumber === 1) {
-        acorns.push({
-          id: `${levelNumber}_acorn_trail`,
-          x: gapStartCol + gapWidth + 2.6,
-          y: S.groundTop + 0.6,
-        });
-      } else {
-        // Гриб-батут подкидывает Тишу на верхний деревянный мостик с бонусным жёлудем!
-        const mushX = gapStartCol + gapWidth + 1.6;
-        const platX0 = mushX + 0.95;
-        const platX1 = Math.min(stretchStart + S.stretchWidth - 0.85, platX0 + 2.7);
-        const platY = S.groundTop + (levelNumber % 2 === 0 ? 2.2 : 2.45);
-        mushrooms.push({
-          id: `${levelNumber}_mush_s1`,
-          x: mushX,
-          y: S.groundTop,
-        });
-        platforms.push({
-          id: `${levelNumber}_plat_s1`,
-          x0: platX0,
-          x1: platX1,
-          y: platY,
-        });
-        acorns.push({
-          id: `${levelNumber}_acorn_platform`,
-          x: (platX0 + platX1) / 2,
-          y: platY + 0.72,
-        });
-      }
-    }
-
-    if (s === 2) {
-      const blockCol = gapStartCol + gapWidth + 2;
-      setTile(grid, rows, blockCol, S.groundTop + 0.2, '#');
-      acorns.push({
-        id: `${levelNumber}_acorn_block`,
-        x: blockCol + 0.5,
-        y: S.groundTop + 1 + 0.6,
-      });
-    }
-  }
-
-  // На подготовительной поляне 1 добавим ещё один весёлый гриб у финишной арки.
-  if (levelNumber === 1) {
-    mushrooms.push({
-      id: `${levelNumber}_mush_finish`,
-      x: finishStartX + 1.5,
-      y: S.groundTop,
     });
+    for (const block of plan.blocks) {
+      for (let k = 0; k < block.height; k++) {
+        setTile(grid, rows, block.col, S.groundTop + 0.2 + k, '#');
+      }
+    }
+    platforms.push(...plan.platforms);
+    mushrooms.push(...plan.mushrooms);
+    acorns.push(...plan.acorns);
   }
 
   if (acorns.length < 2) {
@@ -333,6 +506,8 @@ export interface AdventureGateState {
   shakeT: number;
   solvedAt: number;
   hintCooldown: number;
+  /** Неверный мировой ответ, который не повторяем, пока герой не выйдет из его зоны. */
+  blockedOptionId: string | null;
 }
 
 export type AdventureSimEventType =
@@ -410,6 +585,7 @@ export function createAdventureSim(layout: AdventureLevelLayout): AdventureSimSt
       shakeT: 0,
       solvedAt: 0,
       hintCooldown: 0,
+      blockedOptionId: null,
     })),
     checkpointX: layout.startX,
     checkpointY: layout.groundTop,
@@ -514,6 +690,7 @@ export function stepAdventureSim(
   const ixRaw = (input.right ? 1 : 0) - (input.left ? 1 : 0);
   const ix = frozen ? 0 : ixRaw;
   if (!frozen && input.jumpPressed) p.jumpBuf = S.jumpBuffer;
+  let jumpedThisStep = false;
 
   if (ix !== 0) {
     p.facing = ix > 0 ? 1 : -1;
@@ -530,6 +707,7 @@ export function stepAdventureSim(
     p.coyote = 0;
     p.jumpBuf = 0;
     p.jumping = true;
+    jumpedThisStep = true;
     emit(sim, { type: 'jump', x: p.x, y: p.y });
   }
   if (p.jumping && !input.jumpHeld && p.vy > S.jumpCutSpeed) p.vy = S.jumpCutSpeed;
@@ -655,6 +833,84 @@ export function stepAdventureSim(
     }
   }
 
+  // ── мировые ворота пилота: фонарики и домики жителей ──
+  if (
+    active >= 0 &&
+    activeGateSpec &&
+    (activeGateSpec.kind === 'bubble' || activeGateSpec.kind === 'dweller')
+  ) {
+    const gs = sim.gates[active];
+    if (gs.status === 'locked' && gs.armed) {
+      const positions = layout.glades[active].worldPickPositions;
+      if (activeGateSpec.kind === 'bubble') {
+        // Фонарики: засчитываем только намеренный прыжок в объект.
+        // Под фонариком можно спокойно пройти: на земле центр Тиши ниже hitbox.
+        let overlapOption: AdventureOption | null = null;
+        let nearestDist = Infinity;
+        if (!p.grounded && positions) {
+          const centerY = p.y + S.bodyH * 0.5;
+          for (const option of activeGateSpec.options) {
+            const pos = positions[option.id];
+            if (!pos) continue;
+            const dx = Math.abs(p.x - pos.x);
+            const dy = Math.abs(centerY - pos.y);
+            if (dx <= S.bubbleRadiusX && dy <= S.bubbleRadiusY) {
+              const dist = dx * dx + dy * dy;
+              if (dist < nearestDist) {
+                nearestDist = dist;
+                overlapOption = option;
+              }
+            }
+          }
+        }
+        if (overlapOption) {
+          if (gs.blockedOptionId !== overlapOption.id) {
+            if (overlapOption.correct) {
+              solveGate(sim, layout, active, overlapOption.id);
+            } else {
+              registerWorldWrong(sim, active, overlapOption.id);
+              gs.blockedOptionId = overlapOption.id;
+            }
+          }
+        } else if (gs.blockedOptionId) {
+          gs.blockedOptionId = null;
+        }
+      } else {
+        // Домики: стоять рядом и намеренно прыгнуть (или тапнуть по домику).
+        let zoneOption: AdventureOption | null = null;
+        if (positions) {
+          let nearestDx = Infinity;
+          for (const option of activeGateSpec.options) {
+            const pos = positions[option.id];
+            if (!pos) continue;
+            const dx = Math.abs(p.x - pos.x);
+            if (dx <= S.dwellerZoneHalf && dx < nearestDx) {
+              nearestDx = dx;
+              zoneOption = option;
+            }
+          }
+        }
+        if (gs.blockedOptionId && (!zoneOption || zoneOption.id !== gs.blockedOptionId)) {
+          gs.blockedOptionId = null;
+        }
+        if (
+          zoneOption &&
+          jumpedThisStep &&
+          Math.abs(p.vx) <= S.dwellerStopSpeed &&
+          Math.abs(p.y - layout.groundTop) <= 0.8 &&
+          gs.blockedOptionId !== zoneOption.id
+        ) {
+          if (zoneOption.correct) {
+            solveGate(sim, layout, active, zoneOption.id);
+          } else {
+            registerWorldWrong(sim, active, zoneOption.id);
+            gs.blockedOptionId = zoneOption.id;
+          }
+        }
+      }
+    }
+  }
+
   // ── жёлуди ──
   for (const acorn of layout.acorns) {
     if (sim.acorns[acorn.id]) continue;
@@ -716,20 +972,37 @@ export function stepAdventureSim(
   }
 }
 
-function solveGate(sim: AdventureSimState, layout: AdventureLevelLayout, gateIndex: number): void {
+function registerWorldWrong(sim: AdventureSimState, gateIndex: number, optionId: string): void {
+  const gs = sim.gates[gateIndex];
+  if (!gs || gs.status === 'solved') return;
+  gs.wrongTries += 1;
+  gs.shakeOptionId = optionId;
+  gs.shakeT = 0.55;
+  sim.mistakes += 1;
+  sim.uiVersion += 1;
+  emit(sim, { type: 'wrong', gateIndex, optionId });
+}
+
+function solveGate(
+  sim: AdventureSimState,
+  layout: AdventureLevelLayout,
+  gateIndex: number,
+  optionId?: string
+): void {
   const gs = sim.gates[gateIndex];
   if (!gs || gs.status === 'solved') return;
   gs.status = 'solved';
   gs.solvedAt = sim.time;
   gs.shakeOptionId = null;
   gs.shakeT = 0;
+  gs.blockedOptionId = null;
   if (sim.activeGateIndex === gateIndex) sim.activeGateIndex = -1;
   const glade = layout.glades[gateIndex];
   // После решения ворот чекпоинт — сразу за воротами, перед следующим отрезком тропы.
   sim.checkpointX = glade.x1 + 0.25;
   sim.checkpointY = layout.groundTop;
   sim.uiVersion += 1;
-  emit(sim, { type: 'correct', gateIndex });
+  emit(sim, { type: 'correct', gateIndex, optionId });
   emit(sim, { type: 'open', gateIndex });
 }
 
@@ -751,7 +1024,7 @@ export function answerAdventureGate(
   const option = gateSpec.options.find((item) => item.id === optionId);
   if (!option) return { correct: false, solved: false };
   if (option.correct) {
-    solveGate(sim, layout, gateIndex);
+    solveGate(sim, layout, gateIndex, optionId);
     return { correct: true, solved: true };
   }
   gs.wrongTries += 1;
@@ -760,6 +1033,36 @@ export function answerAdventureGate(
   sim.mistakes += 1;
   sim.uiVersion += 1;
   emit(sim, { type: 'wrong', gateIndex, optionId });
+  return { correct: false, solved: false };
+}
+
+/** Тап по фонарику или домику в мировых воротах пилота (альтернатива прыжку). */
+export function tapAdventureWorldOption(
+  sim: AdventureSimState,
+  layout: AdventureLevelLayout,
+  gateIndex: number,
+  optionId: string
+): AdventureGateAnswerResult {
+  const gateSpec = getGate(layout, gateIndex);
+  const gs = sim.gates[gateIndex];
+  if (
+    !gateSpec ||
+    !gs ||
+    (gateSpec.kind !== 'bubble' && gateSpec.kind !== 'dweller') ||
+    gs.status === 'solved' ||
+    sim.finished
+  ) {
+    return { correct: false, solved: false };
+  }
+  if (!gs.armed) return { correct: false, solved: false };
+  const option = gateSpec.options.find((item) => item.id === optionId);
+  if (!option) return { correct: false, solved: false };
+  if (option.correct) {
+    solveGate(sim, layout, gateIndex, optionId);
+    return { correct: true, solved: true };
+  }
+  registerWorldWrong(sim, gateIndex, optionId);
+  gs.blockedOptionId = optionId;
   return { correct: false, solved: false };
 }
 

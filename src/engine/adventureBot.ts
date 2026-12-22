@@ -39,7 +39,6 @@ export function runAdventureBot(levelNumber: number, maxSeconds = 120): Adventur
   let steps = 0;
   let holdingJump = false;
   let jumpStarted = false;
-  let answeredGates = 0;
 
   while (!sim.finished && steps < maxSteps) {
     const p = sim.player;
@@ -50,9 +49,30 @@ export function runAdventureBot(levelNumber: number, maxSeconds = 120): Adventur
     if (active) {
       if (active.gate.kind === 'choice') {
         const correct = getCorrectOption(active.gate);
-        const res = answerAdventureGate(sim, layout, sim.activeGateIndex, correct.id);
-        if (res.solved) answeredGates += 1;
+        answerAdventureGate(sim, layout, sim.activeGateIndex, correct.id);
         choseCard = true;
+      } else if (active.gate.kind === 'bubble' || active.gate.kind === 'dweller') {
+        // Мировые ворота пилота: подходим к верному ответу и намеренно прыгаем в него.
+        const correct = getCorrectOption(active.gate);
+        const pos = active.glade.worldPickPositions?.[correct.id];
+        if (pos) {
+          const brake = p.grounded ? S.groundBrake : S.airBrake;
+          const stopDist = p.grounded ? (p.vx * Math.abs(p.vx)) / (2 * brake) : 0;
+          const err = pos.x - (p.x + stopDist);
+          if (err > 0.05) input.right = true;
+          else if (err < -0.05) input.left = true;
+          const near = Math.abs(pos.x - p.x) <= 0.1;
+          if (
+            near &&
+            p.grounded &&
+            Math.abs(p.vx) <= 0.6 &&
+            !holdingJump
+          ) {
+            input.jumpPressed = true;
+            holdingJump = true;
+            jumpStarted = false;
+          }
+        }
       } else {
         const parts = active.glade.mergePartX;
         if (parts) {
@@ -109,7 +129,9 @@ export function runAdventureBot(levelNumber: number, maxSeconds = 120): Adventur
     acorns: sim.acornsCollected,
     totalAcorns: layout.totalAcorns,
     respawns: sim.respawns,
-    answeredGates,
+    answeredGates: sim.gates.filter(
+      (gate, index) => layout.spec.gates[index].kind !== 'merge' && gate.status === 'solved'
+    ).length,
     steps,
   };
 }

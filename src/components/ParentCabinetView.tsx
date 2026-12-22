@@ -560,7 +560,7 @@ export const ParentCabinetView: React.FC<ParentCabinetViewProps> = ({
             <section className="bg-white border border-slate-200 rounded-2xl p-6 space-y-4">
               <div className="flex items-baseline justify-between">
                 <h2 className="text-lg font-bold text-slate-900">Освоение звуков и букв</h2>
-                <span className="text-xs text-slate-500">Порядок введения: гласные → сонорные</span>
+                <span className="text-xs text-slate-500">Порядок введения: первые буквы → остальные по частоте</span>
               </div>
               <div className="grid grid-cols-3 sm:grid-cols-4 gap-3">
                 {letterItems.map(({ unit, mastery }) => {

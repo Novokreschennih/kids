@@ -1,7 +1,7 @@
 import 'dotenv/config';
 import { execFile } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { mkdir, readFile, rm, unlink, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { promisify } from 'node:util';
@@ -26,6 +26,19 @@ import {
 } from '../src/engine/lessons';
 import { PRIMER_PROMPTS } from '../src/engine/primerPrompts';
 import { CONCEPTS } from '../src/engine/concepts';
+import {
+  ADVENTURE_CHAPTERS,
+  ADVENTURE_LEVELS,
+  getAdventureChapterCompleteText,
+  getAdventureChapterStoryText,
+  getAdventureStoryIntroText,
+  resolveAdventureSpeechSequence,
+} from '../src/engine/adventure';
+import { getLetterIntro, type LetterIntroContent } from '../src/engine/letterIntros';
+import { getGladeMission } from '../src/engine/gladeMissions';
+import { getLocalSpeechClipPath } from '../src/utils/speech';
+import { LOCAL_PHRASE_CLIPS } from '../src/utils/localSpeechManifest';
+import { PRAISE_PHRASES } from '../src/utils/praise';
 import { buildPilotLessonContent } from '../src/engine/primerCourse';
 import {
   PILOT_LETTER_IDS,
@@ -41,6 +54,7 @@ const workDir = path.resolve(process.cwd(), '.speech-clips-work');
 
 const args = process.argv.slice(2);
 const forceRegenerate = args.includes('--force');
+const defaultStyleOnly = args.includes('--default-style-only');
 const serverUrlArgIdx = args.indexOf('--server');
 const serverUrl =
   serverUrlArgIdx >= 0 ? args[serverUrlArgIdx + 1] : 'http://localhost:3000';
@@ -50,6 +64,15 @@ const modelArgIdx = args.indexOf('--model');
 const requestedModel = modelArgIdx >= 0 ? args[modelArgIdx + 1] : undefined;
 const onlyArgIdx = args.indexOf('--only');
 const onlyPrefix = onlyArgIdx >= 0 ? args[onlyArgIdx + 1] : undefined;
+const excludeFileArgIdx = args.indexOf('--exclude-ids-file');
+const excludeIdsFile = excludeFileArgIdx >= 0 ? args[excludeFileArgIdx + 1] : undefined;
+const excludeIds = new Set<string>();
+if (excludeIdsFile) {
+  for (const line of readFileSync(excludeIdsFile, 'utf8').split(/\r?\n/)) {
+    const id = line.trim().replace(/\.mp3$/i, '');
+    if (id) excludeIds.add(id);
+  }
+}
 const staticTtsModel =
   requestedModel ||
   (provider === 'gemini'
@@ -59,7 +82,7 @@ const staticTtsModel =
       : process.env.POLZA_TTS_MODEL || 'google/gemini-3.8-flash-tts');
 
 if (provider !== 'server' && provider !== 'polza' && provider !== 'gemini' && provider !== 'gemini-live') {
-  throw new Error('Usage: tsx scripts/generate-static-clips.ts [--provider server|polza|gemini|gemini-live] [--model gemini-3.8-flash-lite-tts] [--only <clip-prefix>] [--server http://localhost:3000] [--force]');
+  throw new Error('Usage: tsx scripts/generate-static-clips.ts [--provider server|polza|gemini|gemini-live] [--model gemini-3.8-flash-lite-tts] [--only <clip-prefix>] [--exclude-ids-file <path>] [--default-style-only] [--server http://localhost:3000] [--force]');
 }
 
 let geminiTtsClient: GoogleGenAI | null = null;
@@ -92,6 +115,67 @@ interface StaticClipSpec {
   kind: ClipKind;
   speed: number;
   instructions?: string;
+  /** true, если клип не имел явной стилевой инструкции и должен быть переозвучен тёплым стилем. */
+  defaultStyle?: boolean;
+}
+
+/** Единый тёплый голос для всех новых и переозвученных клипов. */
+const WARM_VOICE_BASE =
+  'Ты — добрая сказочная воспитательница для ребёнка 5 лет. Говори по-русски тепло, ласково, с улыбкой в голосе, живо и выразительно, не спеша и без лишних слов.';
+const WARM_WORD_INSTRUCTIONS = `${WARM_VOICE_BASE} Произнеси слово медленно, чётко и нежно, без дополнительных слов и пояснений.`;
+const WARM_SENTENCE_INSTRUCTIONS = `${WARM_VOICE_BASE} Прочитай фразу как доброе сказочное задание для ребёнка: с интересом, выразительно и дружелюбно.`;
+const WARM_UI_INSTRUCTIONS = `${WARM_VOICE_BASE} Произнеси фразу радостно, игриво и восторженно, как будто весело подпрыгиваешь от радости вместе с ребёнком: с озорной улыбкой в голосе, яркой живой интонацией и лёгким смехом, не спеша и без лишних слов.`;
+const WARM_PLAYFUL_PRAISE_INSTRUCTIONS = `${WARM_VOICE_BASE} Это похвала для ребёнка: скажи её восторженно, игриво и радостно, с озорной улыбкой в голосе и весёлым азартом, как будто мы вместе отмечаем маленькую победу.`;
+const WARM_ENCOURAGE_INSTRUCTIONS = `${WARM_VOICE_BASE} Скажи мягко, с теплом и игривой поддержкой, как добрая сказочная воспитательница: подбодри ребёнка, улыбайся голосом, без строгости и нотаций.`;
+
+function warmDefaultInstructions(kind: ClipKind, prefix: string, text = ''): string {
+  if (kind === 'word') return WARM_WORD_INSTRUCTIONS;
+  const lower = text.trim().toLowerCase();
+  if (/^(попробуй|не переживай|ничего страшного)/.test(lower)) {
+    return WARM_ENCOURAGE_INSTRUCTIONS;
+  }
+  if (/^(молодец|отлично|верно|точно|ура|здорово|как здорово|супер|правильно|чудесно|как хорошо|прекрасно|классно)/.test(lower)) {
+    return WARM_PLAYFUL_PRAISE_INSTRUCTIONS;
+  }
+  if (prefix === 'ui' || prefix.startsWith('ui_')) {
+    return WARM_UI_INSTRUCTIONS;
+  }
+  return WARM_SENTENCE_INSTRUCTIONS;
+}
+
+const LONG_VOWEL_SOUND: Record<string, string> = {  а: 'а',
+  е: 'э',
+  ё: 'о',
+  и: 'и',
+  о: 'о',
+  у: 'у',
+  ы: 'ы',
+  э: 'э',
+  ю: 'у',
+  я: 'а',
+};
+
+/** Протяжные гласные в вопросах: «ооо», «ааа», «ыыы» и т.д. должны звучать одним долгим звуком. */
+function autoWarmInstructionsForText(text: string): string | null {
+  const match = text.match(/([аеёиоуыэюя])\1{2,}/i);
+  if (!match) return null;
+  const shown = match[0];
+  const sound = LONG_VOWEL_SOUND[match[1].toLowerCase()] ?? match[1].toLowerCase();
+  return `${WARM_SENTENCE_INSTRUCTIONS} Звук в кавычках «${shown}» произнеси одним долгим, плавным и напевным гласным [${sound}] — тяни его примерно секунду, не разделяй на короткие отдельные «${sound}» и не называй букву.`;
+}
+
+function letterIntroSpeechInstructions(intro: LetterIntroContent): string {
+  const base = WARM_SENTENCE_INSTRUCTIONS;
+  if (intro.kind === 'letter') {
+    if (intro.letterKind === 'vowel' && intro.soundCue) {
+      return `${base} Это знакомство с буквой для ребёнка. Звук «${intro.soundCue}» произнеси как один плавный протяжный гласный звук, напевно, не называя букву.`;
+    }
+    if (intro.letterKind === 'consonant' && intro.soundCue) {
+      return `${base} Это знакомство с буквой для ребёнка. Звук «${intro.soundCue}» произнеси как чистый звук, коротко или плавно по его характеру, без названия буквы и без лишних гласных.`;
+    }
+    return `${base} Это знакомство с буквой-знаком для ребёнка. Говори мягко и ясно.`;
+  }
+  return `${base} Это короткое вступление к поляне для ребёнка.`;
 }
 
 // Explicit alphabet letter names prevent Gemini from reading Cyrillic letters
@@ -348,6 +432,7 @@ function buildClipSpecs(): StaticClipSpec[] {
       prefix: string;
       instructions?: string;
       explicitId?: string;
+      hasExplicitStyle: boolean;
     }
   >();
 
@@ -364,14 +449,17 @@ function buildClipSpecs(): StaticClipSpec[] {
     const normalized = trimmed.toLowerCase();
     if (!normalized) return;
     if (!byNormalized.has(normalized)) {
+      const explicitStyle = Boolean(instructions);
+      const finalInstructions = instructions ?? autoWarmInstructionsForText(trimmed) ?? undefined;
       byNormalized.set(normalized, {
         text: trimmed,
         spokenText,
         kind,
         speed,
         prefix,
-        instructions,
+        instructions: finalInstructions,
         explicitId,
+        hasExplicitStyle: explicitStyle,
       });
     }
   };
@@ -624,6 +712,101 @@ function buildClipSpecs(): StaticClipSpec[] {
     }
   }
 
+  // Чередующиеся короткие похвалы для игровых экранов.
+  for (const phrase of PRAISE_PHRASES) {
+    register(phrase, 'sentence', 0.9, 'praise');
+  }
+
+  // Недостающие клипы для ворот «Тропы Умки» (новые буквы, слова и вопросы).
+  const hasResolvableClip = (text: string, role: 'prompt' | 'option'): boolean => {
+    const seq = resolveAdventureSpeechSequence(text, role, (value, kind) =>
+      getLocalSpeechClipPath(value, kind)
+    );
+    return Boolean(seq && seq.length > 0 && seq.every((clip) => existsSync(path.resolve('public', `.${clip}`))));
+  };
+  const registerAdventureText = (text: string, role: 'prompt' | 'option') => {
+    const trimmed = text.trim();
+    if (!trimmed || hasResolvableClip(trimmed, role)) return;
+    if (/^[а-яё]$/i.test(trimmed)) return;
+    const isSentence = role === 'prompt' || /\s/.test(trimmed);
+    register(trimmed, isSentence ? 'sentence' : 'word', role === 'prompt' ? 0.88 : 0.85, role === 'prompt' ? 'adv_q' : 'adv_o');
+  };
+  for (const level of ADVENTURE_LEVELS) {
+    for (const gate of level.gates) {
+      if (gate.kind !== 'merge' && gate.promptAudioParts && gate.promptAudioParts.length > 0) {
+        for (const part of gate.promptAudioParts) {
+          if (part.kind === 'phoneme') continue;
+          if (!hasResolvableClip(part.text, 'prompt')) {
+            register(
+              part.text,
+              part.kind === 'sentence' ? 'sentence' : 'word',
+              0.88,
+              'adv_q'
+            );
+          }
+        }
+      } else {
+        registerAdventureText(gate.prompt, 'prompt');
+      }
+      if (gate.kind !== 'merge') {
+        for (const option of gate.options) {
+          registerAdventureText(option.audioText, 'option');
+        }
+      }
+    }
+  }
+
+  // Знакомство с буквой перед первой поляной (первый показ озвучивается автоматически).
+  for (let levelNumber = 1; levelNumber <= 40; levelNumber++) {
+    const intro = getLetterIntro(levelNumber);
+    register(intro.spokenText, 'sentence', 0.88, 'lintro', letterIntroSpeechInstructions(intro));
+    const mission = getGladeMission(levelNumber);
+    register(
+      mission.spokenText,
+      'sentence',
+      0.88,
+      'mission',
+      `${WARM_SENTENCE_INSTRUCTIONS} Это короткое вступление к поляне: скажи, зачем мы идём и что ждёт ребёнка в конце, тепло и бодро.`
+    );
+  }
+
+  // Сказка о шести талисманах: пролог, главы и фразы о получении талисманов.
+  const storyInstructions = `${WARM_SENTENCE_INSTRUCTIONS} Это сказка для ребёнка 5 лет: рассказывай увлекательно, с мягкой сказочной интонацией, не спеша.`;
+  register(getAdventureStoryIntroText(), 'sentence', 0.86, 'story_intro', storyInstructions);
+  for (const chapter of ADVENTURE_CHAPTERS) {
+    register(
+      getAdventureChapterStoryText(chapter.id),
+      'sentence',
+      0.86,
+      `story_ch_${chapter.id}`,
+      storyInstructions
+    );
+    register(
+      getAdventureChapterCompleteText(chapter.id),
+      'sentence',
+      0.86,
+      `story_ch_${chapter.id}_done`,
+      `${WARM_SENTENCE_INSTRUCTIONS} Это радостное завершение главы сказки: скажи тепло и торжественно, как добрую новость для ребёнка.`
+    );
+  }
+
+  // Сохраняем уже существующие озвученные фразы, даже если текущий генератор
+  // регистрирует их иначе или текст больше не входит в новые сценарии.
+  for (const [normalized, clipPath] of Object.entries(LOCAL_PHRASE_CLIPS)) {
+    if (byNormalized.has(normalized)) continue;
+    if (!existsSync(path.resolve('public', `.${clipPath}`))) continue;
+    const id = path.basename(clipPath).replace(/\.mp3$/i, '');
+    if (!id) continue;
+    byNormalized.set(normalized, {
+      text: normalized,
+      kind: 'sentence',
+      speed: 0.85,
+      prefix: 'legacy',
+      explicitId: id,
+      hasExplicitStyle: true,
+    });
+  }
+
   const specs: StaticClipSpec[] = [];
   for (const [normalized, item] of byNormalized.entries()) {
     const hash = createHash('sha1').update(normalized).digest('hex').slice(0, 10);
@@ -634,7 +817,9 @@ function buildClipSpecs(): StaticClipSpec[] {
       normalized,
       kind: item.kind,
       speed: item.speed,
-      instructions: item.instructions,
+      instructions:
+        item.instructions ?? warmDefaultInstructions(item.kind, item.prefix, item.text),
+      defaultStyle: !item.hasExplicitStyle,
     });
   }
   return specs.sort((a, b) => a.id.localeCompare(b.id));
@@ -678,10 +863,7 @@ async function fetchTtsWavDirectPolza(spec: StaticClipSpec): Promise<Buffer> {
   if (spec.instructions) {
     body.instructions = spec.instructions;
   } else if (isGemini) {
-    body.instructions =
-      spec.kind === 'word'
-        ? 'Произнеси слово медленно, естественно и отчётливо.'
-        : 'Прочитай фразу выразительно, ясно и дружелюбно.';
+    body.instructions = warmDefaultInstructions(spec.kind, spec.id, spec.spokenText ?? spec.text);
   }
   if (!isGemini) {
     body.speed = spec.speed;
@@ -710,9 +892,7 @@ async function fetchTtsWavDirectGemini(spec: StaticClipSpec): Promise<Buffer> {
   const ttsAi = getGeminiTtsClient();
   const style =
     spec.instructions ||
-    (spec.kind === 'word'
-      ? 'Говори тепло и ясно по-русски, как добрая воспитательница детского сада. Произнеси слово чётко и не спеша, без английского акцента.'
-      : 'Говори тепло, дружелюбно и не спеша по-русски, как добрая воспитательница для ребёнка 5 лет.');
+    warmDefaultInstructions(spec.kind, spec.id, spec.spokenText ?? spec.text);
 
   const response = await ttsAi.models.generateContent({
     model: staticTtsModel,
@@ -767,9 +947,7 @@ async function fetchTtsWavDirectGeminiLive(spec: StaticClipSpec): Promise<Buffer
   const liveAi = getGeminiTtsClient();
   const style =
     spec.instructions ||
-    (spec.kind === 'word'
-      ? 'Говори тепло и ясно по-русски, как добрая воспитательница детского сада. Произнеси слово чётко и не спеша, без английского акцента.'
-      : 'Говори тепло, дружелюбно и не спеша по-русски, как добрая воспитательница для ребёнка 5 лет.');
+    warmDefaultInstructions(spec.kind, spec.id, spec.spokenText ?? spec.text);
 
   const textToRead = spec.spokenText ?? spec.text;
   const chunks: Buffer[] = [];
@@ -946,7 +1124,15 @@ async function normalizeToMp3(spec: StaticClipSpec, wavBuffer: Buffer, destPath:
       tmpMp3Path,
     ]);
     const duration = Number(stdout.trim());
-    const maxDuration = spec.kind === 'sentence' ? 15 : 6;
+    const maxDuration = spec.id.startsWith('story_')
+      ? 90
+      : spec.id.startsWith('mission_')
+        ? 45
+        : spec.id.startsWith('lintro_')
+          ? 30
+          : spec.kind === 'sentence'
+            ? 15
+            : 6;
     if (!Number.isFinite(duration) || duration < 0.2 || duration > maxDuration) {
       throw new Error(
         `Suspicious clip duration for "${spec.text}": ${duration.toFixed(2)}s (max ${maxDuration}s)`
@@ -1011,12 +1197,18 @@ ${entries}
 }
 
 const allSpecs = buildClipSpecs();
-const specs = onlyPrefix ? allSpecs.filter((spec) => spec.id.startsWith(onlyPrefix)) : allSpecs;
+let specs = allSpecs;
+if (onlyPrefix) specs = specs.filter((spec) => spec.id.startsWith(onlyPrefix));
+if (excludeIds.size > 0) specs = specs.filter((spec) => !excludeIds.has(spec.id));
+if (defaultStyleOnly) specs = specs.filter((spec) => spec.defaultStyle);
 if (onlyPrefix && specs.length === 0) {
   throw new Error(`No clips matched --only ${onlyPrefix}`);
 }
+if (defaultStyleOnly && specs.length === 0) {
+  throw new Error('No clips matched --default-style-only');
+}
 console.log(
-  `Static clips: ${allSpecs.length}${onlyPrefix ? `, only ${specs.length} with prefix ${onlyPrefix}` : ''}, provider: ${provider}${provider !== 'server' ? `, model: ${staticTtsModel}` : ''}`
+  `Static clips: ${allSpecs.length}${onlyPrefix ? `, only ${specs.length} with prefix ${onlyPrefix}` : ''}${defaultStyleOnly ? `, default-style ${specs.length}` : ''}, provider: ${provider}${provider !== 'server' ? `, model: ${staticTtsModel}` : ''}`
 );
 await mkdir(clipsDir, { recursive: true });
 await mkdir(workDir, { recursive: true });

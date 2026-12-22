@@ -15,6 +15,7 @@ import {
   WarmupExercise,
 } from '../../engine/mastery';
 import { playUiChime, speakRussian } from '../../utils/speech';
+import { nextPraisePhrase } from '../../utils/praise';
 import { StoryIllustration } from '../StoryIllustration';
 import { FireflyIcon } from '../FireflyIcon';
 import { scrollPageToTop } from '../../utils/scroll';
@@ -203,7 +204,7 @@ export const WarmupLesson: React.FC<WarmupLessonProps> = ({
       if (params.successAudio) {
         speakRussian(params.successAudio.text, soundEnabled, 0.86, params.successAudio.kind);
       } else {
-        speakRussian('Молодец! Верно!', soundEnabled, 0.9, 'sentence');
+        speakRussian(nextPraisePhrase(), soundEnabled, 0.92, 'sentence');
       }
     } else {
       playUiChime('gentle');

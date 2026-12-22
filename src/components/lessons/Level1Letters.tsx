@@ -15,6 +15,7 @@ import {
 } from '../../engine/mastery';
 import { StoryIllustration } from '../StoryIllustration';
 import { scrollPageToTop } from '../../utils/scroll';
+import { nextPraisePhrase } from '../../utils/praise';
 import { playUiChime, speakRussian } from '../../utils/speech';
 import { LessonStepCompleteCard, LessonSubNav } from './LessonSubNav';
 
@@ -367,7 +368,7 @@ export const Level1Letters: React.FC<Level1LettersProps> = ({
       setWrongTileId(null);
       playUiChime('success');
       if (nextFound.length >= detectiveRound.targetCount) {
-        speakRussian('Молодец! Верно!', soundEnabled, 0.9, 'sentence');
+        speakRussian(nextPraisePhrase(), soundEnabled, 0.92, 'sentence');
         onAttempt({
           itemId: detectiveTarget.id,
           label: detectiveTarget.letter,

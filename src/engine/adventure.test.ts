@@ -9,8 +9,11 @@ import {
   ADVENTURE_STORY_INTRO,
   computeAdventureStars,
   getAdventureBadges,
+  getAdventureChapterCompleteText,
+  getAdventureChapterStoryText,
   getAdventureLevel,
   getAdventureStoryFullText,
+  getAdventureStoryIntroText,
   getChapterForLevel,
   getCorrectOption,
   highestUnlockedAdventureLevel,
@@ -31,12 +34,15 @@ import {
   createAdventureSim,
   drainAdventureEvents,
   getActiveGate,
+  getAdventureTrailRecipes,
   stepAdventureSim,
   tapAdventureMergePart,
+  tapAdventureWorldOption,
   type AdventureInput,
   type AdventureSimState,
 } from './adventureSim';
 import { runAdventureBot } from './adventureBot';
+import { PRAISE_PHRASES, nextPraisePhrase, resetPraiseRotationForTests } from '../utils/praise';
 import {
   completeAdventureLevel,
   createInitialLearnerState,
@@ -45,7 +51,9 @@ import {
   normalizeLearnerStateForToday,
   type LearnerState,
 } from './mastery';
-import { buildPilotLessonContent, extractRussianLetters } from './primerCourse';
+import { buildPilotLessonContent, extractRussianLetters, getPrimerLesson } from './primerCourse';
+import { getLetterIntro } from './letterIntros';
+import { getGladeMission } from './gladeMissions';
 
 const idle: AdventureInput = { left: false, right: false, jumpHeld: false, jumpPressed: false };
 const right: AdventureInput = { left: false, right: true, jumpHeld: false, jumpPressed: false };
@@ -57,6 +65,22 @@ function stepN(
   n: number
 ): void {
   for (let i = 0; i < n; i++) stepAdventureSim(sim, layout, input);
+}
+
+function solveGateInTest(
+  sim: AdventureSimState,
+  layout: ReturnType<typeof createAdventureLevelLayout>,
+  gateIndex: number
+): boolean {
+  const gate = layout.spec.gates[gateIndex];
+  if (gate.kind === 'choice') {
+    return answerAdventureGate(sim, layout, gateIndex, getCorrectOption(gate).id).solved;
+  }
+  if (gate.kind === 'bubble' || gate.kind === 'dweller') {
+    return tapAdventureWorldOption(sim, layout, gateIndex, getCorrectOption(gate).id).solved;
+  }
+  tapAdventureMergePart(sim, layout, gateIndex, 0);
+  return tapAdventureMergePart(sim, layout, gateIndex, 1).solved;
 }
 
 test('adventure content: 40 levels across 6 chapters with 3–4 gates and one correct option each', () => {
@@ -78,7 +102,10 @@ test('adventure content: 40 levels across 6 chapters with 3–4 gates and one co
     assert.equal(ids.size, level!.gates.length, 'gate ids are unique');
     for (const gate of level!.gates) {
       assert.ok(gate.prompt.length > 3);
-      if (gate.kind === 'choice') {
+      if (gate.kind === 'merge') {
+        assert.equal(gate.parts.length, 2);
+        assert.equal(gate.result.length, 2);
+      } else {
         assert.ok(gate.options.length >= 3 && gate.options.length <= 4, `gate ${gate.id} option count`);
         assert.equal(gate.options.filter((option) => option.correct).length, 1, `gate ${gate.id} one correct`);
         const optionIds = new Set(gate.options.map((option) => option.id));
@@ -88,10 +115,6 @@ test('adventure content: 40 levels across 6 chapters with 3–4 gates and one co
           assert.ok(option.audioText.trim().length > 0);
           if (gate.optionStyle === 'picture') assert.ok(option.emoji, `picture option ${option.id} has emoji`);
         }
-      } else {
-        assert.equal(gate.kind, 'merge');
-        assert.equal(gate.parts.length, 2);
-        assert.equal(gate.result.length, 2);
       }
     }
   }
@@ -105,14 +128,14 @@ test('adventure content: gates reuse the primer lesson wording', () => {
     assert.equal(level.gates[0].prompt, pilot.warmup.questionText, `level ${n} warmup prompt`);
     assert.equal(level.letter, pilot.spec.targetLetter);
   }
-  const level8 = getAdventureLevel(8)!;
-  const merge = level8.gates.find((gate) => gate.kind === 'merge');
+  const level3 = getAdventureLevel(3)!;
+  const merge = level3.gates.find((gate) => gate.kind === 'merge');
   assert.ok(merge && merge.kind === 'merge');
   assert.deepEqual(merge!.parts, ['М', 'А']);
   assert.equal(merge!.result, 'МА');
   const level1 = getAdventureLevel(1)!;
   assert.equal(level1.letter, null);
-  assert.ok(level1.gates.every((gate) => gate.kind === 'choice' && gate.optionStyle === 'picture'));
+  assert.ok(level1.gates.every((gate) => gate.kind !== 'merge' && gate.optionStyle === 'picture'));
 });
 
 test('adventure content: reading gates use only letters unlocked in the primer lesson', () => {
@@ -130,9 +153,10 @@ test('adventure content: reading gates use only letters unlocked in the primer l
       }
     }
   }
-  const labels8 = listAdventureReadingLabels(getAdventureLevel(8)!);
-  assert.ok(labels8.includes('МАМА'));
-  assert.ok(listAdventureReadingLabels(getAdventureLevel(4)!).includes('АУ'));
+  const labels3 = listAdventureReadingLabels(getAdventureLevel(3)!);
+  assert.ok(labels3.includes('МАМА'));
+  assert.ok(listAdventureReadingLabels(getAdventureLevel(4)!).includes('ПАПА'));
+  assert.ok(listAdventureReadingLabels(getAdventureLevel(8)!).includes('ДОМ'));
 });
 
 test('adventure unlock sequence and stars', () => {
@@ -157,41 +181,48 @@ test('adventure unlock sequence and stars', () => {
   assert.equal(computeAdventureStars({ acorns: 0, totalAcorns: 2, mistakes: 3 }), 1);
 });
 
-test('adventure layout: glades, bonus acorns, platforms, mushrooms, bridges and gentle gaps', () => {
+test('adventure layout: glades, open trails, water gaps, leaf bridges and bonuses are consistent', () => {
   for (let n = 1; n <= 40; n++) {
     const layout = createAdventureLevelLayout(n);
     const gates = layout.spec.gates;
+    const recipes = getAdventureTrailRecipes(n);
     const expectedAcorns = n === 1 ? 2 : 3;
+    assert.equal(recipes.length, gates.length - 1, `level ${n}: one recipe per trail stretch`);
     assert.equal(layout.glades.length, gates.length);
     assert.equal(layout.totalAcorns, expectedAcorns, `level ${n}: totalAcorns`);
     assert.equal(layout.acorns.length, expectedAcorns, `level ${n}: acorn count`);
-    assert.equal(layout.platforms.length, n === 1 ? 0 : 1, `level ${n}: platform count`);
-    assert.ok(layout.mushrooms.length >= 1, `level ${n}: has bouncy mushroom`);
-    assert.equal(layout.bridges.length, gates.length - 1, `level ${n}: bridge cues`);
-    assert.ok(layout.cols > 55);
+    assert.ok(layout.cols > 55, `level ${n}: long enough trail`);
     assert.equal(layout.rows, ADVENTURE_SIM.rows);
     const groundRow = layout.rows - layout.groundTop; // первый ряд земли
-    // Под стартом, чекпоинтами и финишем есть земля.
+    // Под стартом, полянами знаний и финишем есть земля.
     for (const x of [layout.startX, layout.finishX - 1, ...layout.glades.map((g) => g.x0 + 0.6)]) {
       const col = Math.floor(x);
       assert.equal(layout.tiles[groundRow][col], '#', `level ${n}: ground under x=${x}`);
     }
-    // Ямки не шире двух тайлов.
-    const gapRun: number[] = [];
+    // Каждая ямка совпадает с ручьём-подсказкой, ручьи не шире 4 тайлов.
+    const gapRuns: Array<{ gapCol: number; width: number }> = [];
     let run = 0;
+    let runStart = 0;
     for (let c = 0; c < layout.cols; c++) {
-      if (layout.tiles[groundRow][c] === '.') run += 1;
-      else if (run > 0) {
-        gapRun.push(run);
+      if (layout.tiles[groundRow][c] === '.') {
+        if (run === 0) runStart = c;
+        run += 1;
+      } else if (run > 0) {
+        gapRuns.push({ gapCol: runStart, width: run });
         run = 0;
       }
     }
-    assert.equal(gapRun.length, gates.length - 1, `level ${n}: one gap per trail stretch`);
-    assert.ok(gapRun.every((width) => width >= 1 && width <= 2), `level ${n}: gap widths ${gapRun.join(',')}`);
-    // Пеньки есть со второго уровня на 1-м и 3-м пролётах (на 2-м — гриб-батут и мостик).
-    const blockRow = layout.rows - (layout.groundTop + 1);
-    const blocks = layout.tiles[blockRow].split('').filter((ch) => ch === '#').length;
-    assert.equal(blocks, n === 1 ? 0 : 2, `level ${n}: stump count`);
+    if (run > 0) gapRuns.push({ gapCol: runStart, width: run });
+    const bridgeCues = layout.bridges
+      .map((bridge) => ({ gapCol: bridge.gapCol, width: bridge.width }))
+      .sort((a, b) => a.gapCol - b.gapCol);
+    assert.deepEqual(gapRuns, bridgeCues, `level ${n}: every water gap has a bridge cue`);
+    assert.ok(gapRuns.every((gap) => gap.width >= 1 && gap.width <= 4), `level ${n}: gap widths`);
+    // Листовые мостики/платформы всегда над землёй или на уровне земли.
+    for (const platform of layout.platforms) {
+      assert.ok(platform.x1 > platform.x0, `level ${n}: platform width`);
+      assert.ok(platform.y >= layout.groundTop - 1e-6, `level ${n}: platform height`);
+    }
     // У полян с мостом-слиянием заданы позиции букв.
     for (let i = 0; i < gates.length; i++) {
       const glade = layout.glades[i];
@@ -206,9 +237,38 @@ test('adventure layout: glades, bonus acorns, platforms, mushrooms, bridges and 
   }
 });
 
+test('adventure trail recipes: first chapter is handcrafted, later chapters vary deterministically', () => {
+  const firstChapter = new Set<string>();
+  for (let n = 1; n <= 8; n++) {
+    const recipes = getAdventureTrailRecipes(n);
+    const stretches = getAdventureLevel(n)!.gates.length - 1;
+    assert.equal(recipes.length, stretches, `level ${n} stretches`);
+    for (let i = 0; i < recipes.length; i++) {
+      firstChapter.add(recipes[i]);
+      if (i > 0) assert.notEqual(recipes[i], recipes[i - 1], `level ${n} avoids consecutive repeats`);
+    }
+  }
+  assert.equal(firstChapter.size, 6, 'first chapter introduces all six trail recipes');
+
+  for (let n = 9; n <= 40; n++) {
+    const recipes = getAdventureTrailRecipes(n);
+    const stretches = getAdventureLevel(n)!.gates.length - 1;
+    assert.equal(recipes.length, stretches, `level ${n} stretches`);
+    assert.deepEqual(recipes, getAdventureTrailRecipes(n), `level ${n} deterministic`);
+    for (let i = 1; i < recipes.length; i++) {
+      assert.notEqual(recipes[i], recipes[i - 1], `level ${n} avoids consecutive repeats`);
+    }
+  }
+  assert.equal(getAdventureTrailRecipes(1).join(','), 'stream-jump,mushroom-canopy');
+  assert.ok(getAdventureTrailRecipes(2).includes('leaf-bridge'));
+  assert.equal(getAdventureTrailRecipes(99).length, 0);
+});
+
 test('adventure art & bounce: level 1 picture options include iconKey and mushrooms trigger bounce event', () => {
   const level1 = getAdventureLevel(1)!;
-  const pictureOptions = level1.gates.flatMap((g) => (g.kind === 'choice' && g.optionStyle === 'picture' ? g.options : []));
+  const pictureOptions = level1.gates.flatMap((g) =>
+    g.kind !== 'merge' && g.optionStyle === 'picture' ? g.options : []
+  );
   assert.ok(pictureOptions.some((opt) => Boolean(opt.iconKey)), 'at least one level 1 picture option has iconKey');
 
   const layout = createAdventureLevelLayout(2);
@@ -266,7 +326,7 @@ test('adventure physics: run speed, full jump height and short tap', () => {
 });
 
 test('adventure gates: barrier blocks the path and choice answers work with retries', () => {
-  const layout = createAdventureLevelLayout(2);
+  const layout = createAdventureLevelLayout(4);
   const sim = createAdventureSim(layout);
   const glade0 = layout.glades[0];
   // Бежим вправо без ответов: герой упирается в ворота знаний и не может их обойти.
@@ -306,7 +366,11 @@ test('adventure gates: barrier blocks the path and choice answers work with retr
   assert.equal(sim.gates[0].status, 'solved');
   assert.equal(sim.gates[0].shakeOptionId, null);
   const events = drainAdventureEvents(sim);
-  assert.ok(events.some((event) => event.type === 'correct' && event.gateIndex === 0));
+  assert.ok(
+    events.some(
+      (event) => event.type === 'correct' && event.gateIndex === 0 && event.optionId === correct.id
+    )
+  );
   assert.ok(events.some((event) => event.type === 'open' && event.gateIndex === 0));
 
   // После открытия герой спокойно идёт дальше.
@@ -316,7 +380,7 @@ test('adventure gates: barrier blocks the path and choice answers work with retr
 });
 
 test('adventure fall: gentle respawn at the checkpoint without mistakes', () => {
-  const layout = createAdventureLevelLayout(1);
+  const layout = createAdventureLevelLayout(6);
   const sim = createAdventureSim(layout);
   const glade0 = layout.glades[0];
   stepN(sim, layout, right, 60 * 6); // доходим до ворот и останавливаемся
@@ -343,8 +407,237 @@ test('adventure fall: gentle respawn at the checkpoint without mistakes', () => 
   assert.ok(Math.abs(sim.player.y - layout.groundTop) < 0.01);
 });
 
+test('adventure pilot: glades 1–3 use bubble and dweller world gates with safe answer slots', () => {
+  const patterns: Record<number, readonly ('bubble' | 'dweller' | 'merge')[]> = {
+    1: ['bubble', 'dweller', 'bubble'],
+    2: ['bubble', 'dweller', 'bubble', 'dweller'],
+    3: ['bubble', 'dweller', 'merge', 'dweller'],
+  };
+  for (let n = 1; n <= 3; n++) {
+    const level = getAdventureLevel(n)!;
+    assert.deepEqual(
+      level.gates.map((gate) => gate.kind),
+      patterns[n],
+      `level ${n} pilot gate kinds`
+    );
+    const layout = createAdventureLevelLayout(n);
+    for (let i = 0; i < level.gates.length; i++) {
+      const gate = level.gates[i];
+      if (gate.kind !== 'bubble' && gate.kind !== 'dweller') continue;
+      const glade = layout.glades[i];
+      const positions = glade.worldPickPositions;
+      assert.ok(positions, `level ${n} gate ${i} has world positions`);
+      const xs = gate.options.map((option) => positions![option.id].x).sort((a, b) => a - b);
+      assert.equal(xs.length, 3, `level ${n} gate ${i} has three answer slots`);
+      assert.ok(xs[0] > glade.x0 + 1 && xs[2] < glade.barrierX - 0.5, `level ${n} gate ${i} slots inside glade`);
+      for (let k = 1; k < xs.length; k++) {
+        assert.ok(xs[k] - xs[k - 1] >= 2.0, `level ${n} gate ${i} slots are spaced apart`);
+      }
+      for (const option of gate.options) {
+        const slotPos: { x: number; y: number } | undefined = positions?.[option.id];
+        if (!slotPos) assert.fail(`option ${option.id} has no slot`);
+        assert.equal(
+          slotPos.y,
+          gate.kind === 'bubble'
+            ? ADVENTURE_SIM.groundTop + ADVENTURE_SIM.bubbleHeight
+            : ADVENTURE_SIM.groundTop
+        );
+      }
+    }
+  }
+  for (let n = 4; n <= ADVENTURE_LEVEL_COUNT; n++) {
+    const level = getAdventureLevel(n)!;
+    assert.ok(
+      level.gates.every((gate) => gate.kind !== 'bubble' && gate.kind !== 'dweller'),
+      `level ${n} keeps classic gates`
+    );
+  }
+});
+
+test('adventure world bubbles: walking under them never triggers; deliberate jump solves or retries gently', () => {
+  const layout = createAdventureLevelLayout(2);
+  const sim = createAdventureSim(layout);
+  const gate0 = layout.spec.gates[0];
+  assert.equal(gate0.kind, 'bubble');
+  if (gate0.kind !== 'bubble') return;
+  const glade0 = layout.glades[0];
+  const positions = glade0.worldPickPositions!;
+  const correct = getCorrectOption(gate0);
+  const wrong = gate0.options.find((option) => !option.correct)!;
+
+  // Бежим вправо под всеми тремя фонариками до барьера, не прыгая.
+  stepN(sim, layout, right, 60 * 8);
+  assert.equal(sim.activeGateIndex, 0);
+  assert.equal(sim.gates[0].armed, true);
+  assert.ok(sim.player.x <= glade0.barrierX - ADVENTURE_SIM.bodyW / 2 + 1e-6);
+  assert.ok(
+    sim.player.x > Math.max(...gate0.options.map((option) => positions[option.id].x)),
+    'hero walked under the whole lantern row'
+  );
+  assert.equal(sim.gates[0].status, 'locked');
+  assert.equal(sim.mistakes, 0);
+  assert.equal(sim.gates[0].blockedOptionId, null);
+
+  // Даже стоя ровно под фонариком без прыжка ничего не срабатывает.
+  for (const option of gate0.options) {
+    sim.player.x = positions[option.id].x;
+    sim.player.y = layout.groundTop;
+    sim.player.vx = 0;
+    sim.player.vy = 0;
+    sim.player.grounded = true;
+    stepN(sim, layout, idle, 30);
+    assert.equal(sim.gates[0].status, 'locked');
+    assert.equal(sim.mistakes, 0);
+  }
+
+  // Намеренный прыжок в неверный фонарик — ровно одна мягкая ошибка и повтор возможен.
+  sim.player.x = positions[wrong.id].x;
+  sim.player.y = layout.groundTop;
+  sim.player.vx = 0;
+  sim.player.vy = 0;
+  sim.player.grounded = true;
+  drainAdventureEvents(sim);
+  stepAdventureSim(sim, layout, { ...idle, jumpPressed: true, jumpHeld: true });
+  let sawWrong = false;
+  for (let i = 0; i < 90; i++) {
+    stepAdventureSim(sim, layout, { ...idle, jumpHeld: true });
+    if (drainAdventureEvents(sim).some((event) => event.type === 'wrong' && event.optionId === wrong.id)) {
+      sawWrong = true;
+    }
+  }
+  assert.equal(sawWrong, true, 'wrong jump emits gentle wrong event');
+  assert.equal(sim.mistakes, 1, 'one jump into a wrong bubble counts once');
+  assert.equal(sim.gates[0].status, 'locked');
+  assert.equal(sim.gates[0].blockedOptionId, null, 'blocked option clears after leaving the bubble');
+
+  // Намеренный прыжок в верный фонарик открывает ворота.
+  sim.player.x = positions[correct.id].x;
+  sim.player.y = layout.groundTop;
+  sim.player.vx = 0;
+  sim.player.vy = 0;
+  sim.player.grounded = true;
+  drainAdventureEvents(sim);
+  stepAdventureSim(sim, layout, { ...idle, jumpPressed: true, jumpHeld: true });
+  let solved = false;
+  for (let i = 0; i < 90 && !solved; i++) {
+    stepAdventureSim(sim, layout, { ...idle, jumpHeld: true });
+    solved = (sim.gates[0].status as string) === 'solved';
+  }
+  assert.equal(solved, true);
+  assert.ok(
+    drainAdventureEvents(sim).some(
+      (event) => event.type === 'correct' && event.gateIndex === 0 && event.optionId === correct.id
+    )
+  );
+});
+
+test('adventure world dwellers: running past houses is safe; jump at a house chooses it; tap fallback works', () => {
+  const layout = createAdventureLevelLayout(2);
+  const sim = createAdventureSim(layout);
+  const gate0 = layout.spec.gates[0];
+  assert.equal(gate0.kind, 'bubble');
+  if (gate0.kind !== 'bubble') return;
+  // Проходим первую поляну тапом, чтобы дойти до домиков второй поляны.
+  sim.player.x = layout.glades[0].x0 + 0.5;
+  sim.player.y = layout.groundTop;
+  sim.player.vx = 0;
+  sim.player.vy = 0;
+  sim.player.grounded = true;
+  stepAdventureSim(sim, layout, idle);
+  assert.equal(sim.activeGateIndex, 0);
+  assert.deepEqual(tapAdventureWorldOption(sim, layout, 0, getCorrectOption(gate0).id), {
+    correct: true,
+    solved: true,
+  });
+
+  const gate1 = layout.spec.gates[1];
+  assert.equal(gate1.kind, 'dweller');
+  if (gate1.kind !== 'dweller') return;
+  const glade1 = layout.glades[1];
+  const positions = glade1.worldPickPositions!;
+  const correct = getCorrectOption(gate1);
+  const wrong = gate1.options.find((option) => !option.correct)!;
+
+  // Входим во вторую поляну и просто пробегаем мимо домиков до барьера.
+  sim.player.x = glade1.x0 + 0.5;
+  sim.player.y = layout.groundTop;
+  sim.player.vx = 0;
+  sim.player.vy = 0;
+  sim.player.grounded = true;
+  stepAdventureSim(sim, layout, idle);
+  assert.equal(sim.activeGateIndex, 1);
+  assert.equal(sim.gates[1].armed, true);
+  stepN(sim, layout, right, 60 * 4);
+  assert.equal(sim.gates[1].status, 'locked');
+  assert.equal(sim.mistakes, 0, 'running past houses does not choose them');
+
+  // Останавливаемся у неверного домика и прыгаем — мягкая ошибка ровно один раз.
+  const prepareJumpAt = (x: number) => {
+    sim.player.x = x;
+    sim.player.y = layout.groundTop;
+    sim.player.vx = 0;
+    sim.player.vy = 0;
+    sim.player.grounded = true;
+  };
+  prepareJumpAt(positions[wrong.id].x);
+  stepAdventureSim(sim, layout, { ...idle, jumpPressed: true, jumpHeld: true });
+  assert.equal(sim.mistakes, 1);
+  assert.equal(sim.gates[1].status, 'locked');
+  assert.equal(sim.gates[1].blockedOptionId, wrong.id);
+  stepN(sim, layout, idle, 60); // приземлились, но из зоны не вышли
+  assert.equal(sim.gates[1].blockedOptionId, wrong.id);
+  stepAdventureSim(sim, layout, { ...idle, jumpPressed: true, jumpHeld: true });
+  assert.equal(sim.mistakes, 1, 'repeated jump at the blocked house does not spam mistakes');
+  stepN(sim, layout, idle, 60);
+
+  // Идём к верному домику и прыгаем — задание решено.
+  prepareJumpAt(positions[correct.id].x);
+  stepAdventureSim(sim, layout, idle);
+  assert.equal(sim.gates[1].blockedOptionId, null, 'leaving the wrong house clears the block');
+  stepAdventureSim(sim, layout, { ...idle, jumpPressed: true, jumpHeld: true });
+  assert.equal(sim.gates[1].status, 'solved');
+  assert.ok(
+    drainAdventureEvents(sim).some(
+      (event) => event.type === 'correct' && event.gateIndex === 1 && event.optionId === correct.id
+    )
+  );
+
+  // Тап-фолбэк: до входа в поляну не срабатывает, после — выбирает вариант.
+  const tapLayout = createAdventureLevelLayout(1);
+  const tapSim = createAdventureSim(tapLayout);
+  const tapGate = tapLayout.spec.gates[0];
+  assert.equal(tapGate.kind, 'bubble');
+  if (tapGate.kind !== 'bubble') return;
+  const tapCorrect = getCorrectOption(tapGate);
+  const tapWrong = tapGate.options.find((option) => !option.correct)!;
+  assert.deepEqual(tapAdventureWorldOption(tapSim, tapLayout, 0, tapCorrect.id), {
+    correct: false,
+    solved: false,
+  });
+  tapSim.player.x = tapLayout.glades[0].x0 + 0.5;
+  tapSim.player.y = tapLayout.groundTop;
+  tapSim.player.grounded = true;
+  stepAdventureSim(tapSim, tapLayout, idle);
+  assert.equal(tapSim.activeGateIndex, 0);
+  assert.deepEqual(tapAdventureWorldOption(tapSim, tapLayout, 0, tapWrong.id), {
+    correct: false,
+    solved: false,
+  });
+  assert.equal(tapSim.mistakes, 1);
+  assert.deepEqual(tapAdventureWorldOption(tapSim, tapLayout, 0, tapCorrect.id), {
+    correct: true,
+    solved: true,
+  });
+  assert.equal(tapSim.gates[0].status, 'solved');
+  assert.ok(
+    drainAdventureEvents(tapSim).some(
+      (event) => event.type === 'correct' && event.gateIndex === 0 && event.optionId === tapCorrect.id
+    )
+  );
+});
+
 test('adventure merge gate: letters must be stepped in order, taps work too', () => {
-  const layout = createAdventureLevelLayout(8);
+  const layout = createAdventureLevelLayout(3);
   const sim = createAdventureSim(layout);
   const mergeGateIndex = layout.spec.gates.findIndex((gate) => gate.kind === 'merge');
   assert.equal(mergeGateIndex, 2);
@@ -352,6 +645,8 @@ test('adventure merge gate: letters must be stepped in order, taps work too', ()
   const gate = layout.spec.gates[mergeGateIndex];
   assert.equal(gate.kind, 'merge');
   if (gate.kind !== 'merge') return;
+  assert.deepEqual(gate.parts, ['М', 'А']);
+  assert.equal(gate.result, 'МА');
   const parts = glade.mergePartX!;
 
   // Проходим предыдущие поляны по-настоящему: входим, отвечаем, идём дальше.
@@ -362,8 +657,7 @@ test('adventure merge gate: letters must be stepped in order, taps work too', ()
     sim.player.vy = 0;
     sim.player.grounded = true;
     stepAdventureSim(sim, layout, idle);
-    const g = layout.spec.gates[i];
-    if (g.kind === 'choice') answerAdventureGate(sim, layout, i, getCorrectOption(g).id);
+    solveGateInTest(sim, layout, i);
   }
   // Входим в поляну слияния без прямого вызова answer: шагаем по буквам.
   sim.player.x = glade.x0 + 0.5;
@@ -409,8 +703,7 @@ test('adventure merge gate: letters must be stepped in order, taps work too', ()
     run2.player.vy = 0;
     run2.player.grounded = true;
     stepAdventureSim(run2, layout, idle);
-    const g = layout.spec.gates[i];
-    if (g.kind === 'choice') answerAdventureGate(run2, layout, i, getCorrectOption(g).id);
+    solveGateInTest(run2, layout, i);
   }
   run2.player.x = glade.x0 + 0.5;
   run2.player.y = layout.groundTop;
@@ -445,11 +738,8 @@ test('adventure finish: finish line completes only after every gate is solved', 
     stepAdventureSim(fresh, layout, idle);
     const gate = layout.spec.gates[i];
     assert.equal(fresh.activeGateIndex, i);
-    assert.equal(gate.kind, 'choice');
-    if (gate.kind === 'choice') {
-      const res = answerAdventureGate(fresh, layout, i, getCorrectOption(gate).id);
-      assert.equal(res.solved, true);
-    }
+    const solved = solveGateInTest(fresh, layout, i);
+    assert.equal(solved, true, `gate ${gate.id} solved`);
     drainAdventureEvents(fresh);
   }
   assert.ok(fresh.gates.every((gate) => gate.status === 'solved'));
@@ -475,8 +765,8 @@ test('adventure bot: completes all 40 glades without mistakes and collects all a
     assert.equal(result.finished, true, `level ${n} finished`);
     assert.equal(result.mistakes, 0, `level ${n} no mistakes`);
     assert.equal(result.respawns, 0, `level ${n} no falls`);
-    const choiceGates = level.gates.filter((gate) => gate.kind === 'choice').length;
-    assert.equal(result.answeredGates, choiceGates, `level ${n} answered every choice gate`);
+    const answerableGates = level.gates.filter((gate) => gate.kind !== 'merge').length;
+    assert.equal(result.answeredGates, answerableGates, `level ${n} answered every answerable gate`);
     assert.ok(result.sim.gates.every((gate) => gate.status === 'solved'), `level ${n} solved every gate`);
     assert.equal(result.acorns, result.totalAcorns, `level ${n} collected both acorns`);
     assert.ok(result.time > 8 && result.time < 90, `level ${n} time ${result.time.toFixed(1)}s`);
@@ -574,7 +864,7 @@ test('adventure audio: every prompt, option and feedback phrase across all 40 gl
   const missing: string[] = [];
   for (const level of ADVENTURE_LEVELS) {
     for (const gate of level.gates) {
-      if (gate.kind === 'choice' && gate.promptAudioParts && gate.promptAudioParts.length > 0) {
+      if (gate.kind !== 'merge' && gate.promptAudioParts && gate.promptAudioParts.length > 0) {
         for (const part of gate.promptAudioParts) {
           const path = getLocalSpeechClipPath(part.text, part.kind);
           if (!path || !fs.existsSync(`public${path}`)) {
@@ -591,7 +881,7 @@ test('adventure audio: every prompt, option and feedback phrase across all 40 gl
           }
         }
       }
-      if (gate.kind === 'choice') {
+      if (gate.kind !== 'merge') {
         for (const option of gate.options) {
           const optSeq = resolveAdventureSpeechSequence(option.audioText, 'option', (v, k) =>
             getLocalSpeechClipPath(v, k)
@@ -612,6 +902,86 @@ test('adventure audio: every prompt, option and feedback phrase across all 40 gl
     if (!path || !fs.existsSync(`public${path}`)) missing.push(`feedback: ${fb}`);
   }
   assert.deepEqual(missing, [], `missing local adventure audio: ${missing.join(', ')}`);
+});
+
+test('letter intros: every glade has a child-friendly intro, and all 33 letters are covered', () => {
+  const letters = new Set<string>();
+  for (let levelNumber = 1; levelNumber <= 40; levelNumber++) {
+    const intro = getLetterIntro(levelNumber);
+    assert.equal(intro.levelNumber, levelNumber);
+    assert.ok(intro.title.trim().length > 2, `level ${levelNumber} intro title`);
+    assert.ok(intro.soundHint.trim().length > 10, `level ${levelNumber} sound hint`);
+    assert.ok(intro.fact.trim().length > 10, `level ${levelNumber} fact`);
+    assert.ok(intro.spokenText.trim().length > 20, `level ${levelNumber} spoken intro`);
+    const introClip = getLocalSpeechClipPath(intro.spokenText, 'sentence');
+    assert.ok(introClip, `level ${levelNumber} intro clip resolves`);
+    assert.ok(introClip && fs.existsSync(`public${introClip}`), `level ${levelNumber} intro clip exists`);
+    const lesson = getPrimerLesson(levelNumber)!;
+    if (lesson.targetLetter) {
+      assert.equal(intro.kind, 'letter');
+      assert.equal(intro.letter, lesson.targetLetter);
+      assert.ok(intro.letterKind, `level ${levelNumber} letter kind`);
+      assert.ok(intro.exampleWord, `level ${levelNumber} example word`);
+      if (intro.letterKind === 'sign') {
+        assert.equal(intro.soundCue, null);
+      } else {
+        assert.ok(intro.soundCue, `level ${levelNumber} sound cue`);
+      }
+      letters.add(lesson.targetLetter);
+    } else if (levelNumber === 1) {
+      assert.equal(intro.kind, 'prep');
+    } else {
+      assert.equal(intro.kind, 'review');
+      assert.ok(intro.reviewLetters.length > 0, `review level ${levelNumber} shows letters`);
+    }
+  }
+  assert.equal(letters.size, 33, 'all 33 letters have intro cards');
+});
+
+test('glade missions: every glade says why we go and what waits at the end, with a local clip', () => {
+  for (let levelNumber = 1; levelNumber <= 40; levelNumber++) {
+    const mission = getGladeMission(levelNumber);
+    assert.ok(mission.mission.trim().length > 15, `level ${levelNumber} mission`);
+    assert.ok(mission.reward.trim().length > 15, `level ${levelNumber} reward`);
+    assert.ok(mission.storyBeat.trim().length > 15, `level ${levelNumber} story beat`);
+    assert.ok(mission.spokenText.includes('Зачем идём'), `level ${levelNumber} spoken mission`);
+    assert.ok(!/[\p{Extended_Pictographic}]/u.test(mission.spokenText), `level ${levelNumber} spoken mission has no emoji`);
+    const path = getLocalSpeechClipPath(mission.spokenText, 'sentence');
+    assert.ok(path, `level ${levelNumber} mission clip resolves`);
+    assert.ok(path && fs.existsSync(`public${path}`), `level ${levelNumber} mission clip exists`);
+  }
+});
+
+test('adventure story about talismans has bundled local clips for intro, chapters and rewards', () => {
+  const texts = [
+    getAdventureStoryIntroText(),
+    ...ADVENTURE_CHAPTERS.flatMap((chapter) => [
+      getAdventureChapterStoryText(chapter.id),
+      getAdventureChapterCompleteText(chapter.id),
+    ]),
+  ];
+  for (const text of texts) {
+    const path = getLocalSpeechClipPath(text, 'sentence');
+    assert.ok(path, `story clip resolves for "${text.slice(0, 40)}…"`);
+    assert.ok(path && fs.existsSync(`public${path}`), `story clip exists for "${text.slice(0, 40)}…"`);
+  }
+});
+
+test('praise rotation: playful phrases cycle without repeats and have bundled clips', () => {
+  resetPraiseRotationForTests();
+  const heard: string[] = [];
+  for (let i = 0; i < PRAISE_PHRASES.length; i++) {
+    const phrase = nextPraisePhrase();
+    if (i > 0) assert.notEqual(phrase, heard[i - 1], 'praise does not repeat consecutively');
+    heard.push(phrase);
+  }
+  assert.deepEqual([...heard].sort(), [...PRAISE_PHRASES].sort(), 'all praise phrases are used');
+  assert.equal(nextPraisePhrase(), PRAISE_PHRASES[0], 'rotation wraps to the start');
+  for (const phrase of PRAISE_PHRASES) {
+    const path = getLocalSpeechClipPath(phrase, 'sentence');
+    assert.ok(path, `local praise clip resolves for "${phrase}"`);
+    assert.ok(path && fs.existsSync(`public${path}`), `local praise clip exists for "${phrase}"`);
+  }
 });
 
 test('adventure badges: unlock thresholds and capped counters', () => {
@@ -689,13 +1059,14 @@ test('owlMotion: Umka scouts ahead independently, glides smoothly, faces Tisha w
   assert.equal(sim.activeGateIndex, 0);
   const speakTarget = computeOwlTarget(layout, sim, 1.2, true, false);
   assert.equal(speakTarget.mode, 'speak');
-  assert.equal(speakTarget.facing, -1, 'owl faces left toward Tisha when speaking at gate');
+  const expectedFacing = sim.player.x < speakTarget.x - 0.15 ? -1 : 1;
+  assert.equal(speakTarget.facing, expectedFacing, 'owl faces Tisha when speaking at gate');
   const gateTarget = computeOwlTarget(layout, sim, 1.2, false, false);
   assert.equal(gateTarget.mode, 'gate');
-  assert.equal(gateTarget.facing, -1);
+  assert.equal(gateTarget.facing, expectedFacing);
 
   // После нескольких секунд полёта Умка действительно долетает до цели у ворот.
-  for (let i = 0; i < 120; i++) {
+  for (let i = 0; i < 240; i++) {
     stepOwlFlight(owl, speakTarget, 1 / 60, false);
   }
   assert.ok(Math.abs(owl.x - speakTarget.x) < 0.35, 'owl settles near gate target');

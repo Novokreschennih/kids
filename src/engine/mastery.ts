@@ -5,6 +5,7 @@ import {
   ADVENTURE_MAX_ACORNS,
   highestUnlockedAdventureLevel,
 } from './adventure';
+import { migrateLegacyLessonNumber, PRIMER_COURSE_VERSION } from './primerCourse';
 
 export type ErrorPatternId =
   | 'letter_name_trap'
@@ -112,7 +113,7 @@ export interface PrimerCourseProgress {
 }
 
 const DEFAULT_PRIMER_COURSE: PrimerCourseProgress = {
-  courseVersion: 1,
+  courseVersion: PRIMER_COURSE_VERSION,
   currentLessonNumber: 1,
   completedLessonNumbers: [],
   currentStepIndex: 0,
@@ -328,7 +329,11 @@ export function normalizeAdventureProgress(
   raw: Partial<AdventureProgress> | null | undefined
 ): AdventureProgress {
   const source = raw && typeof raw === 'object' ? raw : {};
-  const completed = Array.isArray(source.completedLevelNumbers)
+  const rawVersion =
+    typeof source.courseVersion === 'number' && source.courseVersion >= 1
+      ? source.courseVersion
+      : 1;
+  const rawCompleted = Array.isArray(source.completedLevelNumbers)
     ? Array.from(
         new Set(
           source.completedLevelNumbers.filter(
@@ -342,21 +347,59 @@ export function normalizeAdventureProgress(
   const rawAcorns = source.acornsByLevel && typeof source.acornsByLevel === 'object' ? source.acornsByLevel : {};
   const starsByLevel: Record<number, number> = {};
   const acornsByLevel: Record<number, number> = {};
-  for (const levelNumber of completed) {
-    const rawStar = Number((rawStars as Record<string, unknown>)[String(levelNumber)]);
-    starsByLevel[levelNumber] = Number.isFinite(rawStar)
-      ? Math.min(3, Math.max(1, Math.round(rawStar)))
-      : 1;
-    const rawAcorn = Number((rawAcorns as Record<string, unknown>)[String(levelNumber)]);
-    acornsByLevel[levelNumber] = Number.isFinite(rawAcorn)
-      ? Math.min(ADVENTURE_MAX_ACORNS, Math.max(0, Math.round(rawAcorn)))
-      : 0;
+  let completed = rawCompleted;
+
+  if (rawVersion < ADVENTURE_COURSE_VERSION) {
+    const mappedStars = new Map<number, number>();
+    const mappedAcorns = new Map<number, number>();
+    const mappedCompleted = new Set<number>();
+    for (const oldLevel of rawCompleted) {
+      const newLevel = migrateLegacyLessonNumber(oldLevel);
+      mappedCompleted.add(newLevel);
+      const rawStar = Number((rawStars as Record<string, unknown>)[String(oldLevel)]);
+      if (Number.isFinite(rawStar)) {
+        mappedStars.set(
+          newLevel,
+          Math.max(mappedStars.get(newLevel) ?? 0, Math.min(3, Math.max(1, Math.round(rawStar))))
+        );
+      }
+      const rawAcorn = Number((rawAcorns as Record<string, unknown>)[String(oldLevel)]);
+      if (Number.isFinite(rawAcorn)) {
+        mappedAcorns.set(
+          newLevel,
+          Math.max(
+            mappedAcorns.get(newLevel) ?? 0,
+            Math.min(ADVENTURE_MAX_ACORNS, Math.max(0, Math.round(rawAcorn)))
+          )
+        );
+      }
+    }
+    // Оставляем только непрерывный прогресс с первой поляны, чтобы не открыть
+    // поляны вразнобой после перестановки букв.
+    const contiguous: number[] = [];
+    for (let level = 1; level <= ADVENTURE_LEVEL_COUNT; level++) {
+      if (mappedCompleted.has(level)) contiguous.push(level);
+      else break;
+    }
+    completed = contiguous;
+    for (const levelNumber of completed) {
+      starsByLevel[levelNumber] = mappedStars.get(levelNumber) ?? 1;
+      acornsByLevel[levelNumber] = mappedAcorns.get(levelNumber) ?? 0;
+    }
+  } else {
+    for (const levelNumber of completed) {
+      const rawStar = Number((rawStars as Record<string, unknown>)[String(levelNumber)]);
+      starsByLevel[levelNumber] = Number.isFinite(rawStar)
+        ? Math.min(3, Math.max(1, Math.round(rawStar)))
+        : 1;
+      const rawAcorn = Number((rawAcorns as Record<string, unknown>)[String(levelNumber)]);
+      acornsByLevel[levelNumber] = Number.isFinite(rawAcorn)
+        ? Math.min(ADVENTURE_MAX_ACORNS, Math.max(0, Math.round(rawAcorn)))
+        : 0;
+    }
   }
   return {
-    courseVersion:
-      typeof source.courseVersion === 'number' && source.courseVersion >= 1
-        ? source.courseVersion
-        : ADVENTURE_COURSE_VERSION,
+    courseVersion: ADVENTURE_COURSE_VERSION,
     completedLevelNumbers: completed,
     starsByLevel,
     acornsByLevel,
@@ -458,7 +501,11 @@ export function normalizeLearnerStateForToday(state: LearnerState, now = Date.no
   const normalizedMusicVolume = Number.isFinite(rawMusicVolume)
     ? Math.min(1, Math.max(0, rawMusicVolume))
     : DEFAULT_MUSIC_VOLUME;
-  const completedLessonNumbers = Array.isArray(rawPrimer?.completedLessonNumbers)
+  const rawPrimerVersion =
+    typeof rawPrimer?.courseVersion === 'number' && rawPrimer.courseVersion >= 1
+      ? rawPrimer.courseVersion
+      : 1;
+  const rawCompletedLessonNumbers = Array.isArray(rawPrimer?.completedLessonNumbers)
     ? Array.from(
         new Set(
           rawPrimer.completedLessonNumbers.filter(
@@ -467,19 +514,31 @@ export function normalizeLearnerStateForToday(state: LearnerState, now = Date.no
         )
       ).sort((a, b) => a - b)
     : [];
-  const currentLessonNumber =
+  let completedLessonNumbers = rawCompletedLessonNumbers;
+  let currentLessonNumber =
     typeof rawPrimer?.currentLessonNumber === 'number' &&
     Number.isInteger(rawPrimer.currentLessonNumber) &&
     rawPrimer.currentLessonNumber >= 1 &&
     rawPrimer.currentLessonNumber <= 40
       ? rawPrimer.currentLessonNumber
       : 1;
-  const currentStepIndex =
+  let currentStepIndex =
     typeof rawPrimer?.currentStepIndex === 'number' &&
     Number.isInteger(rawPrimer.currentStepIndex) &&
     rawPrimer.currentStepIndex >= 0
       ? rawPrimer.currentStepIndex
       : 0;
+  if (rawPrimerVersion < PRIMER_COURSE_VERSION) {
+    const mapped = new Set(rawCompletedLessonNumbers.map(migrateLegacyLessonNumber));
+    const contiguous: number[] = [];
+    for (let lesson = 1; lesson <= 40; lesson++) {
+      if (mapped.has(lesson)) contiguous.push(lesson);
+      else break;
+    }
+    completedLessonNumbers = contiguous;
+    currentLessonNumber = Math.min(40, contiguous.length + 1);
+    currentStepIndex = 0;
+  }
 
   const normalizedBase = {
     ...state,
@@ -501,10 +560,7 @@ export function normalizeLearnerStateForToday(state: LearnerState, now = Date.no
       masteredLetters: Array.isArray(pilot?.masteredLetters) ? pilot.masteredLetters : [],
     },
     primerCourse: {
-      courseVersion:
-        typeof rawPrimer?.courseVersion === 'number' && rawPrimer.courseVersion >= 1
-          ? rawPrimer.courseVersion
-          : DEFAULT_PRIMER_COURSE.courseVersion,
+      courseVersion: PRIMER_COURSE_VERSION,
       currentLessonNumber,
       completedLessonNumbers,
       currentStepIndex,

@@ -687,7 +687,10 @@ export const PrimerLessonRunner: React.FC<PrimerLessonRunnerProps> = ({
                         3,
                         `Точно! Это «${opt.label}».`,
                         'Послушай картинки и попробуй выбрать другую.',
-                        opt.isCorrect && lessonNumber === 8 ? 'МАМА' : undefined
+                        opt.isCorrect &&
+                          pilot.wordStep.displayWords.includes(opt.label.toUpperCase())
+                          ? opt.label.toUpperCase()
+                          : undefined
                       )
                     }
                     className="flex flex-col items-center gap-2 text-center cursor-pointer"

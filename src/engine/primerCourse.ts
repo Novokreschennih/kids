@@ -1464,10 +1464,10 @@ export function buildPilotLessonContent(lessonNumber: number): PilotLessonStepCo
           ],
         },
         sentenceStep: {
-          promptId: 'listenRepeat',
-          title: 'Повтори чистоговорку на слух',
-          text: 'М‑М‑МАМА И М‑М‑МЫЛО',
-          hint: 'Протяни первый звук «ммм» и назови слова чётко',
+          promptId: 'readWords',
+          title: 'Прочитай слова',
+          text: 'МАМА И МЫЛО',
+          hint: '',
         },
         comprehensionStep: {
           promptId: 'answerQuestion',

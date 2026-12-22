@@ -155,7 +155,7 @@ export const PrimerCourseView: React.FC<PrimerCourseViewProps> = ({
         </div>
       </section>
 
-      {/* Playable Child Lessons 1..8 */}
+      {/* Playable Child Lessons 1..40 */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
         {PILOT_PLAYABLE_LESSONS.map((lesson) => {
           const isDone = completed.includes(lesson.lessonNumber);

@@ -2,7 +2,7 @@ import React from 'react';
 import { Volume2 } from 'lucide-react';
 import { PRIMER_PROMPTS, type PrimerPromptId } from '../engine/primerPrompts';
 import { speakPrimerPrompt } from '../utils/primerSpeech';
-import { speakRussian } from '../utils/speech';
+import { getLocalSpeechClipPath, speakRussian } from '../utils/speech';
 
 interface PrimerInstructionProps {
   promptId: PrimerPromptId;
@@ -29,7 +29,17 @@ export const PrimerInstruction: React.FC<PrimerInstructionProps> = ({
 
   const playInstruction = () => {
     if (spokenText) {
-      speakRussian(spokenText, soundEnabled, 0.88, 'sentence');
+      const hasOwnClip =
+        Boolean(getLocalSpeechClipPath(spokenText, 'sentence')) ||
+        Boolean(getLocalSpeechClipPath(spokenText, 'word')) ||
+        Boolean(getLocalSpeechClipPath(spokenText, 'syllable'));
+      if (hasOwnClip) {
+        speakRussian(spokenText, soundEnabled, 0.88, 'sentence');
+      } else {
+        // Для новых уроков 9–40 сначала используем общий озвученный промпт,
+        // не уходя в рантайм-TTS; конкретный текст остаётся на экране.
+        speakPrimerPrompt(promptId, soundEnabled);
+      }
     } else {
       speakPrimerPrompt(promptId, soundEnabled);
     }

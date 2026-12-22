@@ -1,5 +1,6 @@
 import { IllustrationKey, PHONEMES, PhonemeUnit } from './curriculum';
 import type { PrimerPromptId } from './primerPrompts';
+import { getSeriesWordVisual } from './adventureSeries';
 
 /**
  * Новый порядок знакомства с буквами: сначала семья и первые слова,
@@ -901,7 +902,7 @@ function buildPrimerLessons(): PrimerLessonSpec[] {
       words: [...seed.words],
       sentences: [...seed.sentences],
       verificationCheck: seed.verificationCheck,
-      isPilotPlayable: lessonNumber <= 8,
+      isPilotPlayable: true,
     };
   });
 }
@@ -927,6 +928,8 @@ export interface PilotPictureOption {
   emoji: string;
   iconKey?: IllustrationKey;
   isCorrect: boolean;
+  /** Показывать подпись под картинкой всегда (для уроков 9–40 с чтением слов). */
+  showLabel?: boolean;
 }
 
 export interface PilotLessonStepContent {
@@ -972,7 +975,14 @@ export interface PilotLessonStepContent {
   comprehensionStep: {
     promptId: PrimerPromptId;
     question: string;
-    options: Array<{ id: string; text: string; emoji: string; iconKey?: IllustrationKey; isCorrect: boolean }>;
+    options: Array<{
+      id: string;
+      text: string;
+      emoji: string;
+      iconKey?: IllustrationKey;
+      isCorrect: boolean;
+      showLabel?: boolean;
+    }>;
   };
   reviewStep: {
     promptId: PrimerPromptId;
@@ -984,7 +994,7 @@ export interface PilotLessonStepContent {
   };
 }
 
-export const PILOT_LESSON_COUNT = 8;
+export const PILOT_LESSON_COUNT = 40;
 
 export function canAdvancePrimerStep(stepDone: boolean): boolean {
   return stepDone;
@@ -1025,6 +1035,360 @@ export function highestUnlockedPilotLesson(
     next += 1;
   }
   return Math.min(total, next);
+}
+
+const FALLBACK_WORD_EMOJI: Record<string, string> = {
+  мама: '👩', папа: '👨', дом: '🏠', дома: '🏠', кот: '🐱', кота: '🐱', коты: '🐱',
+  луна: '🌙', рыба: '🐟', лиса: '🦊', мыло: '🧼', лес: '🌲', лесу: '🌲', вода: '💧',
+  сок: '🧃', суп: '🍲', нос: '👃', сын: '👦', сыр: '🧀', сом: '🐟', сон: '😴', стол: '🪑',
+  рука: '✋', нога: '🦵', дуга: '🌈', гуси: '🪿', книга: '📕', бумага: '📄', вагон: '🚃',
+  карета: '🚃', зима: '❄️', замок: '🏰', газета: '📰', шапка: '🧢', каша: '🥣', шина: '🛞',
+  уши: '👂', мышка: '🐭', кошка: '🐱', ёжик: '🦔', ёжики: '🦔', нож: '🔪', ужи: '🐍',
+  снежок: '❄️', пижама: '🩳', мох: '🌿', муха: '🪰', смех: '😄', мяч: '⚽', зонт: '☂️',
+  юла: '🪀', ёлка: '🎄', игла: '🪡', облако: '☁️', флаг: '🚩', гриб: '🍄', жук: '🐞',
+  хлеб: '🍞', рама: '🖼️', роза: '🌹', ухо: '👂', утка: '🦆', холм: '⛰️', чашка: '☕',
+  цирк: '🎪', ящик: '📦', ягода: '🍓', яхта: '⛵', чай: '🍵', чайник: '🫖', зуб: '🦷',
+  заяц: '🐰', жаба: '🐸', кит: '🐋', курица: '🐔', пирог: '🥧', поезд: '🚂', цветок: '🌸',
+  филин: '🦉', хомяк: '🐹', эскимо: '🍦', этаж: '🏢', эхо: '🏔️', юбка: '👗', ёрш: '🐟',
+  аист: '🕊️', ананас: '🍍', арбуз: '🍉', баба: '👵', деда: '👴', йогурт: '🥛', лимон: '🍋',
+  молоко: '🥛', утюг: '🧷', утро: '🌅', птица: '🐦', щенок: '🐶',
+  щука: '🐟', юг: '🧭', поле: '🌾', пол: '🧹', луг: '🌿', дым: '💨', пар: '💨', шар: '🎈',
+  торт: '🎂', ваза: '🏺', коза: '🐐', оса: '🐝', пчела: '🐝', рак: '🦞',
+  мак: '🌺', дуб: '🌳', лось: '🫎', конь: '🐴', пёс: '🐕', ёж: '🦔', ёршик: '🐟',
+};
+
+const SERIES_DISTRACTOR_POOL = [
+  'дом', 'кот', 'луна', 'рыба', 'лиса', 'мыло', 'лес', 'мяч', 'зонт', 'чашка',
+  'цирк', 'юла', 'ёлка', 'игла', 'облако', 'флаг', 'гриб', 'жук', 'хлеб', 'рама',
+  'роза', 'сок', 'сын', 'ухо', 'утка', 'холм', 'юбка', 'ящик', 'ягода', 'яхта',
+];
+
+function capitalizeRuWord(word: string): string {
+  const lower = word.trim().toLowerCase();
+  if (!lower) return '';
+  return lower.charAt(0).toUpperCase() + lower.slice(1);
+}
+
+function visualForWord(word: string): { label: string; emoji: string; iconKey?: IllustrationKey } {
+  const key = word.trim().toLowerCase();
+  const seriesVisual = getSeriesWordVisual(key);
+  if (seriesVisual) {
+    return {
+      label: seriesVisual.label,
+      emoji: seriesVisual.emoji ?? FALLBACK_WORD_EMOJI[key] ?? '📘',
+      iconKey: seriesVisual.iconKey,
+    };
+  }
+  return {
+    label: capitalizeRuWord(word),
+    emoji: FALLBACK_WORD_EMOJI[key] ?? '📘',
+  };
+}
+
+function buildPictureOption(
+  id: string,
+  word: string,
+  isCorrect: boolean,
+  showLabel = true
+): PilotPictureOption {
+  const visual = visualForWord(word);
+  return {
+    id,
+    label: visual.label,
+    audioText: word.toLowerCase(),
+    emoji: visual.emoji,
+    iconKey: visual.iconKey,
+    isCorrect,
+    showLabel,
+  };
+}
+
+function pickWordDistractors(
+  correct: string,
+  count: number,
+  targetLetter: string | null,
+  exclude: readonly string[] = []
+): string[] {
+  const used = new Set([correct.toLowerCase(), ...exclude.map((w) => w.toLowerCase())]);
+  const result: string[] = [];
+  const upperTarget = targetLetter?.toUpperCase() ?? null;
+  const addIf = (word: string, requireNoTarget: boolean) => {
+    const key = word.toLowerCase();
+    if (result.length >= count || used.has(key)) return;
+    if (requireNoTarget && upperTarget && key.toUpperCase().includes(upperTarget)) return;
+    used.add(key);
+    result.push(word);
+  };
+  for (const word of SERIES_DISTRACTOR_POOL) addIf(word, true);
+  for (const word of SERIES_DISTRACTOR_POOL) addIf(word, false);
+  const fallback = ['дом', 'кот', 'луна', 'рыба', 'лиса', 'лес', 'мяч', 'зонт'];
+  for (const word of fallback) addIf(word, false);
+  return result;
+}
+
+function rotateForLesson<T>(items: T[], lessonNumber: number, salt = 0): T[] {
+  if (items.length <= 1) return items;
+  const shift = Math.abs(lessonNumber + salt) % items.length;
+  return [...items.slice(shift), ...items.slice(0, shift)];
+}
+
+function buildGeneratedLessonContent(
+  spec: PrimerLessonSpec,
+  targetPhoneme: PhonemeUnit | null
+): PilotLessonStepContent {
+  const lessonNumber = spec.lessonNumber;
+  const targetLetter = spec.targetLetter;
+  const targetUpper = targetLetter?.toUpperCase() ?? null;
+  const rawWords = spec.words.filter((w) => /^[А-ЯЁа-яё-]+$/u.test(w));
+  const words = rawWords.length > 0 ? rawWords : spec.unlockedLetters.slice(-3);
+  const startsCandidates = targetUpper
+    ? words.filter((w) => w.toUpperCase().startsWith(targetUpper))
+    : [];
+  const containsCandidates = targetUpper
+    ? words.filter((w) => w.toUpperCase().includes(targetUpper))
+    : [];
+  const startsWord =
+    startsCandidates.find((w) => w.length >= 3) ?? startsCandidates[0];
+  const containsWord =
+    containsCandidates.find((w) => w.length >= 3) ?? containsCandidates[0];
+  const readingWord = startsWord ?? containsWord ?? words[0] ?? targetLetter ?? 'дом';
+  const meaningfulPictureWord =
+    [startsWord, containsWord].find((w) => Boolean(w) && w!.length >= 3) ??
+    (words.find((w) => w.length >= 3) ?? readingWord);
+  const pictureFocusWord =
+    targetPhoneme && meaningfulPictureWord.length <= 2
+      ? targetPhoneme.sampleWord
+      : meaningfulPictureWord;
+  const readingVisual = visualForWord(readingWord);
+  const focusVisual = visualForWord(pictureFocusWord);
+  const isSign = targetLetter === 'Ь' || targetLetter === 'Ъ';
+
+  // ── Разминка: одно слово-фокус и две картинки-обманки ──
+  const warmupQuestion = targetPhoneme
+    ? isSign
+      ? `В каком слове есть буква ${targetLetter}?`
+      : pictureFocusWord.toUpperCase().startsWith(targetUpper ?? '')
+        ? `Какое слово начинается со звука «${targetPhoneme.soundCue}»?`
+        : `В каком слове слышно звук «${targetPhoneme.soundCue}»?`
+    : `Найди слово «${capitalizeRuWord(pictureFocusWord)}»`;
+  const warmupDistractors = pickWordDistractors(pictureFocusWord, 2, targetUpper);
+  const warmupOptions = rotateForLesson(
+    [
+      buildPictureOption(`w${lessonNumber}_correct`, pictureFocusWord, true),
+      buildPictureOption(`w${lessonNumber}_w1`, warmupDistractors[0] ?? 'дом', false),
+      buildPictureOption(`w${lessonNumber}_w2`, warmupDistractors[1] ?? 'кот', false),
+    ],
+    lessonNumber
+  );
+
+  // ── Буква и звук ──
+  const unlocked = [...spec.unlockedLetters];
+  let letterStep: PilotLessonStepContent['letterStep'];
+  if (targetPhoneme && targetLetter) {
+    const distractors = unlocked.filter((l) => l !== targetLetter).slice(-2);
+    while (distractors.length < 2) distractors.push(distractors.length === 0 ? 'О' : 'А');
+    const uniqueDistractors = Array.from(new Set(distractors)).filter((l) => l !== targetLetter);
+    const fallbackLetters = ['А', 'О', 'М', 'П', 'К', 'Т', 'Н', 'С', 'Л', 'Р'];
+    for (const letter of fallbackLetters) {
+      if (uniqueDistractors.length >= 2) break;
+      if (letter !== targetLetter && !uniqueDistractors.includes(letter)) uniqueDistractors.push(letter);
+    }
+    const choices = rotateForLesson(
+      [targetLetter, uniqueDistractors[0], uniqueDistractors[1]],
+      lessonNumber,
+      1
+    );
+    letterStep = {
+      promptId: 'traceLetter',
+      findPromptId: 'findLetter',
+      instructionText: `Обведи букву ${targetLetter} и найди её среди похожих букв`,
+      soundCue: targetPhoneme.soundCue,
+      soundFocusWord: {
+        label: focusVisual.label,
+        emoji: focusVisual.emoji,
+        iconKey: focusVisual.iconKey,
+      },
+      letterChoices: choices,
+      correctChoice: targetLetter,
+    };
+  } else {
+    const letterPool = unlocked.length > 0 ? unlocked : ['А', 'О', 'М'];
+    const firstReadingLetter = extractRussianLetters(readingWord)[0];
+    const correctLetter =
+      firstReadingLetter && letterPool.includes(firstReadingLetter)
+        ? firstReadingLetter
+        : letterPool[letterPool.length - 1] ?? 'А';
+    const softPool = letterPool.filter(
+      (l) => l !== correctLetter && l !== 'Ь' && l !== 'Ъ'
+    );
+    const otherLetters = (softPool.length >= 2 ? softPool : letterPool.filter((l) => l !== correctLetter)).slice(-2);
+    const distractors = otherLetters.length >= 2 ? otherLetters : ['О', 'М'];
+    letterStep = {
+      promptId: 'findLetter',
+      findPromptId: 'findLetter',
+      instructionText: `Найди букву ${correctLetter}`,
+      soundFocusWord: {
+        label: focusVisual.label,
+        emoji: focusVisual.emoji,
+        iconKey: focusVisual.iconKey,
+      },
+      letterChoices: [correctLetter, distractors[0], distractors[1]],
+      correctChoice: correctLetter,
+    };
+  }
+
+  // ── Слоги ──
+  const syllablePool = Array.from(
+    new Set(
+      spec.syllables
+        .map((s) => s.trim().toUpperCase())
+        .filter((s) => s.length > 0)
+    )
+  );
+  const correctSyllable = syllablePool[0] ?? (targetLetter ? targetLetter.toUpperCase() : 'МА');
+  const extraSyllables = syllablePool.filter((s) => s !== correctSyllable);
+  for (const fallback of ['МА', 'ПА', 'НО', 'ЛИ', 'СО', 'ТУ']) {
+    if (extraSyllables.length >= 2) break;
+    if (fallback !== correctSyllable && !extraSyllables.includes(fallback)) extraSyllables.push(fallback);
+  }
+  const syllableCards = syllablePool.slice(0, 2);
+  if (syllableCards.length === 0) syllableCards.push(correctSyllable);
+  const syllableStep: PilotLessonStepContent['syllableStep'] = {
+    promptId: 'readSyllables',
+    title:
+      syllableCards.length > 0
+        ? `Читаем слоги: ${syllableCards.join(' · ')}`
+        : `Знакомимся со слогом ${correctSyllable}`,
+    cards: syllableCards.map((card, index) => ({
+      label: card,
+      spokenText: card.toLowerCase(),
+      mergeCue: index === 0 ? 'Прочитай плавно' : 'Потяни звук',
+    })),
+    quizPrompt: `Найди слог «${correctSyllable}»`,
+    quizChoices: rotateForLesson(
+      [correctSyllable, extraSyllables[0], extraSyllables[1]],
+      lessonNumber,
+      2
+    ),
+    correctChoice: correctSyllable,
+  };
+
+  // ── Слова ──
+  const correctWordUppercase = readingWord.toUpperCase();
+  const wordDistractors = pickWordDistractors(readingWord, 2, targetUpper);
+  const wordStep: PilotLessonStepContent['wordStep'] = {
+    promptId: 'readWholeWord',
+    title: `Прочитай слово «${correctWordUppercase}» и найди его`,
+    displayWords: [correctWordUppercase],
+    options: rotateForLesson(
+      [
+        buildPictureOption(`word${lessonNumber}_correct`, readingWord, true, true),
+        buildPictureOption(`word${lessonNumber}_w1`, wordDistractors[0] ?? 'дом', false, true),
+        buildPictureOption(`word${lessonNumber}_w2`, wordDistractors[1] ?? 'кот', false, true),
+      ],
+      lessonNumber,
+      3
+    ),
+  };
+
+  // ── Предложение для чтения вслух ──
+  const sentenceText =
+    spec.sentences[0] ?? (spec.words.length > 0 ? spec.words.slice(0, 3).join(' ') : readingWord);
+  const sentenceStep: PilotLessonStepContent['sentenceStep'] = {
+    promptId: 'readSentence',
+    title: 'Прочитай предложение',
+    text: sentenceText,
+    hint: 'Читай по слогам, не спеша и с выражением',
+  };
+
+  // ── Понимание прочитанного ──
+  const sentenceTokens = sentenceText
+    .replace(/[.,!?;:—–-]/g, ' ')
+    .split(/\s+/)
+    .filter((token) => token.length >= 2);
+  const comprehensionCorrect =
+    words.find((w) => sentenceTokens.includes(w.toUpperCase())) ??
+    sentenceTokens[0] ??
+    words[0] ??
+    readingWord;
+  const comprehensionDistractors = pickWordDistractors(
+    comprehensionCorrect,
+    2,
+    null,
+    sentenceTokens
+  );
+  const comprehensionOptions = rotateForLesson(
+    [
+      buildPictureOption(`comp${lessonNumber}_correct`, comprehensionCorrect, true, true),
+      buildPictureOption(
+        `comp${lessonNumber}_w1`,
+        comprehensionDistractors[0] ?? 'дом',
+        false,
+        true
+      ),
+      buildPictureOption(
+        `comp${lessonNumber}_w2`,
+        comprehensionDistractors[1] ?? 'кот',
+        false,
+        true
+      ),
+    ],
+    lessonNumber,
+    4
+  ).map((opt) => ({
+    id: opt.id,
+    text: opt.label,
+    emoji: opt.emoji,
+    iconKey: opt.iconKey,
+    isCorrect: opt.isCorrect,
+    showLabel: true,
+  }));
+  const comprehensionStep: PilotLessonStepContent['comprehensionStep'] = {
+    promptId: 'answerQuestion',
+    question: 'Какое слово встретилось в предложении?',
+    options: comprehensionOptions,
+  };
+
+  // ── Повторение ──
+  const reviewWord = readingWord.toUpperCase();
+  const reviewDistractors = pickWordDistractors(readingWord, 2, targetUpper);
+  const reviewChoices = rotateForLesson(
+    [reviewWord, reviewDistractors[0].toUpperCase(), reviewDistractors[1].toUpperCase()],
+    lessonNumber,
+    5
+  );
+  const reviewItems = Array.from(
+    new Set([
+      ...(targetLetter ? [targetLetter] : []),
+      ...sentenceTokens.slice(0, 3).map((w) => w.toUpperCase()),
+      ...syllablePool.slice(0, 2),
+    ])
+  ).slice(0, 4);
+  if (reviewItems.length === 0) reviewItems.push(reviewWord);
+  const reviewStep: PilotLessonStepContent['reviewStep'] = {
+    promptId: 'nameWords',
+    items: reviewItems,
+    challengeQuestion: `Выбери слово «${reviewWord}»`,
+    choices: reviewChoices,
+    correctChoice: reviewWord,
+  };
+
+  return {
+    lessonNumber,
+    spec,
+    targetPhoneme,
+    warmup: {
+      promptId: 'listenWords',
+      questionText: warmupQuestion,
+      options: warmupOptions,
+    },
+    letterStep,
+    syllableStep,
+    wordStep,
+    sentenceStep,
+    comprehensionStep,
+    reviewStep,
+  };
 }
 
 export function buildPilotLessonContent(lessonNumber: number): PilotLessonStepContent | null {
@@ -1520,7 +1884,6 @@ export function buildPilotLessonContent(lessonNumber: number): PilotLessonStepCo
       };
 
     case 8: // О
-    default:
       return {
         lessonNumber: 8,
         spec,
@@ -1589,4 +1952,5 @@ export function buildPilotLessonContent(lessonNumber: number): PilotLessonStepCo
         },
       };
   }
+  return buildGeneratedLessonContent(spec, targetPhoneme);
 }

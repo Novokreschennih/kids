@@ -92,7 +92,7 @@ export default function App() {
   const [primerInitialLesson, setPrimerInitialLesson] = useState<number | null>(() => {
     if (typeof window === 'undefined') return null;
     const raw = Number(new URLSearchParams(window.location.search).get('primerLesson'));
-    return Number.isInteger(raw) && raw >= 1 && raw <= 8 ? raw : null;
+    return Number.isInteger(raw) && raw >= 1 && raw <= 40 ? raw : null;
   });
   const [adventureInitialLevel, setAdventureInitialLevel] = useState<number | null>(() => {
     if (typeof window === 'undefined') return null;

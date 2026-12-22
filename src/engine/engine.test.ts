@@ -692,7 +692,7 @@ test('primer course defines 40 sequential lessons across 7 stages and all 33 let
     assert.ok(lesson.title.trim().length > 0);
     assert.ok(lesson.goal.trim().length > 0);
     assert.ok(lesson.verificationCheck.trim().length > 0);
-    assert.equal(lesson.isPilotPlayable, lesson.lessonNumber <= 8);
+    assert.equal(lesson.isPilotPlayable, true);
 
     if (lesson.targetLetter) {
       assert.ok(lesson.phonemeId, `Missing phonemeId for ${lesson.targetLetter}`);
@@ -736,8 +736,8 @@ test('every syllable, word, and sentence across all 40 primer lessons is 100% de
   }
 });
 
-test('pilot lessons 1-8 expose complete interactive steps with valid PRIMER_PROMPTS and decodable reading text', () => {
-  for (let n = 1; n <= 8; n++) {
+test('primer lessons 1-40 expose complete interactive steps with valid PRIMER_PROMPTS and decodable reading text', () => {
+  for (let n = 1; n <= 40; n++) {
     const pilot = buildPilotLessonContent(n);
     assert.ok(pilot, `Expected pilot content for lesson ${n}`);
     assert.equal(pilot.lessonNumber, n);
@@ -753,6 +753,11 @@ test('pilot lessons 1-8 expose complete interactive steps with valid PRIMER_PROM
     assert.equal(pilot.warmup.options.filter((o) => o.isCorrect).length, 1);
     assert.equal(pilot.wordStep.options.filter((o) => o.isCorrect).length, 1);
     assert.equal(pilot.comprehensionStep.options.filter((o) => o.isCorrect).length, 1);
+    assert.ok(pilot.syllableStep.quizChoices.includes(pilot.syllableStep.correctChoice));
+    assert.equal(new Set(pilot.syllableStep.quizChoices).size, pilot.syllableStep.quizChoices.length);
+    assert.ok(pilot.reviewStep.choices.includes(pilot.reviewStep.correctChoice));
+    assert.ok(pilot.letterStep.letterChoices.includes(pilot.letterStep.correctChoice));
+    assert.equal(new Set(pilot.letterStep.letterChoices).size, pilot.letterStep.letterChoices.length);
 
     const correctWordOption = pilot.wordStep.options.find((o) => o.isCorrect);
     assert.ok(correctWordOption, `Pilot lesson ${n} needs one correct picture option`);
@@ -764,7 +769,9 @@ test('pilot lessons 1-8 expose complete interactive steps with valid PRIMER_PROM
     }
 
     if (n >= 2) {
-      assert.ok(pilot.targetPhoneme, `Pilot lesson ${n} should link a PhonemeUnit`);
+      if (pilot.spec.targetLetter) {
+        assert.ok(pilot.targetPhoneme, `Pilot lesson ${n} should link a PhonemeUnit`);
+      }
       for (const word of pilot.wordStep.displayWords) {
         assert.deepEqual(
           findUndecodableLetters(word, pilot.spec.unlockedLetters),
@@ -780,7 +787,7 @@ test('pilot lessons 1-8 expose complete interactive steps with valid PRIMER_PROM
     }
   }
 
-  assert.equal(buildPilotLessonContent(9), null);
+  assert.equal(buildPilotLessonContent(41), null);
 });
 
 test('prep lesson 1 keeps one focus sound and lesson 4 uses only introduced letters', () => {
@@ -884,8 +891,10 @@ test('pilot lessons unlock strictly in order and completed lessons stay open', (
   assert.equal(highestUnlockedPilotLesson([1]), 2);
   assert.equal(highestUnlockedPilotLesson([1, 2, 3]), 4);
   assert.equal(highestUnlockedPilotLesson([2]), 1);
-  assert.equal(highestUnlockedPilotLesson([1, 2, 3, 4, 5, 6, 7, 8]), 8);
-  assert.equal(highestUnlockedPilotLesson([1, 2, 3, 4, 5, 6, 7, 8, 9]), 8);
+  assert.equal(highestUnlockedPilotLesson([1, 2, 3, 4, 5, 6, 7, 8]), 9);
+  assert.equal(highestUnlockedPilotLesson([1, 2, 3, 4, 5, 6, 7, 8, 9]), 10);
+  const all40 = Array.from({ length: 40 }, (_, index) => index + 1);
+  assert.equal(highestUnlockedPilotLesson(all40), 40);
 });
 
 test('primer step persistence only touches the current lesson and valid steps', () => {

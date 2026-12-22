@@ -11,7 +11,11 @@ import {
   getEffectiveAdventureCompletedLevels,
   highestUnlockedAdventureLevel,
 } from '../engine/adventure';
-import { getPrimerLesson, highestUnlockedPilotLesson } from '../engine/primerCourse';
+import {
+  getPrimerLesson,
+  highestUnlockedPilotLesson,
+  PILOT_LESSON_COUNT,
+} from '../engine/primerCourse';
 import { PILOT_LETTER_IDS, pilotLetter } from '../engine/letterPilot';
 import { StationArtId, StorybookStationArt } from './StorybookStationArt';
 import { useTheme } from '../theme/ThemeContext';
@@ -106,13 +110,15 @@ export const JourneyMapView: React.FC<JourneyMapViewProps> = ({
   const masteryTotals = getLetterMasteryTotals(state.letterMastery);
   const primerCompletedPlayable = Array.from(
     new Set(
-      state.primerCourse.completedLessonNumbers.filter((n) => n >= 1 && n <= 8)
+      state.primerCourse.completedLessonNumbers.filter(
+        (n) => n >= 1 && n <= PILOT_LESSON_COUNT
+      )
     )
   );
   const pilotHighestUnlocked = highestUnlockedPilotLesson(primerCompletedPlayable);
-  const nextPrimerLessonNumber = Math.min(8, pilotHighestUnlocked);
+  const nextPrimerLessonNumber = Math.min(PILOT_LESSON_COUNT, pilotHighestUnlocked);
   const nextPrimerLesson = getPrimerLesson(nextPrimerLessonNumber);
-  const primerAllPlayableDone = primerCompletedPlayable.length >= 8;
+  const primerAllPlayableDone = primerCompletedPlayable.length >= PILOT_LESSON_COUNT;
   const adventureProgress = normalizeAdventureProgress(state.adventure);
   const effectiveAdventureDone = getEffectiveAdventureCompletedLevels(
     adventureProgress.completedLevelNumbers,
@@ -319,7 +325,7 @@ export const JourneyMapView: React.FC<JourneyMapViewProps> = ({
               </div>
               <div className="text-xs font-semibold leading-snug text-slate-600">
                 Буквы: освоено {masteryTotals.mastered} из 33 · в работе{' '}
-                {masteryTotals.practiced + masteryTotals.learning} · Букварь {primerCompletedPlayable.length}/8
+                {masteryTotals.practiced + masteryTotals.learning} · Букварь {primerCompletedPlayable.length}/{PILOT_LESSON_COUNT}
                 {adventureProgress.completedLevelNumbers.length > 0
                   ? ` · поляны ${adventureProgress.completedLevelNumbers.length}/40`
                   : ''}

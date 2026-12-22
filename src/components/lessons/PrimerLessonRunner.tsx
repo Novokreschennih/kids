@@ -339,7 +339,7 @@ export const PrimerLessonRunner: React.FC<PrimerLessonRunnerProps> = ({
                         {opt.emoji}
                       </div>
                     )}
-                    {stepDone && (
+                    {(stepDone || opt.showLabel) && (
                       <span className="font-display text-base font-black text-slate-900">
                         {opt.label}
                       </span>
@@ -523,7 +523,7 @@ export const PrimerLessonRunner: React.FC<PrimerLessonRunnerProps> = ({
                           {opt.emoji}
                         </div>
                       )}
-                      {stepDone && (
+                      {(stepDone || opt.showLabel) && (
                         <span className="font-display text-base font-black text-slate-900">
                           {opt.label}
                         </span>
@@ -547,6 +547,7 @@ export const PrimerLessonRunner: React.FC<PrimerLessonRunnerProps> = ({
                   <button
                     key={choice}
                     type="button"
+                    data-testid={`primer-letter-choice-${choice}`}
                     onClick={() => {
                       const ok = choice === pilot.letterStep.correctChoice;
                       if (ok) setFoundLetterQuiz(true);
@@ -706,7 +707,7 @@ export const PrimerLessonRunner: React.FC<PrimerLessonRunnerProps> = ({
                         {opt.emoji}
                       </div>
                     )}
-                    {stepDone && (
+                    {(stepDone || opt.showLabel) && (
                       <span className="font-display text-base font-black text-slate-900">
                         {opt.label}
                       </span>
@@ -816,7 +817,7 @@ export const PrimerLessonRunner: React.FC<PrimerLessonRunnerProps> = ({
                         {opt.emoji}
                       </div>
                     )}
-                    {stepDone && (
+                    {(stepDone || opt.showLabel) && (
                       <span className="font-display text-base font-black text-slate-900">
                         {opt.text}
                       </span>
@@ -893,7 +894,7 @@ export const PrimerLessonRunner: React.FC<PrimerLessonRunnerProps> = ({
                           {opt.emoji}
                         </div>
                       )}
-                      {stepDone && (
+                      {(stepDone || opt.showLabel) && (
                         <span className="font-display text-base font-black text-slate-900">
                           {opt.label}
                         </span>

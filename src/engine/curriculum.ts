@@ -76,7 +76,18 @@ export type IllustrationKey =
   | 'water'
   | 'mint'
   | 'pit'
-  | 'uncle';
+  | 'uncle'
+  | 'aist'
+  | 'oak'
+  | 'izba'
+  | 'ruff'
+  | 'iodine'
+  | 'kettle'
+  | 'brush'
+  | 'skirt'
+  | 'eagle_owl'
+  | 'hill'
+  | 'globe';
 
 export interface WordUnit {
   id: string;

@@ -3,6 +3,9 @@ import { ArrowLeft, ArrowRight, BookOpen, ChevronRight, Pause, Play, RotateCcw, 
 import {
   ADVENTURE_LEVEL_COUNT,
   computeAdventureStars,
+  findAdventureGateOption,
+  getAdventureGateRound,
+  getAdventureGateRoundCount,
   getChapterForLevel,
   isChapterFinalLevel,
   resolveAdventureSpeechSequence,
@@ -82,6 +85,7 @@ interface RunnerUi {
   gateStates: Array<{
     status: 'locked' | 'solved';
     armed: boolean;
+    roundIndex: number;
     mergeStep: 0 | 1 | 2;
     wrongTries: number;
     shakeId: string | null;
@@ -99,6 +103,7 @@ function snapshotUi(sim: AdventureSimState): RunnerUi {
     gateStates: sim.gates.map((gate) => ({
       status: gate.status,
       armed: gate.armed,
+      roundIndex: gate.roundIndex,
       mergeStep: gate.mergeStep,
       wrongTries: gate.wrongTries,
       shakeId: gate.shakeOptionId,
@@ -201,6 +206,11 @@ export const AdventureRunnerView: React.FC<AdventureRunnerViewProps> = ({
     (activeInfo.gate.kind === 'bubble' || activeInfo.gate.kind === 'dweller')
       ? (activeInfo.gate as AdventureWorldPickGate)
       : null;
+  const activeRound =
+    activeInfo && activeInfo.gate.kind !== 'merge'
+      ? getAdventureGateRound(activeInfo.gate, activeInfo.state.roundIndex)
+      : null;
+  const activeRoundIndex = activeInfo?.state.roundIndex ?? 0;
   const worldPromptHint = activeWorldGate
     ? activeWorldGate.kind === 'bubble'
       ? touchMode
@@ -252,15 +262,21 @@ export const AdventureRunnerView: React.FC<AdventureRunnerViewProps> = ({
     (gateIndex: number) => {
       const gate = spec.gates[gateIndex];
       if (!gate) return;
-      if (gate.kind !== 'merge' && gate.promptAudioParts && gate.promptAudioParts.length > 0) {
-        if (!soundEnabledRef.current) return;
-        const paths = gate.promptAudioParts
-          .map((part) => getLocalSpeechClipPath(part.text, part.kind))
-          .filter((p): p is string => Boolean(p));
-        if (paths.length > 0) {
-          void playLocalSpeechSequence(paths, true);
-          return;
+      const roundIndex = simRef.current?.gates[gateIndex]?.roundIndex ?? 0;
+      if (gate.kind !== 'merge') {
+        const round = getAdventureGateRound(gate, roundIndex);
+        if (round.promptAudioParts && round.promptAudioParts.length > 0) {
+          if (!soundEnabledRef.current) return;
+          const paths = round.promptAudioParts
+            .map((part) => getLocalSpeechClipPath(part.text, part.kind))
+            .filter((p): p is string => Boolean(p));
+          if (paths.length > 0) {
+            void playLocalSpeechSequence(paths, true);
+            return;
+          }
         }
+        sayAdventure(round.prompt, 'prompt');
+        return;
       }
       sayAdventure(gate.prompt, 'prompt');
     },
@@ -353,6 +369,7 @@ export const AdventureRunnerView: React.FC<AdventureRunnerViewProps> = ({
             playUiChime('gentle');
             say('Попробуй ещё раз.', 0.95);
             break;
+          case 'roundClear':
           case 'correct': {
             playUiChime('success');
             const praise = nextPraisePhrase();
@@ -365,7 +382,7 @@ export const AdventureRunnerView: React.FC<AdventureRunnerViewProps> = ({
                   if (gate.kind === 'merge') {
                     chosenText = gate.result;
                   } else if (event.optionId) {
-                    const chosen = gate.options.find((option) => option.id === event.optionId);
+                    const chosen = findAdventureGateOption(gate, event.optionId);
                     if (chosen) chosenText = chosen.audioText;
                   }
                   if (chosenText) {
@@ -544,7 +561,11 @@ export const AdventureRunnerView: React.FC<AdventureRunnerViewProps> = ({
           activeGate &&
           (activeGate.kind === 'bubble' || activeGate.kind === 'dweller')
         ) {
-          const xs = activeGate.options
+          const round = getAdventureGateRound(
+            activeGate,
+            current.gates[activeIdx]?.roundIndex ?? 0
+          );
+          const xs = round.options
             .map((option) => positions[option.id]?.x)
             .filter((value): value is number => typeof value === 'number');
           if (xs.length > 0) {
@@ -655,7 +676,7 @@ export const AdventureRunnerView: React.FC<AdventureRunnerViewProps> = ({
   // ── сброс подсветки при смене ворот ──
   useEffect(() => {
     setHighlight(0);
-  }, [ui.activeGateIndex]);
+  }, [ui.activeGateIndex, activeRoundIndex]);
 
   // ── клавиатура ──
   useEffect(() => {
@@ -664,7 +685,7 @@ export const AdventureRunnerView: React.FC<AdventureRunnerViewProps> = ({
       if (!current) return;
       const active = getActiveGate(layout, current);
       if (!active || active.gate.kind !== 'choice' || active.state.status !== 'locked') return;
-      const options = active.gate.options;
+      const options = getAdventureGateRound(active.gate, active.state.roundIndex).options;
       const index = Math.min(options.length - 1, Math.max(0, highlightRef.current));
       answerAdventureGate(current, layout, current.activeGateIndex, options[index].id);
     };
@@ -696,7 +717,7 @@ export const AdventureRunnerView: React.FC<AdventureRunnerViewProps> = ({
         !current.finished;
 
       if (choiceOpen && active && active.gate.kind === 'choice') {
-        const count = active.gate.options.length;
+        const count = getAdventureGateRound(active.gate, active.state.roundIndex).options.length;
         if (code === 'ArrowLeft' || code === 'KeyA') {
           e.preventDefault();
           setHighlight((h) => (h - 1 + count) % count);
@@ -847,7 +868,8 @@ export const AdventureRunnerView: React.FC<AdventureRunnerViewProps> = ({
       }
       let picked: string | null = null;
       let pickedDist = Infinity;
-      for (const option of active.gate.options) {
+      const activeRoundOptions = getAdventureGateRound(active.gate, active.state.roundIndex).options;
+      for (const option of activeRoundOptions) {
         const pos = positions[option.id];
         if (!pos) continue;
         const dx = Math.abs(world.x - pos.x);
@@ -1019,7 +1041,7 @@ export const AdventureRunnerView: React.FC<AdventureRunnerViewProps> = ({
                   className="font-display text-xs sm:text-sm font-black leading-snug text-slate-900"
                   data-testid="adventure-gate-prompt"
                 >
-                  {activeWorldGate.prompt}
+                  {activeRound?.prompt ?? activeWorldGate.prompt}
                 </p>
               </div>
               <button
@@ -1031,6 +1053,14 @@ export const AdventureRunnerView: React.FC<AdventureRunnerViewProps> = ({
                 <Volume2 className="h-4 w-4" />
               </button>
             </div>
+            {activeRound && activeRound.roundCount > 1 && (
+              <span
+                className="rounded-full border border-amber-300 bg-amber-100/95 px-2.5 py-0.5 text-[11px] sm:text-xs font-extrabold text-amber-900"
+                data-testid="adventure-round-progress"
+              >
+                Серия: раунд {activeRound.roundIndex + 1} из {activeRound.roundCount}
+              </span>
+            )}
             <span className="rounded-full bg-white/85 px-2.5 py-0.5 text-[11px] sm:text-xs font-extrabold text-slate-700">
               {worldPromptHint}
             </span>
@@ -1138,14 +1168,22 @@ export const AdventureRunnerView: React.FC<AdventureRunnerViewProps> = ({
                   onClick={() => activeInfo && speakGatePrompt(activeInfo.index)}
                 />
                 <div className="flex-1 min-w-0">
-                  <div className="text-[10px] sm:text-[11px] font-extrabold uppercase tracking-wider text-amber-700 leading-none mb-0.5">
-                    {isSpeaking ? 'Умка говорит…' : 'Умка спрашивает:'}
+                  <div className="flex flex-wrap items-center gap-1.5 text-[10px] sm:text-[11px] font-extrabold uppercase tracking-wider text-amber-700 leading-none mb-0.5">
+                    <span>{isSpeaking ? 'Умка говорит…' : 'Умка спрашивает:'}</span>
+                    {activeRound && activeRound.roundCount > 1 && (
+                      <span
+                        className="rounded-full border border-amber-300 bg-amber-100 px-2 py-0.5 text-[9px] sm:text-[10px] tracking-normal text-amber-900"
+                        data-testid="adventure-round-progress"
+                      >
+                        Раунд {activeRound.roundIndex + 1} из {activeRound.roundCount}
+                      </span>
+                    )}
                   </div>
                   <p
                     className="font-display text-sm font-black leading-snug text-slate-900 sm:text-lg"
                     data-testid="adventure-gate-prompt"
                   >
-                    {activeChoiceGate.prompt}
+                    {activeRound?.prompt ?? activeChoiceGate.prompt}
                   </p>
                 </div>
                 <button
@@ -1159,15 +1197,18 @@ export const AdventureRunnerView: React.FC<AdventureRunnerViewProps> = ({
               </div>
               <div
                 className={`mt-2.5 grid gap-2 ${
-                  activeChoiceGate.options.length === 4 ? 'grid-cols-2 sm:grid-cols-4' : 'grid-cols-3'
+                  (activeRound?.options ?? activeChoiceGate.options).length === 4
+                    ? 'grid-cols-2 sm:grid-cols-4'
+                    : 'grid-cols-3'
                 }`}
                 role="group"
                 aria-label="Варианты ответа"
               >
-                {activeChoiceGate.options.map((option, idx) => {
+                {(activeRound?.options ?? activeChoiceGate.options).map((option, idx) => {
                   const shaking = activeInfo.state.shakeActive && activeInfo.state.shakeId === option.id;
                   const highlighted = highlight === idx;
-                  const isPicture = activeChoiceGate.optionStyle === 'picture';
+                  const isPicture =
+                    (activeRound?.optionStyle ?? activeChoiceGate.optionStyle) === 'picture';
                   return (
                     <div
                       key={`${option.id}-${shaking ? 'shake-' + activeInfo.state.wrongTries : 'idle'}`}
@@ -1190,6 +1231,7 @@ export const AdventureRunnerView: React.FC<AdventureRunnerViewProps> = ({
                               <StoryIllustration
                                 illustrationKey={option.iconKey}
                                 alt=""
+                                fallbackEmoji={option.emoji}
                                 className="h-12 w-16 rounded-xl border border-amber-200/80 shadow-xs sm:h-16 sm:w-20"
                               />
                             ) : (

@@ -733,23 +733,38 @@ function buildClipSpecs(): StaticClipSpec[] {
   };
   for (const level of ADVENTURE_LEVELS) {
     for (const gate of level.gates) {
-      if (gate.kind !== 'merge' && gate.promptAudioParts && gate.promptAudioParts.length > 0) {
-        for (const part of gate.promptAudioParts) {
-          if (part.kind === 'phoneme') continue;
-          if (!hasResolvableClip(part.text, 'prompt')) {
-            register(
-              part.text,
-              part.kind === 'sentence' ? 'sentence' : 'word',
-              0.88,
-              'adv_q'
-            );
+      const rounds =
+        gate.kind === 'merge'
+          ? [{ prompt: gate.prompt, promptAudioParts: undefined, options: [] }]
+          : [
+              {
+                prompt: gate.prompt,
+                promptAudioParts: gate.promptAudioParts,
+                options: gate.options,
+              },
+              ...(gate.extraRounds ?? []).map((round) => ({
+                prompt: round.prompt ?? gate.prompt,
+                promptAudioParts: round.promptAudioParts ?? gate.promptAudioParts,
+                options: round.options,
+              })),
+            ];
+      for (const round of rounds) {
+        if (round.promptAudioParts && round.promptAudioParts.length > 0) {
+          for (const part of round.promptAudioParts) {
+            if (part.kind === 'phoneme') continue;
+            if (!hasResolvableClip(part.text, 'prompt')) {
+              register(
+                part.text,
+                part.kind === 'sentence' ? 'sentence' : 'word',
+                0.88,
+                'adv_q'
+              );
+            }
           }
+        } else if (round.prompt) {
+          registerAdventureText(round.prompt, 'prompt');
         }
-      } else {
-        registerAdventureText(gate.prompt, 'prompt');
-      }
-      if (gate.kind !== 'merge') {
-        for (const option of gate.options) {
+        for (const option of round.options) {
           registerAdventureText(option.audioText, 'option');
         }
       }

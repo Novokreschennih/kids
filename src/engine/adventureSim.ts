@@ -1,5 +1,7 @@
 import {
   ADVENTURE_LEVEL_COUNT,
+  getAdventureGateRound,
+  getAdventureGateRoundCount,
   getAdventureLevel,
   type AdventureGate,
   type AdventureLevelSpec,
@@ -498,20 +500,25 @@ function buildLayout(levelNumber: number): AdventureLevelLayout {
     if (gate.kind === 'merge') {
       glade.mergePartX = [x0 + S.mergePartOffsets[0], x0 + S.mergePartOffsets[1]];
     } else if (gate.kind === 'bubble' || gate.kind === 'dweller') {
-      const count = gate.options.length;
       const positions: Record<string, AdventureWorldPickPosition> = {};
       const rightOffset =
         gate.kind === 'dweller' ? S.dwellerPickRightOffset : S.worldPickRightOffset;
       const spacing = gate.kind === 'dweller' ? S.dwellerPickSpacing : S.worldPickSpacing;
-      gate.options.forEach((option, optionIndex) => {
-        // Детерминированно чередуем места ответов, чтобы правильный не был всегда слева.
-        const slot = (optionIndex + i + levelNumber) % count;
-        const x = glade.barrierX - rightOffset - (count - 1 - slot) * spacing;
-        positions[option.id] = {
-          x,
-          y: gate.kind === 'bubble' ? S.groundTop + S.bubbleHeight : S.groundTop,
-        };
-      });
+      const roundCount = getAdventureGateRoundCount(gate);
+      for (let roundIndex = 0; roundIndex < roundCount; roundIndex++) {
+        const round = getAdventureGateRound(gate, roundIndex);
+        const count = round.options.length;
+        round.options.forEach((option, optionIndex) => {
+          // Детерминированно чередуем места ответов, чтобы правильный не был всегда слева.
+          // Каждый следующий раунд сдвигает слоты, чтобы ответ не оставался на том же месте.
+          const slot = (optionIndex + i + levelNumber + roundIndex) % count;
+          const x = glade.barrierX - rightOffset - (count - 1 - slot) * spacing;
+          positions[option.id] = {
+            x,
+            y: gate.kind === 'bubble' ? S.groundTop + S.bubbleHeight : S.groundTop,
+          };
+        });
+      }
       glade.worldPickPositions = positions;
     }
     glades.push(glade);
@@ -661,6 +668,10 @@ export interface AdventurePlayerState {
 export interface AdventureGateState {
   status: 'locked' | 'solved';
   armed: boolean;
+  /** Текущий раунд серийных ворот (0 — первый). */
+  roundIndex: number;
+  /** Короткая пауза после очистки раунда, чтобы старые варианты не сработали повторно. */
+  roundGrace: number;
   mergeStep: 0 | 1 | 2;
   wrongTries: number;
   shakeOptionId: string | null;
@@ -679,6 +690,7 @@ export type AdventureSimEventType =
   | 'gateArm'
   | 'wrong'
   | 'correct'
+  | 'roundClear'
   | 'open'
   | 'mergeStep'
   | 'mergeHint'
@@ -740,6 +752,8 @@ export function createAdventureSim(layout: AdventureLevelLayout): AdventureSimSt
     gates: layout.spec.gates.map(() => ({
       status: 'locked' as const,
       armed: false,
+      roundIndex: 0,
+      roundGrace: 0,
       mergeStep: 0 as const,
       wrongTries: 0,
       shakeOptionId: null,
@@ -810,6 +824,7 @@ export function stepAdventureSim(
     gate.shakeT = Math.max(0, gate.shakeT - dt);
     if (gate.shakeT <= 0) gate.shakeOptionId = null;
     gate.hintCooldown = Math.max(0, gate.hintCooldown - dt);
+    gate.roundGrace = Math.max(0, gate.roundGrace - dt);
   }
 
   // Активная поляна знаний: первая нерешённая, в которую вошёл герой.
@@ -1001,7 +1016,9 @@ export function stepAdventureSim(
     (activeGateSpec.kind === 'bubble' || activeGateSpec.kind === 'dweller')
   ) {
     const gs = sim.gates[active];
-    if (gs.status === 'locked' && gs.armed) {
+    if (gs.status === 'locked' && gs.armed && gs.roundGrace <= 0) {
+      const round = getAdventureGateRound(activeGateSpec, gs.roundIndex);
+      const currentOptions = round.options;
       const positions = layout.glades[active].worldPickPositions;
       if (activeGateSpec.kind === 'bubble') {
         // Фонарики: засчитываем только намеренный прыжок в объект.
@@ -1010,7 +1027,7 @@ export function stepAdventureSim(
         let nearestDist = Infinity;
         if (!p.grounded && positions) {
           const centerY = p.y + S.bodyH * 0.5;
-          for (const option of activeGateSpec.options) {
+          for (const option of currentOptions) {
             const pos = positions[option.id];
             if (!pos) continue;
             const dx = Math.abs(p.x - pos.x);
@@ -1041,7 +1058,7 @@ export function stepAdventureSim(
         let zoneOption: AdventureOption | null = null;
         if (positions) {
           let nearestDx = Infinity;
-          for (const option of activeGateSpec.options) {
+          for (const option of currentOptions) {
             const pos = positions[option.id];
             if (!pos) continue;
             const dx = Math.abs(p.x - pos.x);
@@ -1149,9 +1166,22 @@ function solveGate(
   layout: AdventureLevelLayout,
   gateIndex: number,
   optionId?: string
-): void {
+): boolean {
   const gs = sim.gates[gateIndex];
-  if (!gs || gs.status === 'solved') return;
+  if (!gs || gs.status === 'solved') return false;
+  const gateSpec = getGate(layout, gateIndex);
+  // Серийные ворота: правильный ответ завершает только текущий раунд.
+  if (gateSpec && gateSpec.kind !== 'merge' && gs.roundIndex < getAdventureGateRoundCount(gateSpec) - 1) {
+    gs.roundIndex += 1;
+    gs.roundGrace = 0.9;
+    gs.shakeOptionId = null;
+    gs.shakeT = 0;
+    gs.blockedOptionId = null;
+    gs.wrongTries = 0;
+    sim.uiVersion += 1;
+    emit(sim, { type: 'roundClear', gateIndex, optionId, step: gs.roundIndex });
+    return false;
+  }
   gs.status = 'solved';
   gs.solvedAt = sim.time;
   gs.shakeOptionId = null;
@@ -1165,6 +1195,7 @@ function solveGate(
   sim.uiVersion += 1;
   emit(sim, { type: 'correct', gateIndex, optionId });
   emit(sim, { type: 'open', gateIndex });
+  return true;
 }
 
 // ─────────────────────────── ответы ребёнка ───────────────────────────
@@ -1182,11 +1213,12 @@ export function answerAdventureGate(
     return { correct: false, solved: false };
   }
   if (!gs.armed) return { correct: false, solved: false };
-  const option = gateSpec.options.find((item) => item.id === optionId);
+  const round = getAdventureGateRound(gateSpec, gs.roundIndex);
+  const option = round.options.find((item) => item.id === optionId);
   if (!option) return { correct: false, solved: false };
   if (option.correct) {
-    solveGate(sim, layout, gateIndex, optionId);
-    return { correct: true, solved: true };
+    const solved = solveGate(sim, layout, gateIndex, optionId);
+    return { correct: true, solved };
   }
   gs.wrongTries += 1;
   gs.shakeOptionId = optionId;
@@ -1216,11 +1248,12 @@ export function tapAdventureWorldOption(
     return { correct: false, solved: false };
   }
   if (!gs.armed) return { correct: false, solved: false };
-  const option = gateSpec.options.find((item) => item.id === optionId);
+  const round = getAdventureGateRound(gateSpec, gs.roundIndex);
+  const option = round.options.find((item) => item.id === optionId);
   if (!option) return { correct: false, solved: false };
   if (option.correct) {
-    solveGate(sim, layout, gateIndex, optionId);
-    return { correct: true, solved: true };
+    const solved = solveGate(sim, layout, gateIndex, optionId);
+    return { correct: true, solved };
   }
   registerWorldWrong(sim, gateIndex, optionId);
   gs.blockedOptionId = optionId;

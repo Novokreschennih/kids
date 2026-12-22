@@ -1,4 +1,4 @@
-import type { AdventureGate, AdventureLevelSpec, AdventureOption, AdventureWorldPickGate } from '../engine/adventure';
+import { getAdventureGateRound, type AdventureGate, type AdventureLevelSpec, type AdventureOption, type AdventureWorldPickGate } from '../engine/adventure';
 import { ILLUSTRATION_IMAGE_MAP } from '../utils/illustrationMap';
 import {
   ADVENTURE_SIM,
@@ -1366,7 +1366,8 @@ function drawWorldBubbleOptions(
   if (!gs || gs.status === 'solved' || !positions) return;
   const { scale } = s.m;
   const active = sim.activeGateIndex === gateIndex && gs.armed;
-  for (const option of gate.options) {
+  const round = getAdventureGateRound(gate, gs.roundIndex);
+  for (const option of round.options) {
     const pos = positions[option.id];
     if (!pos) continue;
     const baseX = s.sx(pos.x);
@@ -1420,7 +1421,7 @@ function drawWorldBubbleOptions(
     ctx.arc(cx, cy, rOuter, 0, Math.PI * 2);
     ctx.stroke();
 
-    drawOptionFace(ctx, option, gate.optionStyle === 'picture', cx, cy, rInner);
+    drawOptionFace(ctx, option, round.optionStyle === 'picture', cx, cy, rInner);
 
     ctx.lineWidth = Math.max(1.5, 0.055 * scale);
     ctx.strokeStyle = 'rgba(201,154,91,0.85)';
@@ -1428,7 +1429,7 @@ function drawWorldBubbleOptions(
     ctx.arc(cx, cy, rInner, 0, Math.PI * 2);
     ctx.stroke();
 
-    if (gate.optionStyle === 'picture') {
+    if (round.optionStyle === 'picture') {
       drawOptionLabel(ctx, option.label, cx, cy + rOuter + 0.34 * scale, scale);
     }
 
@@ -1460,7 +1461,8 @@ function drawWorldDwellerHouses(
   const solved = gs.status === 'solved';
   const active = sim.activeGateIndex === gateIndex && gs.armed && !solved;
   const groundY = s.sy(ADVENTURE_SIM.groundTop);
-  for (const option of gate.options) {
+  const round = getAdventureGateRound(gate, gs.roundIndex);
+  for (const option of round.options) {
     const pos = positions[option.id];
     if (!pos) continue;
     const baseX = s.sx(pos.x);
@@ -1556,8 +1558,8 @@ function drawWorldDwellerHouses(
       ctx.beginPath();
       ctx.arc(cx, faceY, r + 0.11 * scale, 0, Math.PI * 2);
       ctx.stroke();
-      drawOptionFace(ctx, option, gate.optionStyle === 'picture', cx, faceY, r);
-      if (gate.optionStyle === 'picture') {
+      drawOptionFace(ctx, option, round.optionStyle === 'picture', cx, faceY, r);
+      if (round.optionStyle === 'picture') {
         drawOptionLabel(ctx, option.label, cx, groundY - 0.27 * scale, scale, 1.25);
       }
     }

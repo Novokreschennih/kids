@@ -66,6 +66,17 @@ const LABELS_RU: Record<IllustrationKey, string> = {
   mint: 'Мята',
   pit: 'Яма',
   uncle: 'Дядя',
+  aist: 'Аист',
+  oak: 'Дуб',
+  izba: 'Изба',
+  ruff: 'Ёрш',
+  iodine: 'Йод',
+  kettle: 'Чайник',
+  brush: 'Щётка',
+  skirt: 'Юбка',
+  eagle_owl: 'Филин',
+  hill: 'Холм',
+  globe: 'Глобус',
 };
 
 export const Level3Words: React.FC<Level3WordsProps> = ({

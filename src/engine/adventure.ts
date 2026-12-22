@@ -6,6 +6,7 @@ import {
   type PilotPictureOption,
   type PrimerLessonSpec,
 } from './primerCourse';
+import { attachAdventureSeries } from './adventureSeries';
 
 /**
  * «Приключение: Тропа Умки» — игровой режим-платформер внутри «Слогомира».
@@ -180,6 +181,15 @@ export interface AdventureOption {
   correct: boolean;
 }
 
+export interface AdventureGateRound {
+  /** Если не задан — используется prompt базового раунда ворот. */
+  prompt?: string;
+  promptAudioParts?: readonly AdventurePromptAudioPart[];
+  optionStyle?: AdventureOptionStyle;
+  options: AdventureOption[];
+  requiresReading?: boolean;
+}
+
 export interface AdventureOptionBase {
   id: string;
   topic: Exclude<AdventureGateTopic, 'merge'>;
@@ -189,6 +199,18 @@ export interface AdventureOptionBase {
   optionStyle: AdventureOptionStyle;
   options: AdventureOption[];
   /** true, если все надписи-варианты читаются из уже изученных букв урока. */
+  requiresReading: boolean;
+  /** Дополнительные раунды серии: тот же навык, но с новыми вариантами ответа. */
+  extraRounds?: readonly AdventureGateRound[];
+}
+
+export interface ResolvedAdventureGateRound {
+  roundIndex: number;
+  roundCount: number;
+  prompt: string;
+  promptAudioParts?: readonly AdventurePromptAudioPart[];
+  optionStyle: AdventureOptionStyle;
+  options: AdventureOption[];
   requiresReading: boolean;
 }
 
@@ -737,6 +759,7 @@ function toWorldPickGate(
     optionStyle: gate.optionStyle,
     options: gate.options,
     requiresReading: gate.requiresReading,
+    extraRounds: gate.extraRounds,
   };
 }
 
@@ -1803,14 +1826,16 @@ export function buildAdventureLevel(levelNumber: number): AdventureLevelSpec | n
   if (cached) return cached;
   const meta = LEVEL_META.find((item) => item.levelNumber === levelNumber);
   if (!meta) return null;
-  const built = buildAdventureLevelInternal(meta);
+  const builtRaw = buildAdventureLevelInternal(meta);
+  const built = builtRaw ? attachAdventureSeries(builtRaw) : null;
   if (built) LEVEL_CACHE.set(levelNumber, built);
   return built;
 }
 
-export const ADVENTURE_LEVELS: AdventureLevelSpec[] = LEVEL_META.map(
-  (meta) => buildAdventureLevelInternal(meta)
-).filter((level): level is AdventureLevelSpec => level !== null);
+export const ADVENTURE_LEVELS: AdventureLevelSpec[] = LEVEL_META.map((meta) => {
+  const builtRaw = buildAdventureLevelInternal(meta);
+  return builtRaw ? attachAdventureSeries(builtRaw) : null;
+}).filter((level): level is AdventureLevelSpec => level !== null);
 
 export function getAdventureLevel(levelNumber: number): AdventureLevelSpec | null {
   return buildAdventureLevel(levelNumber);
@@ -1818,6 +1843,50 @@ export function getAdventureLevel(levelNumber: number): AdventureLevelSpec | nul
 
 export function getCorrectOption(gate: AdventureOptionGate): AdventureOption {
   return gate.options.find((option) => option.correct) ?? gate.options[0];
+}
+
+export function getAdventureGateRoundCount(gate: AdventureGate): number {
+  if (gate.kind === 'merge') return 1;
+  return 1 + (gate.extraRounds?.length ?? 0);
+}
+
+export function getAdventureGateRound(
+  gate: AdventureOptionGate,
+  roundIndex = 0
+): ResolvedAdventureGateRound {
+  const extra = gate.extraRounds ?? [];
+  const roundCount = extra.length + 1;
+  const clamped = Math.max(0, Math.min(roundCount - 1, Math.trunc(roundIndex)));
+  const extraRound = clamped > 0 ? extra[clamped - 1] : null;
+  return {
+    roundIndex: clamped,
+    roundCount,
+    prompt: extraRound?.prompt ?? gate.prompt,
+    promptAudioParts: extraRound?.promptAudioParts ?? gate.promptAudioParts,
+    optionStyle: extraRound?.optionStyle ?? gate.optionStyle,
+    options: extraRound?.options ?? gate.options,
+    requiresReading: extraRound?.requiresReading ?? gate.requiresReading,
+  };
+}
+
+export function getAdventureGateRoundCorrectOption(
+  gate: AdventureOptionGate,
+  roundIndex = 0
+): AdventureOption {
+  const round = getAdventureGateRound(gate, roundIndex);
+  return round.options.find((option) => option.correct) ?? round.options[0];
+}
+
+export function getAllAdventureGateOptions(gate: AdventureOptionGate): AdventureOption[] {
+  if (!gate.extraRounds || gate.extraRounds.length === 0) return gate.options;
+  return [gate.options, ...gate.extraRounds.map((round) => round.options)].flat();
+}
+
+export function findAdventureGateOption(
+  gate: AdventureOptionGate,
+  optionId: string
+): AdventureOption | null {
+  return getAllAdventureGateOptions(gate).find((option) => option.id === optionId) ?? null;
 }
 
 /** Последовательная разблокировка полян: следующая открывается после предыдущей. */

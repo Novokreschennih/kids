@@ -69,6 +69,17 @@ const LABELS_RU: Record<IllustrationKey, string> = {
   mint: 'Мята',
   pit: 'Яма',
   uncle: 'Дядя',
+  aist: 'Аист',
+  oak: 'Дуб',
+  izba: 'Изба',
+  ruff: 'Ёрш',
+  iodine: 'Йод',
+  kettle: 'Чайник',
+  brush: 'Щётка',
+  skirt: 'Юбка',
+  eagle_owl: 'Филин',
+  hill: 'Холм',
+  globe: 'Глобус',
 };
 
 const NON_SINGLE_SOUND_IDS = new Set(['ph_hard_sign', 'ph_soft_sign']);

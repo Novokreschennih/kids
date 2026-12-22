@@ -1,4 +1,4 @@
-import { getCorrectOption } from './adventure';
+import { getAdventureGateRoundCorrectOption } from './adventure';
 import {
   ADVENTURE_SIM,
   ADVENTURE_STEP,
@@ -48,12 +48,12 @@ export function runAdventureBot(levelNumber: number, maxSeconds = 120): Adventur
 
     if (active) {
       if (active.gate.kind === 'choice') {
-        const correct = getCorrectOption(active.gate);
+        const correct = getAdventureGateRoundCorrectOption(active.gate, active.state.roundIndex);
         answerAdventureGate(sim, layout, sim.activeGateIndex, correct.id);
         choseCard = true;
       } else if (active.gate.kind === 'bubble' || active.gate.kind === 'dweller') {
         // Мировые ворота пилота: подходим к верному ответу и намеренно прыгаем в него.
-        const correct = getCorrectOption(active.gate);
+        const correct = getAdventureGateRoundCorrectOption(active.gate, active.state.roundIndex);
         const pos = active.glade.worldPickPositions?.[correct.id];
         if (pos) {
           const brake = p.grounded ? S.groundBrake : S.airBrake;

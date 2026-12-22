@@ -7,6 +7,8 @@ interface StoryIllustrationProps {
   imageSrc?: string;
   alt: string;
   className?: string;
+  /** Запасной эмодзи, пока иллюстрация не загрузилась или ещё не нарисована. */
+  fallbackEmoji?: string;
 }
 
 export const StoryIllustration: React.FC<StoryIllustrationProps> = ({
@@ -14,9 +16,24 @@ export const StoryIllustration: React.FC<StoryIllustrationProps> = ({
   imageSrc,
   alt,
   className = 'w-full h-40',
+  fallbackEmoji,
 }) => {
   const [imgFailed, setImgFailed] = useState(false);
   const resolvedSrc = imageSrc || ILLUSTRATION_IMAGE_MAP[illustrationKey];
+
+  if (fallbackEmoji && (!resolvedSrc || imgFailed)) {
+    return (
+      <div
+        className={`overflow-hidden rounded-xl bg-[#FDFBF6] flex items-center justify-center ${className}`}
+        role="img"
+        aria-label={alt}
+      >
+        <span className="text-4xl leading-none" aria-hidden>
+          {fallbackEmoji}
+        </span>
+      </div>
+    );
+  }
 
   if (resolvedSrc && !imgFailed) {
     return (

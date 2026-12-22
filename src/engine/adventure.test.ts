@@ -9,6 +9,9 @@ import {
   ADVENTURE_STORY_INTRO,
   computeAdventureStars,
   getAdventureBadges,
+  getAdventureGateRound,
+  getAdventureGateRoundCorrectOption,
+  getAdventureGateRoundCount,
   getAdventureChapterCompleteText,
   getAdventureChapterStoryText,
   getAdventureLevel,
@@ -74,10 +77,25 @@ function solveGateInTest(
 ): boolean {
   const gate = layout.spec.gates[gateIndex];
   if (gate.kind === 'choice') {
-    return answerAdventureGate(sim, layout, gateIndex, getCorrectOption(gate).id).solved;
+    let solved = false;
+    let guard = 0;
+    while (!solved && guard < 10) {
+      guard += 1;
+      const round = getAdventureGateRound(gate, sim.gates[gateIndex].roundIndex);
+      const correct = round.options.find((option) => option.correct) ?? round.options[0];
+      solved = answerAdventureGate(sim, layout, gateIndex, correct.id).solved;
+    }
+    return solved;
   }
   if (gate.kind === 'bubble' || gate.kind === 'dweller') {
-    return tapAdventureWorldOption(sim, layout, gateIndex, getCorrectOption(gate).id).solved;
+    let solved = false;
+    let guard = 0;
+    while (!solved && guard < 10) {
+      guard += 1;
+      const correct = getAdventureGateRoundCorrectOption(gate, sim.gates[gateIndex].roundIndex);
+      solved = tapAdventureWorldOption(sim, layout, gateIndex, correct.id).solved;
+    }
+    return solved;
   }
   tapAdventureMergePart(sim, layout, gateIndex, 0);
   return tapAdventureMergePart(sim, layout, gateIndex, 1).solved;
@@ -106,14 +124,24 @@ test('adventure content: 40 levels across 6 chapters with 3–4 gates and one co
         assert.equal(gate.parts.length, 2);
         assert.equal(gate.result.length, 2);
       } else {
-        assert.ok(gate.options.length >= 3 && gate.options.length <= 4, `gate ${gate.id} option count`);
-        assert.equal(gate.options.filter((option) => option.correct).length, 1, `gate ${gate.id} one correct`);
-        const optionIds = new Set(gate.options.map((option) => option.id));
-        assert.equal(optionIds.size, gate.options.length);
-        for (const option of gate.options) {
-          assert.ok(option.label.trim().length > 0);
-          assert.ok(option.audioText.trim().length > 0);
-          if (gate.optionStyle === 'picture') assert.ok(option.emoji, `picture option ${option.id} has emoji`);
+        const allRounds = [gate, ...(gate.extraRounds ?? [])];
+        const allOptionIds = new Set<string>();
+        for (const round of allRounds) {
+          assert.ok(round.options.length >= 3 && round.options.length <= 4, `gate ${gate.id} option count`);
+          assert.equal(
+            round.options.filter((option) => option.correct).length,
+            1,
+            `gate ${gate.id} round has one correct`
+          );
+          for (const option of round.options) {
+            assert.ok(option.label.trim().length > 0);
+            assert.ok(option.audioText.trim().length > 0);
+            assert.ok(!allOptionIds.has(option.id), `option ${option.id} id is unique in gate`);
+            allOptionIds.add(option.id);
+            if ((round.optionStyle ?? gate.optionStyle) === 'picture') {
+              assert.ok(option.emoji || option.iconKey, `picture option ${option.id} has emoji or icon`);
+            }
+          }
         }
       }
     }
@@ -179,6 +207,64 @@ test('adventure unlock sequence and stars', () => {
   assert.equal(computeAdventureStars({ acorns: 1, totalAcorns: 2, mistakes: 0 }), 2);
   assert.equal(computeAdventureStars({ acorns: 2, totalAcorns: 2, mistakes: 1 }), 2);
   assert.equal(computeAdventureStars({ acorns: 0, totalAcorns: 2, mistakes: 3 }), 1);
+});
+
+test('adventure series: letter glades repeat sound and letter recognition in extra rounds', () => {
+  let pictureSoundGates = 0;
+  let textSoundGates = 0;
+  let letterGates = 0;
+  for (let n = 2; n <= 40; n++) {
+    const level = getAdventureLevel(n)!;
+    if (!level.letter) continue;
+    const letterGate = level.gates.find((gate) => gate.topic === 'letter');
+    if (!letterGate || letterGate.kind === 'merge') {
+      assert.fail(`level ${n} letter gate`);
+    }
+    letterGates += 1;
+    assert.equal(getAdventureGateRoundCount(letterGate), 2, `level ${n} letter gate has 2 rounds`);
+    const baseCorrect = letterGate.options.find((option) => option.correct)!;
+    assert.equal(baseCorrect.label.toLowerCase(), level.letter.toLowerCase());
+    for (let roundIndex = 0; roundIndex < getAdventureGateRoundCount(letterGate); roundIndex++) {
+      const round = getAdventureGateRound(letterGate, roundIndex);
+      const correct = round.options.find((option) => option.correct)!;
+      assert.equal(correct.label.toLowerCase(), level.letter.toLowerCase(), `level ${n} letter round ${roundIndex}`);
+      assert.equal(round.options.filter((option) => option.label === correct.label).length, 1);
+      assert.equal(new Set(round.options.map((option) => option.label)).size, round.options.length);
+    }
+    if (level.letter === 'Ь' || level.letter === 'Ъ') continue;
+    const soundGate = level.gates.find((gate) => gate.id === 'gate_sound');
+    if (!soundGate || soundGate.kind === 'merge') {
+      assert.fail(`level ${n} sound gate`);
+    }
+    assert.equal(getAdventureGateRoundCount(soundGate), 3, `level ${n} sound gate has 3 rounds`);
+    if (soundGate.optionStyle === 'picture') {
+      pictureSoundGates += 1;
+      const correctWords = new Set<string>();
+      for (let roundIndex = 0; roundIndex < 3; roundIndex++) {
+        const round = getAdventureGateRound(soundGate, roundIndex);
+        assert.equal(round.optionStyle, 'picture');
+        const correct = round.options.find((option) => option.correct)!;
+        correctWords.add(correct.audioText);
+        for (const option of round.options) {
+          assert.ok(option.emoji || option.iconKey, `series picture ${option.audioText} has picture`);
+        }
+        assert.equal(new Set(round.options.map((option) => option.audioText)).size, 3);
+      }
+      assert.equal(correctWords.size, 3, `level ${n} series uses three different correct words`);
+    } else {
+      textSoundGates += 1;
+      assert.equal(soundGate.optionStyle, 'text');
+      for (let roundIndex = 0; roundIndex < 3; roundIndex++) {
+        const round = getAdventureGateRound(soundGate, roundIndex);
+        const correct = round.options.find((option) => option.correct)!;
+        assert.equal(correct.label.toLowerCase(), level.letter.toLowerCase());
+        assert.equal(new Set(round.options.map((option) => option.label)).size, round.options.length);
+      }
+    }
+  }
+  assert.equal(letterGates, 33, 'every letter teaches recognition in 2 rounds');
+  assert.equal(pictureSoundGates, 28, '28 letters have three picture-sound rounds');
+  assert.equal(textSoundGates, 3, 'three letters repeat sound matching with letter buttons');
 });
 
 test('adventure layout: glades, open trails, water gaps, leaf bridges and bonuses are consistent', () => {
@@ -432,17 +518,33 @@ test('adventure gates: barrier blocks the path and choice answers work with retr
   assert.equal(sim.gates[0].shakeOptionId, wrong.id);
   assert.ok(drainAdventureEvents(sim).some((event) => event.type === 'wrong'));
 
-  // Правильный вариант открывает ворота и снимает ограничение.
+  // Правильный вариант завершает первый раунд серии, а последний — открывает ворота.
   const okRes = answerAdventureGate(sim, layout, 0, correct.id);
-  assert.deepEqual(okRes, { correct: true, solved: true });
+  assert.deepEqual(okRes, { correct: true, solved: false });
+  assert.equal(sim.gates[0].roundIndex, 1);
+  assert.equal(sim.gates[0].status, 'locked');
+  assert.ok(drainAdventureEvents(sim).some((event) => event.type === 'roundClear' && event.gateIndex === 0));
+
+  const rounds = getAdventureGateRoundCount(gate);
+  assert.ok(rounds >= 2, 'sound gate is a multi-round series');
+  let solved = false;
+  for (let roundIndex = 1; roundIndex < rounds; roundIndex++) {
+    const round = getAdventureGateRound(gate, roundIndex);
+    const roundCorrect = round.options.find((option) => option.correct)!;
+    const res = answerAdventureGate(sim, layout, 0, roundCorrect.id);
+    assert.equal(res.correct, true);
+    solved = res.solved;
+    if (roundIndex < rounds - 1) {
+      assert.equal(solved, false, `round ${roundIndex + 1} only advances the series`);
+    } else {
+      assert.equal(solved, true, 'final round opens the gate');
+    }
+  }
+  assert.equal(solved, true);
   assert.equal(sim.gates[0].status, 'solved');
   assert.equal(sim.gates[0].shakeOptionId, null);
   const events = drainAdventureEvents(sim);
-  assert.ok(
-    events.some(
-      (event) => event.type === 'correct' && event.gateIndex === 0 && event.optionId === correct.id
-    )
-  );
+  assert.ok(events.some((event) => event.type === 'correct' && event.gateIndex === 0));
   assert.ok(events.some((event) => event.type === 'open' && event.gateIndex === 0));
 
   // После открытия герой спокойно идёт дальше.
@@ -459,7 +561,7 @@ test('adventure fall: gentle respawn at the checkpoint without mistakes', () => 
   const gate = layout.spec.gates[0];
   assert.equal(gate.kind, 'choice');
   if (gate.kind !== 'choice') return;
-  answerAdventureGate(sim, layout, 0, getCorrectOption(gate).id);
+  solveGateInTest(sim, layout, 0);
   drainAdventureEvents(sim);
   // Ставим героя перед первой ямкой и бежим вправо без прыжка.
   sim.player.x = glade0.x1 + 1.5;
@@ -582,25 +684,37 @@ test('adventure world bubbles: walking under them never triggers; deliberate jum
   assert.equal(sim.gates[0].status, 'locked');
   assert.equal(sim.gates[0].blockedOptionId, null, 'blocked option clears after leaving the bubble');
 
-  // Намеренный прыжок в верный фонарик открывает ворота.
-  sim.player.x = positions[correct.id].x;
-  sim.player.y = layout.groundTop;
-  sim.player.vx = 0;
-  sim.player.vy = 0;
-  sim.player.grounded = true;
-  drainAdventureEvents(sim);
-  stepAdventureSim(sim, layout, { ...idle, jumpPressed: true, jumpHeld: true });
-  let solved = false;
-  for (let i = 0; i < 90 && !solved; i++) {
-    stepAdventureSim(sim, layout, { ...idle, jumpHeld: true });
-    solved = (sim.gates[0].status as string) === 'solved';
+  // Намеренный прыжок в верный фонарик проходит все раунды серии и открывает ворота.
+  const totalRounds = getAdventureGateRoundCount(gate0);
+  assert.ok(totalRounds >= 2, 'bubble gate is a series');
+  for (let roundIndex = 0; roundIndex < totalRounds; roundIndex++) {
+    const roundCorrect = getAdventureGateRoundCorrectOption(gate0, roundIndex);
+    sim.player.x = positions[roundCorrect.id].x;
+    sim.player.y = layout.groundTop;
+    sim.player.vx = 0;
+    sim.player.vy = 0;
+    sim.player.grounded = true;
+    stepN(sim, layout, idle, 70); // ждём, пока закончится пауза после прошлого раунда
+    drainAdventureEvents(sim);
+    stepAdventureSim(sim, layout, { ...idle, jumpPressed: true, jumpHeld: true });
+    let roundDone = false;
+    for (let i = 0; i < 90 && !roundDone; i++) {
+      stepAdventureSim(sim, layout, { ...idle, jumpHeld: true });
+      if (roundIndex < totalRounds - 1) {
+        roundDone = sim.gates[0].roundIndex === roundIndex + 1;
+      } else {
+        roundDone = String(sim.gates[0].status) === 'solved';
+      }
+    }
+    assert.equal(roundDone, true, `bubble round ${roundIndex + 1} accepted`);
+    if (roundIndex === totalRounds - 1) {
+      assert.ok(
+        drainAdventureEvents(sim).some(
+          (event) => event.type === 'correct' && event.gateIndex === 0 && event.optionId === roundCorrect.id
+        )
+      );
+    }
   }
-  assert.equal(solved, true);
-  assert.ok(
-    drainAdventureEvents(sim).some(
-      (event) => event.type === 'correct' && event.gateIndex === 0 && event.optionId === correct.id
-    )
-  );
 });
 
 test('adventure world dwellers: running past houses is safe; jump at a house chooses it; tap fallback works', () => {
@@ -617,10 +731,8 @@ test('adventure world dwellers: running past houses is safe; jump at a house cho
   sim.player.grounded = true;
   stepAdventureSim(sim, layout, idle);
   assert.equal(sim.activeGateIndex, 0);
-  assert.deepEqual(tapAdventureWorldOption(sim, layout, 0, getCorrectOption(gate0).id), {
-    correct: true,
-    solved: true,
-  });
+  const gate0Solved = solveGateInTest(sim, layout, 0);
+  assert.equal(gate0Solved, true);
 
   const gate1 = layout.spec.gates[1];
   assert.equal(gate1.kind, 'dweller');
@@ -667,10 +779,21 @@ test('adventure world dwellers: running past houses is safe; jump at a house cho
   stepAdventureSim(sim, layout, idle);
   assert.equal(sim.gates[1].blockedOptionId, null, 'leaving the wrong house clears the block');
   stepAdventureSim(sim, layout, { ...idle, jumpPressed: true, jumpHeld: true });
+  const dwellerRounds = getAdventureGateRoundCount(gate1);
+  assert.equal(sim.gates[1].roundIndex, 1, 'first dweller round cleared');
+  assert.equal(sim.gates[1].status, 'locked');
+  for (let roundIndex = 1; roundIndex < dwellerRounds; roundIndex++) {
+    const roundCorrect = getAdventureGateRoundCorrectOption(gate1, roundIndex);
+    stepN(sim, layout, idle, 70);
+    prepareJumpAt(positions[roundCorrect.id].x);
+    stepAdventureSim(sim, layout, idle);
+    stepAdventureSim(sim, layout, { ...idle, jumpPressed: true, jumpHeld: true });
+    stepN(sim, layout, idle, 10);
+  }
   assert.equal(sim.gates[1].status, 'solved');
   assert.ok(
     drainAdventureEvents(sim).some(
-      (event) => event.type === 'correct' && event.gateIndex === 1 && event.optionId === correct.id
+      (event) => event.type === 'correct' && event.gateIndex === 1
     )
   );
 
@@ -696,14 +819,12 @@ test('adventure world dwellers: running past houses is safe; jump at a house cho
     solved: false,
   });
   assert.equal(tapSim.mistakes, 1);
-  assert.deepEqual(tapAdventureWorldOption(tapSim, tapLayout, 0, tapCorrect.id), {
-    correct: true,
-    solved: true,
-  });
+  const tapSolved = solveGateInTest(tapSim, tapLayout, 0);
+  assert.equal(tapSolved, true);
   assert.equal(tapSim.gates[0].status, 'solved');
   assert.ok(
     drainAdventureEvents(tapSim).some(
-      (event) => event.type === 'correct' && event.gateIndex === 0 && event.optionId === tapCorrect.id
+      (event) => event.type === 'correct' && event.gateIndex === 0
     )
   );
 });
@@ -936,25 +1057,35 @@ test('adventure audio: every prompt, option and feedback phrase across all 40 gl
   const missing: string[] = [];
   for (const level of ADVENTURE_LEVELS) {
     for (const gate of level.gates) {
-      if (gate.kind !== 'merge' && gate.promptAudioParts && gate.promptAudioParts.length > 0) {
-        for (const part of gate.promptAudioParts) {
-          const path = getLocalSpeechClipPath(part.text, part.kind);
-          if (!path || !fs.existsSync(`public${path}`)) {
-            missing.push(`L${level.levelNumber} prompt part (${part.kind}): ${part.text}`);
+      const rounds =
+        gate.kind === 'merge'
+          ? [{ prompt: gate.prompt, promptAudioParts: undefined, options: [] }]
+          : [gate, ...(gate.extraRounds ?? [])].map((round) => ({
+              prompt: round.prompt ?? gate.prompt,
+              promptAudioParts: round.promptAudioParts ?? gate.promptAudioParts,
+              options: round.options,
+            }));
+      for (const round of rounds) {
+        if (round.promptAudioParts && round.promptAudioParts.length > 0) {
+          for (const part of round.promptAudioParts) {
+            const path = getLocalSpeechClipPath(part.text, part.kind);
+            if (!path || !fs.existsSync(`public${path}`)) {
+              missing.push(`L${level.levelNumber} prompt part (${part.kind}): ${part.text}`);
+            }
+          }
+        } else if (round.prompt) {
+          const promptSeq = resolveAdventureSpeechSequence(round.prompt, 'prompt', (v, k) =>
+            getLocalSpeechClipPath(v, k)
+          );
+          if (!promptSeq || promptSeq.length === 0) {
+            missing.push(`L${level.levelNumber} prompt: ${round.prompt}`);
+          } else {
+            for (const path of promptSeq) {
+              if (!fs.existsSync(`public${path}`)) missing.push(`L${level.levelNumber} missing file: ${path}`);
+            }
           }
         }
-      } else {
-        const promptSeq = resolveAdventureSpeechSequence(gate.prompt, 'prompt', (v, k) => getLocalSpeechClipPath(v, k));
-        if (!promptSeq || promptSeq.length === 0) {
-          missing.push(`L${level.levelNumber} prompt: ${gate.prompt}`);
-        } else {
-          for (const path of promptSeq) {
-            if (!fs.existsSync(`public${path}`)) missing.push(`L${level.levelNumber} missing file: ${path}`);
-          }
-        }
-      }
-      if (gate.kind !== 'merge') {
-        for (const option of gate.options) {
+        for (const option of round.options) {
           const optSeq = resolveAdventureSpeechSequence(option.audioText, 'option', (v, k) =>
             getLocalSpeechClipPath(v, k)
           );

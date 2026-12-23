@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import { Volume2 } from 'lucide-react';
 import { PRIMER_PROMPTS, type PrimerPromptId } from '../engine/primerPrompts';
 import { speakPrimerPrompt } from '../utils/primerSpeech';
@@ -10,6 +10,8 @@ interface PrimerInstructionProps {
   spokenText?: string;
   displayText?: string;
   className?: string;
+  /** Ключ появившегося задания: при его смене инструкция озвучивается один раз. */
+  autoPlayKey?: string;
 }
 
 /**
@@ -24,8 +26,10 @@ export const PrimerInstruction: React.FC<PrimerInstructionProps> = ({
   spokenText,
   displayText,
   className = '',
+  autoPlayKey,
 }) => {
   const visibleText = displayText ?? spokenText ?? PRIMER_PROMPTS[promptId];
+  const autoPlayedKeyRef = useRef<string | null>(null);
 
   const playInstruction = () => {
     if (spokenText) {
@@ -44,6 +48,21 @@ export const PrimerInstruction: React.FC<PrimerInstructionProps> = ({
       speakPrimerPrompt(promptId, soundEnabled);
     }
   };
+
+  useEffect(() => {
+    if (!autoPlayKey || !soundEnabled) return;
+    if (autoPlayedKeyRef.current === autoPlayKey) return;
+    // Небольшая задержка после появления экрана: не перебиваем вступление/переход
+    // и даём React закончить отрисовку нового задания.
+    const timer = window.setTimeout(() => {
+      if (autoPlayedKeyRef.current === autoPlayKey) return;
+      autoPlayedKeyRef.current = autoPlayKey;
+      playInstruction();
+    }, 320);
+    return () => window.clearTimeout(timer);
+    // playInstruction зависит только от текста/промпта/звука; ключ задания — главный триггер.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [autoPlayKey, soundEnabled, spokenText, promptId]);
 
   return (
     <div

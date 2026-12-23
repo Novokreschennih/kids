@@ -315,6 +315,7 @@ export const PrimerLessonRunner: React.FC<PrimerLessonRunnerProps> = ({
           <div className="space-y-4" data-testid="primer-step-warmup">
             <PrimerInstruction
               promptId={pilot.warmup.promptId}
+              autoPlayKey={state.settings.autoPlayLessonIntro ? `${lessonNumber}:${stepIndex}` : undefined}
               spokenText={pilot.warmup.questionText}
               displayText={pilot.warmup.questionText}
               soundEnabled={soundEnabled}
@@ -377,6 +378,7 @@ export const PrimerLessonRunner: React.FC<PrimerLessonRunnerProps> = ({
           <div className="space-y-4" data-testid="primer-step-letter">
             <PrimerInstruction
               promptId={pilot.letterStep.promptId}
+              autoPlayKey={state.settings.autoPlayLessonIntro ? `${lessonNumber}:${stepIndex}` : undefined}
               spokenText={pilot.letterStep.instructionText}
               displayText={pilot.letterStep.instructionText}
               soundEnabled={soundEnabled}
@@ -594,6 +596,7 @@ export const PrimerLessonRunner: React.FC<PrimerLessonRunnerProps> = ({
           <div className="space-y-4" data-testid="primer-step-syllables">
             <PrimerInstruction
               promptId={pilot.syllableStep.promptId}
+              autoPlayKey={state.settings.autoPlayLessonIntro ? `${lessonNumber}:${stepIndex}` : undefined}
               spokenText={`${pilot.syllableStep.title}. ${pilot.syllableStep.quizPrompt}`}
               displayText={pilot.syllableStep.title}
               soundEnabled={soundEnabled}
@@ -664,6 +667,7 @@ export const PrimerLessonRunner: React.FC<PrimerLessonRunnerProps> = ({
           <div className="space-y-4" data-testid="primer-step-words">
             <PrimerInstruction
               promptId={pilot.wordStep.promptId}
+              autoPlayKey={state.settings.autoPlayLessonIntro ? `${lessonNumber}:${stepIndex}` : undefined}
               spokenText={pilot.wordStep.title}
               displayText={pilot.wordStep.title}
               soundEnabled={soundEnabled}
@@ -745,6 +749,7 @@ export const PrimerLessonRunner: React.FC<PrimerLessonRunnerProps> = ({
           <div className="space-y-4" data-testid="primer-step-sentence">
             <PrimerInstruction
               promptId={pilot.sentenceStep.promptId}
+              autoPlayKey={state.settings.autoPlayLessonIntro ? `${lessonNumber}:${stepIndex}` : undefined}
               spokenText={`${pilot.sentenceStep.title}. ${pilot.sentenceStep.hint}`}
               displayText={pilot.sentenceStep.title}
               soundEnabled={soundEnabled}
@@ -793,6 +798,7 @@ export const PrimerLessonRunner: React.FC<PrimerLessonRunnerProps> = ({
           <div className="space-y-4" data-testid="primer-step-comprehension">
             <PrimerInstruction
               promptId={pilot.comprehensionStep.promptId}
+              autoPlayKey={state.settings.autoPlayLessonIntro ? `${lessonNumber}:${stepIndex}` : undefined}
               spokenText={pilot.comprehensionStep.question}
               displayText={pilot.comprehensionStep.question}
               soundEnabled={soundEnabled}
@@ -855,6 +861,7 @@ export const PrimerLessonRunner: React.FC<PrimerLessonRunnerProps> = ({
           <div className="space-y-4" data-testid="primer-step-review">
             <PrimerInstruction
               promptId={pilot.reviewStep.promptId}
+              autoPlayKey={state.settings.autoPlayLessonIntro ? `${lessonNumber}:${stepIndex}` : undefined}
               spokenText={pilot.reviewStep.challengeQuestion}
               displayText={pilot.reviewStep.challengeQuestion}
               soundEnabled={soundEnabled}

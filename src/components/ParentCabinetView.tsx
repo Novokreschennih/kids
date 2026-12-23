@@ -1166,10 +1166,10 @@ export const ParentCabinetView: React.FC<ParentCabinetViewProps> = ({
               className="mt-1 w-4 h-4 accent-violet-600"
             />
             <span>
-              <strong className="font-bold">Озвучивать задание при открытии</strong>
+              <strong className="font-bold">Озвучивать новое задание автоматически</strong>
               <span className="block text-xs text-slate-500">
-                Короткое вступление при входе в урок. Целевые звуки и слова не озвучиваются
-                автоматически.
+                При появлении нового шага или задания инструкция звучит один раз. Повторить можно
+                кнопкой; озвучка слов-ответов и образцов остаётся по кнопке.
               </span>
             </span>
           </label>

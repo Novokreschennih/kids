@@ -85,11 +85,11 @@ export const AdventureLetterIntro: React.FC<AdventureLetterIntroProps> = ({
       aria-modal="true"
       aria-label={`Знакомство с буквой: ${intro.title}`}
     >
-      <div className="my-auto w-full max-w-md rounded-[2rem] border-2 border-[#D4B47A] bg-gradient-to-b from-[#FFF9EE] via-[#FFFDF6] to-[#EEF8E7] p-4 shadow-2xl sm:p-5">
-        <div className="flex items-start gap-3">
+      <div className="letter-intro-card my-auto w-full max-w-md rounded-[2rem] border-2 border-[#D4B47A] bg-gradient-to-b from-[#FFF9EE] via-[#FFFDF6] to-[#EEF8E7] p-4 shadow-2xl sm:p-5">
+        <div className="letter-intro-main flex items-start gap-3">
           {intro.letter ? (
             <div
-              className={`flex h-24 w-24 shrink-0 flex-col items-center justify-center rounded-[1.75rem] border-4 shadow-sm ${letterTone}`}
+              className={`letter-intro-big flex h-24 w-24 shrink-0 flex-col items-center justify-center rounded-[1.75rem] border-4 shadow-sm ${letterTone}`}
               data-testid="adventure-letter-intro-letter"
             >
               <span className="font-display text-5xl font-black leading-none">
@@ -100,7 +100,7 @@ export const AdventureLetterIntro: React.FC<AdventureLetterIntroProps> = ({
               </span>
             </div>
           ) : (
-            <div className="flex h-24 w-24 shrink-0 items-center justify-center rounded-[1.75rem] border-4 border-amber-300 bg-amber-50 text-5xl shadow-sm">
+            <div className="letter-intro-big flex h-24 w-24 shrink-0 items-center justify-center rounded-[1.75rem] border-4 border-amber-300 bg-amber-50 text-5xl shadow-sm">
               {intro.kind === 'prep' ? '🌲' : '📖'}
             </div>
           )}
@@ -120,7 +120,7 @@ export const AdventureLetterIntro: React.FC<AdventureLetterIntroProps> = ({
         </div>
 
         {intro.exampleWord && intro.exampleWordLabel && (
-          <div className="mt-3 flex items-center gap-3 rounded-2xl border border-[#E6D3AF] bg-white/85 p-2">
+          <div className="letter-intro-example mt-3 flex items-center gap-3 rounded-2xl border border-[#E6D3AF] bg-white/85 p-2">
             <div className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-amber-200 bg-amber-50 text-3xl">
               {intro.exampleIconKey ? (
                 <StoryIllustration
@@ -157,13 +157,13 @@ export const AdventureLetterIntro: React.FC<AdventureLetterIntroProps> = ({
           type="button"
           data-testid="adventure-letter-intro-start"
           onClick={handleStart}
-          className="btn-toy mt-4 inline-flex min-h-[4.25rem] w-full items-center justify-center gap-3 rounded-[2rem] border-4 border-b-8 border-emerald-700 bg-emerald-500 px-6 py-3 font-display text-2xl font-black text-white hover:bg-emerald-600 active:translate-y-0.5 cursor-pointer"
+          className="letter-intro-start btn-toy mt-4 inline-flex min-h-[4.25rem] w-full items-center justify-center gap-3 rounded-[2rem] border-4 border-b-8 border-emerald-700 bg-emerald-500 px-6 py-3 font-display text-2xl font-black text-white hover:bg-emerald-600 active:translate-y-0.5 cursor-pointer"
         >
           <Play className="h-7 w-7 fill-current" />
           Играть
         </button>
 
-        <div className="mt-3 flex items-center justify-center gap-2.5">
+        <div className="letter-intro-actions mt-3 flex items-center justify-center gap-2.5">
           {intro.soundCue && (
             <button
               type="button"
@@ -240,7 +240,7 @@ export const AdventureLetterIntro: React.FC<AdventureLetterIntroProps> = ({
             )}
           </div>
         )}
-        <p className="mt-2 text-center text-[11px] font-semibold text-slate-500">
+        <p className="letter-intro-footer mt-2 text-center text-[11px] font-semibold text-slate-500">
           {isSpeaking ? 'Умка рассказывает…' : 'Нажми ▶, чтобы начать'}
         </p>
       </div>

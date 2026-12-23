@@ -115,7 +115,7 @@ export const AdventureView: React.FC<AdventureViewProps> = ({
 
   return (
     <div
-      className="min-h-[100dvh] w-full max-w-xl mx-auto px-4 py-4 flex flex-col justify-center gap-4"
+      className="map-screen-landscape min-h-[100dvh] w-full max-w-xl mx-auto px-4 py-4 flex flex-col justify-center gap-4"
       data-testid="adventure-view"
     >
       <button
@@ -123,20 +123,20 @@ export const AdventureView: React.FC<AdventureViewProps> = ({
         onClick={onBackToMap}
         aria-label="Назад"
         title="Назад"
-        className="self-start inline-flex h-11 w-11 items-center justify-center rounded-2xl border-2 border-b-4 border-[#DFC99B] bg-[#FDFBF6]/95 text-slate-800 hover:border-sky-400 cursor-pointer"
+        className="map-back-btn self-start inline-flex h-11 w-11 items-center justify-center rounded-2xl border-2 border-b-4 border-[#DFC99B] bg-[#FDFBF6]/95 text-slate-800 hover:border-sky-400 cursor-pointer"
       >
         <ArrowLeft className="h-5 w-5" />
       </button>
 
-      <section className="hc-surface relative overflow-hidden rounded-[2rem] border-2 border-[#D4B47A] bg-gradient-to-b from-[#EAF7FF] via-[#FFF9EE] to-[#EAF9E4] p-4 text-center shadow-[0_18px_48px_rgba(88,63,28,0.14)] space-y-3">
-        <div className="mx-auto h-36 w-full max-w-[17rem] overflow-hidden rounded-3xl border-2 border-amber-200 bg-white shadow-sm">
+      <section className="map-hero-card hc-surface relative overflow-hidden rounded-[2rem] border-2 border-[#D4B47A] bg-gradient-to-b from-[#EAF7FF] via-[#FFF9EE] to-[#EAF9E4] p-4 text-center shadow-[0_18px_48px_rgba(88,63,28,0.14)] space-y-3">
+        <div className="map-hero-visual mx-auto h-36 w-full max-w-[17rem] overflow-hidden rounded-3xl border-2 border-amber-200 bg-white shadow-sm">
           <StoryIllustration illustrationKey="fox" alt="Лисёнок Тиша" className="h-full w-full" />
         </div>
-        <div className="space-y-0.5">
+        <div className="map-hero-copy space-y-0.5">
           <div className="text-xs font-extrabold uppercase tracking-wider text-emerald-700">
             Поляна {currentLevelNumber} из {ADVENTURE_LEVEL_COUNT}
           </div>
-          <h1 className="font-display text-2xl font-black leading-tight text-slate-900">
+          <h1 className="map-hero-title font-display text-2xl font-black leading-tight text-slate-900">
             {currentLevel.title}
           </h1>
         </div>
@@ -144,7 +144,7 @@ export const AdventureView: React.FC<AdventureViewProps> = ({
           type="button"
           data-testid="adventure-play-next"
           onClick={() => startLevel(currentLevelNumber)}
-          className="btn-toy inline-flex min-h-[4.25rem] w-full items-center justify-center gap-3 rounded-[2rem] border-4 border-b-8 border-emerald-700 bg-emerald-500 px-6 py-3 font-display text-2xl font-black text-white hover:bg-emerald-600 active:translate-y-0.5 cursor-pointer"
+          className="map-hero-play btn-toy inline-flex min-h-[4.25rem] w-full items-center justify-center gap-3 rounded-[2rem] border-4 border-b-8 border-emerald-700 bg-emerald-500 px-6 py-3 font-display text-2xl font-black text-white hover:bg-emerald-600 active:translate-y-0.5 cursor-pointer"
         >
           <Play className="h-7 w-7 fill-current" />
           Играть
@@ -153,7 +153,7 @@ export const AdventureView: React.FC<AdventureViewProps> = ({
           type="button"
           data-testid="adventure-open-story"
           onClick={() => openStory(null)}
-          className="inline-flex min-h-11 items-center gap-2 rounded-2xl border-2 border-[#DFC99B] bg-white/90 px-4 py-2 text-sm font-extrabold text-amber-900 hover:border-sky-400 cursor-pointer"
+          className="map-hero-extra inline-flex min-h-11 items-center gap-2 rounded-2xl border-2 border-[#DFC99B] bg-white/90 px-4 py-2 text-sm font-extrabold text-amber-900 hover:border-sky-400 cursor-pointer"
         >
           <BookOpen className="h-4 w-4" />
           Сказка
@@ -161,7 +161,7 @@ export const AdventureView: React.FC<AdventureViewProps> = ({
       </section>
 
       <details
-        className="rounded-2xl border border-[#DFC99B] bg-[#FDFBF6]/90 px-4 py-3"
+        className="map-details-panel rounded-2xl border border-[#DFC99B] bg-[#FDFBF6]/90 px-4 py-3"
         data-testid="adventure-all-levels"
       >
         <summary className="cursor-pointer list-none text-sm font-extrabold text-slate-700 select-none">

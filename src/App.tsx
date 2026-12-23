@@ -45,6 +45,7 @@ import {
 import { scrollPageToTop } from './utils/scroll';
 import { markLetterPilotMastered } from './engine/letterMastery';
 import { ThemePicker } from './theme/ThemePicker';
+import { RotateDeviceHint } from './components/RotateDeviceHint';
 import { ThemeProvider, useThemeController } from './theme/ThemeContext';
 import { clearSpeechCache } from './utils/speechCache';
 import { loadLearnerState, saveLearnerState } from './utils/storage';
@@ -489,6 +490,7 @@ export default function App() {
         style={themeController.cssVariables}
       >
       <StorybookBackdrop scene={storyScene} quiet={state.settings.quietAnimations} />
+      {hideChildChrome && <RotateDeviceHint />}
 
       <ConfettiBurst listenGlobal active={albumConfetti} onComplete={() => setAlbumConfetti(false)} />
       {/* Strict 3-Zone Top Bar Contract (only adult/album areas; child screens are fullscreen) */}

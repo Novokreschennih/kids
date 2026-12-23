@@ -300,11 +300,11 @@ export const JourneyMapView: React.FC<JourneyMapViewProps> = ({
 
   return (
     <div
-      className="min-h-[100dvh] w-full max-w-lg mx-auto px-4 py-8 flex flex-col justify-center gap-4"
+      className="home-landscape min-h-[100dvh] w-full max-w-lg mx-auto px-4 py-8 flex flex-col justify-center gap-4"
       data-testid="journey-map-view"
     >
-      <div className="text-center space-y-1.5">
-        <div className="mx-auto h-24 w-24 overflow-hidden rounded-[2rem] border-4 border-amber-200 bg-white shadow-md">
+      <div className="home-hero text-center space-y-1.5">
+        <div className="home-avatar mx-auto h-24 w-24 overflow-hidden rounded-[2rem] border-4 border-amber-200 bg-white shadow-md">
           <img
             src={umkaPortraitImg}
             alt="Умка"
@@ -312,18 +312,19 @@ export const JourneyMapView: React.FC<JourneyMapViewProps> = ({
             className="h-full w-full object-cover scale-110"
           />
         </div>
-        <h1 className="font-display text-3xl font-black tracking-tight text-slate-900">Слогомир</h1>
+        <h1 className="home-title font-display text-3xl font-black tracking-tight text-slate-900">Слогомир</h1>
       </div>
 
+      <div className="home-actions w-full space-y-4">
       <button
         type="button"
         data-testid="home-play-btn"
         onClick={() => onOpenAdventure?.(nextAdventureNumber)}
-        className="btn-toy flex min-h-[6.75rem] w-full items-center gap-4 rounded-[2rem] border-4 border-b-8 border-emerald-700 bg-emerald-500 px-5 py-4 text-left text-white shadow-[0_16px_34px_rgba(16,120,80,0.28)] transition-transform active:translate-y-0.5 cursor-pointer"
+        className="home-big-btn btn-toy flex min-h-[6.75rem] w-full items-center gap-4 rounded-[2rem] border-4 border-b-8 border-emerald-700 bg-emerald-500 px-5 py-4 text-left text-white shadow-[0_16px_34px_rgba(16,120,80,0.28)] transition-transform active:translate-y-0.5 cursor-pointer"
       >
-        <span className="text-5xl sm:text-6xl" aria-hidden>🦊</span>
+        <span className="home-big-icon text-5xl sm:text-6xl" aria-hidden>🦊</span>
         <span className="flex-1 min-w-0">
-          <span className="block font-display text-3xl font-black leading-none">Играть</span>
+          <span className="home-big-label block font-display text-3xl font-black leading-none">Играть</span>
           <span className="mt-1 block text-sm font-extrabold text-emerald-50/90">
             Поляна {nextAdventureNumber}
           </span>
@@ -335,11 +336,11 @@ export const JourneyMapView: React.FC<JourneyMapViewProps> = ({
         type="button"
         data-testid="home-primer-btn"
         onClick={() => onOpenPrimerCourse?.()}
-        className="btn-toy flex min-h-[6.75rem] w-full items-center gap-4 rounded-[2rem] border-4 border-b-8 border-sky-700 bg-sky-500 px-5 py-4 text-left text-white shadow-[0_16px_34px_rgba(2,132,199,0.25)] transition-transform active:translate-y-0.5 cursor-pointer"
+        className="home-big-btn btn-toy flex min-h-[6.75rem] w-full items-center gap-4 rounded-[2rem] border-4 border-b-8 border-sky-700 bg-sky-500 px-5 py-4 text-left text-white shadow-[0_16px_34px_rgba(2,132,199,0.25)] transition-transform active:translate-y-0.5 cursor-pointer"
       >
-        <span className="text-5xl sm:text-6xl" aria-hidden>📖</span>
+        <span className="home-big-icon text-5xl sm:text-6xl" aria-hidden>📖</span>
         <span className="flex-1 min-w-0">
-          <span className="block font-display text-3xl font-black leading-none">Букварь</span>
+          <span className="home-big-label block font-display text-3xl font-black leading-none">Букварь</span>
           <span className="mt-1 block text-sm font-extrabold text-sky-50/90">
             Урок {nextPrimerLessonNumber}
           </span>
@@ -347,7 +348,7 @@ export const JourneyMapView: React.FC<JourneyMapViewProps> = ({
         <span className="text-3xl text-white/80" aria-hidden>▶</span>
       </button>
 
-      <div className="flex items-center justify-center gap-4 pt-1">
+      <div className="home-extra-row flex items-center justify-center gap-4 pt-1">
         <button
           type="button"
           data-testid="map-open-warmup"
@@ -382,6 +383,7 @@ export const JourneyMapView: React.FC<JourneyMapViewProps> = ({
             🌿
           </button>
         )}
+      </div>
       </div>
     </div>
   );

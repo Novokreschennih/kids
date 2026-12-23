@@ -121,7 +121,7 @@ export const PrimerCourseView: React.FC<PrimerCourseViewProps> = ({
     PILOT_PLAYABLE_LESSONS[0];
   return (
     <div
-      className="min-h-[100dvh] w-full max-w-xl mx-auto px-4 py-4 flex flex-col justify-center gap-4"
+      className="map-screen-landscape min-h-[100dvh] w-full max-w-xl mx-auto px-4 py-4 flex flex-col justify-center gap-4"
       data-testid="primer-course-view"
     >
       <button
@@ -129,24 +129,24 @@ export const PrimerCourseView: React.FC<PrimerCourseViewProps> = ({
         onClick={onBackToMap}
         aria-label="Назад"
         title="Назад"
-        className="self-start inline-flex h-11 w-11 items-center justify-center rounded-2xl border-2 border-b-4 border-[#DFC99B] bg-[#FDFBF6]/95 text-slate-800 hover:border-sky-400 cursor-pointer"
+        className="map-back-btn self-start inline-flex h-11 w-11 items-center justify-center rounded-2xl border-2 border-b-4 border-[#DFC99B] bg-[#FDFBF6]/95 text-slate-800 hover:border-sky-400 cursor-pointer"
       >
         <ArrowLeft className="h-5 w-5" />
       </button>
 
-      <section className="hc-surface rounded-[2rem] border-2 border-[#D4B47A] bg-gradient-to-b from-[#FFF9EE] via-[#FFFDF6] to-[#F2FAEC] p-5 text-center shadow-[0_18px_48px_rgba(88,63,28,0.14)] space-y-4">
-        <div className="inline-flex items-center gap-1.5 rounded-full border border-amber-300 bg-amber-100 px-3 py-1 text-xs font-extrabold text-amber-900">
+      <section className="map-hero-card hc-surface rounded-[2rem] border-2 border-[#D4B47A] bg-gradient-to-b from-[#FFF9EE] via-[#FFFDF6] to-[#F2FAEC] p-5 text-center shadow-[0_18px_48px_rgba(88,63,28,0.14)] space-y-4">
+        <div className="map-hero-badge inline-flex items-center gap-1.5 rounded-full border border-amber-300 bg-amber-100 px-3 py-1 text-xs font-extrabold text-amber-900">
           <BookOpen className="h-3.5 w-3.5" />
           Букварь с Умкой
         </div>
-        <div className="mx-auto flex h-28 w-28 items-center justify-center rounded-[2rem] border-4 border-sky-200 bg-white font-display text-6xl font-black text-sky-700 shadow-sm">
+        <div className="map-hero-visual mx-auto flex h-28 w-28 items-center justify-center rounded-[2rem] border-4 border-sky-200 bg-white font-display text-6xl font-black text-sky-700 shadow-sm">
           {currentPilotLesson.targetLetter ?? '👂'}
         </div>
-        <div className="space-y-1">
+        <div className="map-hero-copy space-y-1">
           <div className="text-xs font-extrabold uppercase tracking-wider text-slate-500">
             Урок {resumePilotLesson} из {PILOT_LESSON_COUNT}
           </div>
-          <h1 className="font-display text-2xl font-black leading-tight text-slate-900">
+          <h1 className="map-hero-title font-display text-2xl font-black leading-tight text-slate-900">
             {currentPilotLesson.title}
           </h1>
         </div>
@@ -154,7 +154,7 @@ export const PrimerCourseView: React.FC<PrimerCourseViewProps> = ({
           type="button"
           data-testid="primer-continue-pilot-btn"
           onClick={() => setActiveLessonNumber(resumePilotLesson)}
-          className="btn-toy inline-flex min-h-[4.25rem] w-full items-center justify-center gap-3 rounded-[2rem] border-4 border-b-8 border-sky-700 bg-sky-500 px-6 py-3 font-display text-2xl font-black text-white hover:bg-sky-600 active:translate-y-0.5 cursor-pointer"
+          className="map-hero-play btn-toy inline-flex min-h-[4.25rem] w-full items-center justify-center gap-3 rounded-[2rem] border-4 border-b-8 border-sky-700 bg-sky-500 px-6 py-3 font-display text-2xl font-black text-white hover:bg-sky-600 active:translate-y-0.5 cursor-pointer"
         >
           <Play className="h-7 w-7 fill-current" />
           Играть
@@ -162,7 +162,7 @@ export const PrimerCourseView: React.FC<PrimerCourseViewProps> = ({
       </section>
 
       <details
-        className="rounded-2xl border border-[#DFC99B] bg-[#FDFBF6]/90 px-4 py-3"
+        className="map-details-panel rounded-2xl border border-[#DFC99B] bg-[#FDFBF6]/90 px-4 py-3"
         data-testid="primer-all-lessons"
       >
         <summary className="cursor-pointer list-none text-sm font-extrabold text-slate-700 select-none">

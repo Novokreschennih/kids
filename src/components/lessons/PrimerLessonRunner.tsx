@@ -20,8 +20,6 @@ import { scrollPageToTop } from '../../utils/scroll';
 import { playUiChime, speakRussian } from '../../utils/speech';
 import { nextPraisePhrase } from '../../utils/praise';
 import { ConfettiBurst } from '../ConfettiBurst';
-import { ConceptHint } from '../ConceptHint';
-import { ConceptId, PRIMER_STEP_CONCEPTS } from '../../engine/concepts';
 import { PrimerInstruction } from '../PrimerInstruction';
 import { StoryIllustration } from '../StoryIllustration';
 import { UmkaAvatar } from '../UmkaAvatar';
@@ -181,7 +179,7 @@ export const PrimerLessonRunner: React.FC<PrimerLessonRunnerProps> = ({
         <ConfettiBurst active={showConfetti} onComplete={() => setShowConfetti(false)} />
         <div
           data-testid="primer-lesson-complete"
-          className="animate-card-pop max-w-2xl w-full mx-auto hc-surface rounded-3xl border-2 border-[#D4B47A] bg-gradient-to-b from-[#FFF8EB] via-[#FDFBF6] to-[#ECFDF5] p-6 sm:p-8 text-center space-y-5 shadow-[0_18px_48px_rgba(88,63,28,0.16)]"
+          className="primer-complete-card animate-card-pop max-w-2xl w-full mx-auto hc-surface rounded-3xl border-2 border-[#D4B47A] bg-gradient-to-b from-[#FFF8EB] via-[#FDFBF6] to-[#ECFDF5] p-6 sm:p-8 text-center space-y-5 shadow-[0_18px_48px_rgba(88,63,28,0.16)]"
         >
           <div className="flex items-center justify-center gap-4">
             <UmkaAvatar size="lg" stage={1} celebrateTick={lessonNumber} />
@@ -240,11 +238,11 @@ export const PrimerLessonRunner: React.FC<PrimerLessonRunnerProps> = ({
 
   return (
     <div
-      className="min-h-[100dvh] w-full max-w-2xl mx-auto px-3 py-3 flex flex-col gap-3"
+      className="primer-runner min-h-[100dvh] w-full max-w-2xl mx-auto px-3 py-3 flex flex-col gap-3"
       data-testid="primer-lesson-runner"
     >
       {/* Top lesson navigation header */}
-      <div className="flex flex-wrap items-center justify-between gap-2">
+      <div className="primer-runner-header flex flex-wrap items-center justify-between gap-2">
         <button
           type="button"
           onClick={onBackToCourse}
@@ -269,7 +267,7 @@ export const PrimerLessonRunner: React.FC<PrimerLessonRunnerProps> = ({
 
       {/* 7-step daily progress pills */}
       <div
-        className="flex items-center justify-center gap-1.5 rounded-2xl border border-[#E6D3AF] bg-[#FFFDF8]/95 p-2"
+        className="primer-runner-steps flex items-center justify-center gap-1.5 rounded-2xl border border-[#E6D3AF] bg-[#FFFDF8]/95 p-2"
         aria-label="Шаги урока"
       >
         {STEP_LABELS.map((label, idx) => {
@@ -304,11 +302,11 @@ export const PrimerLessonRunner: React.FC<PrimerLessonRunnerProps> = ({
       </div>
 
       {/* Active step card */}
-      <section className="hc-surface rounded-3xl border-2 border-[#D4B47A] bg-[#FFFDF8]/98 p-3 sm:p-5 shadow-[0_18px_48px_rgba(88,63,28,0.14)] space-y-4">
-
+      <section className="primer-runner-card hc-surface rounded-3xl border-2 border-[#D4B47A] bg-[#FFFDF8]/98 p-3 sm:p-5 shadow-[0_18px_48px_rgba(88,63,28,0.14)]">
+        <div className="primer-runner-scroll">
         {/* STEP 0: Warmup */}
         {stepIndex === 0 && (
-          <div className="space-y-4" data-testid="primer-step-warmup">
+          <div data-testid="primer-step-warmup">
             <PrimerInstruction
               promptId={pilot.warmup.promptId}
               autoPlayKey={state.settings.autoPlayLessonIntro ? `${lessonNumber}:${stepIndex}` : undefined}
@@ -316,11 +314,11 @@ export const PrimerLessonRunner: React.FC<PrimerLessonRunnerProps> = ({
               displayText={pilot.warmup.questionText}
               soundEnabled={soundEnabled}
             />
-            <div className="grid grid-cols-3 gap-2 sm:gap-3">
+            <div className="primer-option-grid grid grid-cols-3 gap-2 sm:gap-3">
               {pilot.warmup.options.map((opt) => (
                 <div
                   key={opt.id}
-                  className="flex flex-col rounded-2xl border-2 border-[#E6D3AF] bg-[#FDFBF6] p-2 gap-1.5 sm:p-3 sm:gap-2"
+                  className="primer-option-card flex flex-col rounded-2xl border-2 border-[#E6D3AF] bg-[#FDFBF6] p-2 gap-1.5 sm:p-3 sm:gap-2"
                 >
                   <button
                     type="button"
@@ -341,10 +339,10 @@ export const PrimerLessonRunner: React.FC<PrimerLessonRunnerProps> = ({
                       <StoryIllustration
                         illustrationKey={opt.iconKey}
                         alt={opt.label}
-                        className="w-full h-20 sm:h-28"
+                        className="primer-option-visual w-full h-20 sm:h-28"
                       />
                     ) : (
-                      <div className="flex h-20 w-full items-center justify-center rounded-xl bg-amber-50 text-4xl sm:h-28 sm:text-5xl">
+                      <div className="primer-option-visual flex h-20 w-full items-center justify-center rounded-xl bg-amber-50 text-4xl sm:h-28 sm:text-5xl">
                         {opt.emoji}
                       </div>
                     )}
@@ -358,7 +356,7 @@ export const PrimerLessonRunner: React.FC<PrimerLessonRunnerProps> = ({
                     type="button"
                     onClick={() => speakRussian(opt.audioText, soundEnabled, 0.9, 'word')}
                     aria-label={`Послушать слово ${opt.label}`}
-                    className="inline-flex min-h-9 items-center justify-center gap-1 rounded-xl border border-sky-200 bg-sky-50 px-2 py-1 text-[11px] font-extrabold text-sky-700 hover:bg-sky-100 sm:min-h-10 sm:px-3 sm:text-xs cursor-pointer"
+                    className="primer-option-listen inline-flex min-h-9 items-center justify-center gap-1 rounded-xl border border-sky-200 bg-sky-50 px-2 py-1 text-[11px] font-extrabold text-sky-700 hover:bg-sky-100 sm:min-h-10 sm:px-3 sm:text-xs cursor-pointer"
                   >
                     <Volume2 className="h-3.5 w-3.5" />
                     Слушать
@@ -371,7 +369,7 @@ export const PrimerLessonRunner: React.FC<PrimerLessonRunnerProps> = ({
 
         {/* STEP 1: Letter + Trace + Find */}
         {stepIndex === 1 && (
-          <div className="space-y-4" data-testid="primer-step-letter">
+          <div data-testid="primer-step-letter">
             <PrimerInstruction
               promptId={pilot.letterStep.promptId}
               autoPlayKey={state.settings.autoPlayLessonIntro ? `${lessonNumber}:${stepIndex}` : undefined}
@@ -381,7 +379,7 @@ export const PrimerLessonRunner: React.FC<PrimerLessonRunnerProps> = ({
             />
 
             {pilot.targetPhoneme ? (
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-start">
+              <div className="primer-letter-layout grid grid-cols-1 md:grid-cols-2 gap-4 items-start">
                 <div className="rounded-3xl border-2 border-[#E6D3AF] bg-[#FDFBF6] p-4 space-y-3 text-center">
                   <div className="flex items-center justify-center gap-4">
                     <span
@@ -418,7 +416,7 @@ export const PrimerLessonRunner: React.FC<PrimerLessonRunnerProps> = ({
                       </button>
                     </div>
                   </div>
-                  <p className="rounded-xl bg-amber-50/90 px-3 py-2 text-xs font-semibold text-amber-950 text-left">
+                  <p className="primer-parent-tip rounded-xl bg-amber-50/90 px-3 py-2 text-xs font-semibold text-amber-950 text-left">
                     Подсказка родителю: {pilot.targetPhoneme.parentTip}
                   </p>
 
@@ -502,11 +500,11 @@ export const PrimerLessonRunner: React.FC<PrimerLessonRunnerProps> = ({
                 />
               </div>
             ) : pilot.letterStep.letterChoiceMedia ? (
-              <div className="grid grid-cols-3 gap-2 sm:gap-3">
+              <div className="primer-option-grid grid grid-cols-3 gap-2 sm:gap-3">
                 {pilot.letterStep.letterChoiceMedia.map((opt) => (
                   <div
                     key={opt.id}
-                    className="flex flex-col rounded-2xl border-2 border-[#E6D3AF] bg-[#FDFBF6] p-2 gap-1.5 sm:p-3 sm:gap-2"
+                    className="primer-option-card flex flex-col rounded-2xl border-2 border-[#E6D3AF] bg-[#FDFBF6] p-2 gap-1.5 sm:p-3 sm:gap-2"
                   >
                     <button
                       type="button"
@@ -528,10 +526,10 @@ export const PrimerLessonRunner: React.FC<PrimerLessonRunnerProps> = ({
                         <StoryIllustration
                           illustrationKey={opt.iconKey}
                           alt={opt.label}
-                          className="w-full h-20 sm:h-28"
+                          className="primer-option-visual w-full h-20 sm:h-28"
                         />
                       ) : (
-                        <div className="flex h-20 w-full items-center justify-center rounded-xl bg-amber-50 text-4xl sm:h-28 sm:text-5xl">
+                        <div className="primer-option-visual flex h-20 w-full items-center justify-center rounded-xl bg-amber-50 text-4xl sm:h-28 sm:text-5xl">
                           {opt.emoji}
                         </div>
                       )}
@@ -545,7 +543,7 @@ export const PrimerLessonRunner: React.FC<PrimerLessonRunnerProps> = ({
                       type="button"
                       onClick={() => speakRussian(opt.audioText, soundEnabled, 0.9, 'word')}
                       aria-label={`Послушать слово ${opt.label}`}
-                      className="inline-flex min-h-9 items-center justify-center gap-1 rounded-xl border border-sky-200 bg-sky-50 px-2 py-1 text-[11px] font-extrabold text-sky-700 hover:bg-sky-100 sm:min-h-10 sm:px-3 sm:text-xs cursor-pointer"
+                      className="primer-option-listen inline-flex min-h-9 items-center justify-center gap-1 rounded-xl border border-sky-200 bg-sky-50 px-2 py-1 text-[11px] font-extrabold text-sky-700 hover:bg-sky-100 sm:min-h-10 sm:px-3 sm:text-xs cursor-pointer"
                     >
                       <Volume2 className="h-3.5 w-3.5" />
                       Слушать
@@ -554,7 +552,7 @@ export const PrimerLessonRunner: React.FC<PrimerLessonRunnerProps> = ({
                 ))}
               </div>
             ) : (
-              <div className="grid grid-cols-3 gap-2 sm:gap-3">
+              <div className="primer-option-grid grid grid-cols-3 gap-2 sm:gap-3">
                 {pilot.letterStep.letterChoices.map((choice) => (
                   <button
                     key={choice}
@@ -591,7 +589,7 @@ export const PrimerLessonRunner: React.FC<PrimerLessonRunnerProps> = ({
 
         {/* STEP 2: Syllables / Merge */}
         {stepIndex === 2 && (
-          <div className="space-y-4" data-testid="primer-step-syllables">
+          <div data-testid="primer-step-syllables">
             <PrimerInstruction
               promptId={pilot.syllableStep.promptId}
               autoPlayKey={state.settings.autoPlayLessonIntro ? `${lessonNumber}:${stepIndex}` : undefined}
@@ -662,7 +660,7 @@ export const PrimerLessonRunner: React.FC<PrimerLessonRunnerProps> = ({
 
         {/* STEP 3: Words */}
         {stepIndex === 3 && (
-          <div className="space-y-4" data-testid="primer-step-words">
+          <div data-testid="primer-step-words">
             <PrimerInstruction
               promptId={pilot.wordStep.promptId}
               autoPlayKey={state.settings.autoPlayLessonIntro ? `${lessonNumber}:${stepIndex}` : undefined}
@@ -685,11 +683,11 @@ export const PrimerLessonRunner: React.FC<PrimerLessonRunnerProps> = ({
                 ))}
               </div>
             )}
-            <div className="grid grid-cols-3 gap-2 sm:gap-3">
+            <div className="primer-option-grid grid grid-cols-3 gap-2 sm:gap-3">
               {pilot.wordStep.options.map((opt) => (
                 <div
                   key={opt.id}
-                  className="flex flex-col rounded-2xl border-2 border-[#E6D3AF] bg-[#FDFBF6] p-2 gap-1.5 sm:p-3 sm:gap-2"
+                  className="primer-option-card flex flex-col rounded-2xl border-2 border-[#E6D3AF] bg-[#FDFBF6] p-2 gap-1.5 sm:p-3 sm:gap-2"
                 >
                   <button
                     type="button"
@@ -714,10 +712,10 @@ export const PrimerLessonRunner: React.FC<PrimerLessonRunnerProps> = ({
                       <StoryIllustration
                         illustrationKey={opt.iconKey}
                         alt={opt.label}
-                        className="w-full h-20 sm:h-28"
+                        className="primer-option-visual w-full h-20 sm:h-28"
                       />
                     ) : (
-                      <div className="flex h-20 w-full items-center justify-center rounded-xl bg-amber-50 text-4xl sm:h-28 sm:text-5xl">
+                      <div className="primer-option-visual flex h-20 w-full items-center justify-center rounded-xl bg-amber-50 text-4xl sm:h-28 sm:text-5xl">
                         {opt.emoji}
                       </div>
                     )}
@@ -731,7 +729,7 @@ export const PrimerLessonRunner: React.FC<PrimerLessonRunnerProps> = ({
                     type="button"
                     onClick={() => speakRussian(opt.audioText, soundEnabled, 0.9, 'word')}
                     aria-label={`Послушать слово ${opt.label}`}
-                    className="inline-flex min-h-9 items-center justify-center gap-1 rounded-xl border border-sky-200 bg-sky-50 px-2 py-1 text-[11px] font-extrabold text-sky-700 hover:bg-sky-100 sm:min-h-10 sm:px-3 sm:text-xs cursor-pointer"
+                    className="primer-option-listen inline-flex min-h-9 items-center justify-center gap-1 rounded-xl border border-sky-200 bg-sky-50 px-2 py-1 text-[11px] font-extrabold text-sky-700 hover:bg-sky-100 sm:min-h-10 sm:px-3 sm:text-xs cursor-pointer"
                   >
                     <Volume2 className="h-3.5 w-3.5" />
                     Слушать
@@ -744,7 +742,7 @@ export const PrimerLessonRunner: React.FC<PrimerLessonRunnerProps> = ({
 
         {/* STEP 4: Sentence / Read Aloud */}
         {stepIndex === 4 && (
-          <div className="space-y-4" data-testid="primer-step-sentence">
+          <div data-testid="primer-step-sentence">
             <PrimerInstruction
               promptId={pilot.sentenceStep.promptId}
               autoPlayKey={state.settings.autoPlayLessonIntro ? `${lessonNumber}:${stepIndex}` : undefined}
@@ -793,7 +791,7 @@ export const PrimerLessonRunner: React.FC<PrimerLessonRunnerProps> = ({
 
         {/* STEP 5: Comprehension */}
         {stepIndex === 5 && (
-          <div className="space-y-4" data-testid="primer-step-comprehension">
+          <div data-testid="primer-step-comprehension">
             <PrimerInstruction
               promptId={pilot.comprehensionStep.promptId}
               autoPlayKey={state.settings.autoPlayLessonIntro ? `${lessonNumber}:${stepIndex}` : undefined}
@@ -801,11 +799,11 @@ export const PrimerLessonRunner: React.FC<PrimerLessonRunnerProps> = ({
               displayText={pilot.comprehensionStep.question}
               soundEnabled={soundEnabled}
             />
-            <div className="grid grid-cols-3 gap-2 sm:gap-3">
+            <div className="primer-option-grid grid grid-cols-3 gap-2 sm:gap-3">
               {pilot.comprehensionStep.options.map((opt) => (
                 <div
                   key={opt.id}
-                  className="flex flex-col rounded-2xl border-2 border-[#E6D3AF] bg-[#FDFBF6] p-2 gap-1.5 sm:p-3 sm:gap-2"
+                  className="primer-option-card flex flex-col rounded-2xl border-2 border-[#E6D3AF] bg-[#FDFBF6] p-2 gap-1.5 sm:p-3 sm:gap-2"
                 >
                   <button
                     type="button"
@@ -826,10 +824,10 @@ export const PrimerLessonRunner: React.FC<PrimerLessonRunnerProps> = ({
                       <StoryIllustration
                         illustrationKey={opt.iconKey}
                         alt={opt.text}
-                        className="w-full h-20 sm:h-28"
+                        className="primer-option-visual w-full h-20 sm:h-28"
                       />
                     ) : (
-                      <div className="flex h-20 w-full items-center justify-center rounded-xl bg-amber-50 text-4xl sm:h-28 sm:text-5xl">
+                      <div className="primer-option-visual flex h-20 w-full items-center justify-center rounded-xl bg-amber-50 text-4xl sm:h-28 sm:text-5xl">
                         {opt.emoji}
                       </div>
                     )}
@@ -843,7 +841,7 @@ export const PrimerLessonRunner: React.FC<PrimerLessonRunnerProps> = ({
                     type="button"
                     onClick={() => speakRussian(opt.text.toLowerCase(), soundEnabled, 0.9, 'word')}
                     aria-label={`Послушать слово ${opt.text}`}
-                    className="inline-flex min-h-9 items-center justify-center gap-1 rounded-xl border border-sky-200 bg-sky-50 px-2 py-1 text-[11px] font-extrabold text-sky-700 hover:bg-sky-100 sm:min-h-10 sm:px-3 sm:text-xs cursor-pointer"
+                    className="primer-option-listen inline-flex min-h-9 items-center justify-center gap-1 rounded-xl border border-sky-200 bg-sky-50 px-2 py-1 text-[11px] font-extrabold text-sky-700 hover:bg-sky-100 sm:min-h-10 sm:px-3 sm:text-xs cursor-pointer"
                   >
                     <Volume2 className="h-3.5 w-3.5" />
                     Слушать
@@ -856,7 +854,7 @@ export const PrimerLessonRunner: React.FC<PrimerLessonRunnerProps> = ({
 
         {/* STEP 6: Review */}
         {stepIndex === 6 && (
-          <div className="space-y-4" data-testid="primer-step-review">
+          <div data-testid="primer-step-review">
             <PrimerInstruction
               promptId={pilot.reviewStep.promptId}
               autoPlayKey={state.settings.autoPlayLessonIntro ? `${lessonNumber}:${stepIndex}` : undefined}
@@ -879,11 +877,11 @@ export const PrimerLessonRunner: React.FC<PrimerLessonRunnerProps> = ({
             </div>
 
             {pilot.reviewStep.choiceMedia ? (
-              <div className="grid grid-cols-3 gap-2 sm:gap-3">
+              <div className="primer-option-grid grid grid-cols-3 gap-2 sm:gap-3">
                 {pilot.reviewStep.choiceMedia.map((opt) => (
                   <div
                     key={opt.id}
-                    className="flex flex-col rounded-2xl border-2 border-[#E6D3AF] bg-[#FDFBF6] p-2 gap-1.5 sm:p-3 sm:gap-2"
+                    className="primer-option-card flex flex-col rounded-2xl border-2 border-[#E6D3AF] bg-[#FDFBF6] p-2 gap-1.5 sm:p-3 sm:gap-2"
                   >
                     <button
                       type="button"
@@ -904,10 +902,10 @@ export const PrimerLessonRunner: React.FC<PrimerLessonRunnerProps> = ({
                         <StoryIllustration
                           illustrationKey={opt.iconKey}
                           alt={opt.label}
-                          className="w-full h-20 sm:h-28"
+                          className="primer-option-visual w-full h-20 sm:h-28"
                         />
                       ) : (
-                        <div className="flex h-20 w-full items-center justify-center rounded-xl bg-amber-50 text-4xl sm:h-28 sm:text-5xl">
+                        <div className="primer-option-visual flex h-20 w-full items-center justify-center rounded-xl bg-amber-50 text-4xl sm:h-28 sm:text-5xl">
                           {opt.emoji}
                         </div>
                       )}
@@ -921,7 +919,7 @@ export const PrimerLessonRunner: React.FC<PrimerLessonRunnerProps> = ({
                       type="button"
                       onClick={() => speakRussian(opt.audioText, soundEnabled, 0.9, 'word')}
                       aria-label={`Послушать слово ${opt.label}`}
-                      className="inline-flex min-h-9 items-center justify-center gap-1 rounded-xl border border-sky-200 bg-sky-50 px-2 py-1 text-[11px] font-extrabold text-sky-700 hover:bg-sky-100 sm:min-h-10 sm:px-3 sm:text-xs cursor-pointer"
+                      className="primer-option-listen inline-flex min-h-9 items-center justify-center gap-1 rounded-xl border border-sky-200 bg-sky-50 px-2 py-1 text-[11px] font-extrabold text-sky-700 hover:bg-sky-100 sm:min-h-10 sm:px-3 sm:text-xs cursor-pointer"
                     >
                       <Volume2 className="h-3.5 w-3.5" />
                       Слушать
@@ -962,7 +960,7 @@ export const PrimerLessonRunner: React.FC<PrimerLessonRunnerProps> = ({
         {feedback && (
           <div
             role="status"
-            className={`rounded-2xl border px-4 py-3 text-sm font-bold ${
+            className={`primer-feedback rounded-2xl border px-4 py-3 text-sm font-bold ${
               feedback.ok
                 ? 'border-emerald-300 bg-emerald-50 text-emerald-900'
                 : 'border-amber-300 bg-amber-50 text-amber-950'
@@ -972,15 +970,17 @@ export const PrimerLessonRunner: React.FC<PrimerLessonRunnerProps> = ({
           </div>
         )}
 
-        <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-[#EFE2C6]">
+        </div>
+        <div className="primer-step-nav flex items-center gap-2.5 pt-2 border-t border-[#EFE2C6]">
           <button
             type="button"
             disabled={stepIndex === 0}
             onClick={() => resetStepLocalState(Math.max(0, stepIndex - 1))}
-            className="inline-flex min-h-11 items-center gap-1.5 rounded-2xl border border-[#DFC99B] bg-[#FDFBF6] px-4 py-2 text-xs font-extrabold text-slate-700 disabled:opacity-40 cursor-pointer"
+            aria-label="Назад"
+            title="Назад"
+            className="inline-flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border-2 border-[#DFC99B] bg-[#FDFBF6] text-slate-700 disabled:opacity-40 cursor-pointer"
           >
-            <ArrowLeft className="h-3.5 w-3.5" />
-            Назад
+            <ArrowLeft className="h-5 w-5" />
           </button>
 
           <button
@@ -988,14 +988,14 @@ export const PrimerLessonRunner: React.FC<PrimerLessonRunnerProps> = ({
             data-testid="primer-next-step-btn"
             disabled={!canAdvancePrimerStep(stepDone)}
             onClick={handleAdvance}
-            className={`btn-toy inline-flex min-h-11 items-center gap-2 rounded-2xl px-5 py-2.5 font-display text-sm font-extrabold text-white border-b-4 ${
+            className={`btn-toy inline-flex min-h-14 flex-1 items-center justify-center gap-2 rounded-2xl px-5 py-3 font-display text-lg font-black text-white border-b-4 ${
               canAdvancePrimerStep(stepDone)
                 ? 'bg-emerald-600 border-emerald-800 hover:bg-emerald-700 cursor-pointer'
-                : 'bg-slate-300 border-slate-400 text-slate-500 opacity-75 cursor-not-allowed'
+                : 'bg-slate-300 border-slate-400 text-slate-500 cursor-not-allowed'
             }`}
           >
-            {stepIndex < STEP_LABELS.length - 1 ? 'Следующий шаг' : 'Завершить урок'}
-            <ArrowRight className="h-4 w-4" />
+            {stepIndex < STEP_LABELS.length - 1 ? 'Дальше' : 'Готово'}
+            <ArrowRight className="h-5 w-5" />
           </button>
         </div>
       </section>

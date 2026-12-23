@@ -18,6 +18,7 @@ import {
 import { ErrorPatternId, LearnerState } from '../../engine/mastery';
 import { scrollPageToTop } from '../../utils/scroll';
 import { playUiChime, speakRussian } from '../../utils/speech';
+import { nextPraisePhrase } from '../../utils/praise';
 import { ConfettiBurst } from '../ConfettiBurst';
 import { ConceptHint } from '../ConceptHint';
 import { ConceptId, PRIMER_STEP_CONCEPTS } from '../../engine/concepts';
@@ -82,6 +83,10 @@ export const PrimerLessonRunner: React.FC<PrimerLessonRunnerProps> = ({
   const [showConfetti, setShowConfetti] = useState(false);
 
   const soundEnabled = state.settings.soundEnabled;
+  const announcePraise = () => {
+    if (!soundEnabled) return;
+    speakRussian(nextPraisePhrase(), true, 0.92, 'sentence');
+  };
 
   if (!pilot) {
     return (
@@ -128,6 +133,7 @@ export const PrimerLessonRunner: React.FC<PrimerLessonRunnerProps> = ({
       setShowConfetti(true);
       onCompleteLesson(lessonNumber);
       playUiChime('celebrate');
+      announcePraise();
       scrollPageToTop();
     }
   };
@@ -144,6 +150,8 @@ export const PrimerLessonRunner: React.FC<PrimerLessonRunnerProps> = ({
   ) => {
     if (isCorrect) {
       setFeedback({ ok: true, text: successText });
+      playUiChime('success');
+      announcePraise();
       if (options?.markStepDone !== false) markCurrentStepDone();
       onAttempt({
         itemId,
@@ -493,6 +501,8 @@ export const PrimerLessonRunner: React.FC<PrimerLessonRunnerProps> = ({
                         ? `Молодец! Буква ${pilot.targetPhoneme!.letter} обведена.`
                         : `Буква ${pilot.targetPhoneme!.letter} обведена! Теперь найди её среди других.`,
                     });
+                    playUiChime('success');
+                    announcePraise();
                     onAttempt({
                       itemId: pilot.targetPhoneme!.id,
                       label: pilot.targetPhoneme!.letter,

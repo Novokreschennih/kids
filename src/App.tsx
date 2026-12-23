@@ -455,6 +455,7 @@ export default function App() {
               ? 'forest'
               : 'meadow';
 
+  const hideChildChrome = !['parent', 'album'].includes(activeTab);
   const rootClasses = [
     'min-h-screen flex flex-col text-slate-900 relative overflow-x-clip',
     state.settings.dyslexiaMode ? 'dyslexia-mode' : '',
@@ -490,7 +491,8 @@ export default function App() {
       <StorybookBackdrop scene={storyScene} quiet={state.settings.quietAnimations} />
 
       <ConfettiBurst listenGlobal active={albumConfetti} onComplete={() => setAlbumConfetti(false)} />
-      {/* Strict 3-Zone Top Bar Contract */}
+      {/* Strict 3-Zone Top Bar Contract (only adult/album areas; child screens are fullscreen) */}
+      {!hideChildChrome && (
       <header className="no-print bg-[#FDFBF6]/92 backdrop-blur-md border-b-2 border-[#E6D3AF] sticky top-0 z-30">
         <div className="max-w-[1440px] mx-auto px-3 sm:px-6 lg:px-8 h-14 sm:h-16 flex items-center justify-between gap-2 sm:gap-8">
           {/* Zone 1: Single wordmark */}
@@ -599,12 +601,17 @@ export default function App() {
           </div>
         </div>
       </header>
+      )}
 
       {/* Main Content */}
       <main
-        className={`flex-1 flex flex-col w-full mx-auto px-3 sm:px-6 lg:px-8 py-2.5 sm:py-4 ${
-          activeTab === 'parent' ? 'max-w-6xl' : 'max-w-[1440px]'
-        }`}
+        className={
+          hideChildChrome
+            ? 'flex-1 flex flex-col w-full min-h-[100dvh]'
+            : `flex-1 flex flex-col w-full mx-auto px-3 sm:px-6 lg:px-8 py-2.5 sm:py-4 ${
+                activeTab === 'parent' ? 'max-w-6xl' : 'max-w-[1440px]'
+              }`
+        }
       >
         {albumBanner && (
           <div
@@ -642,7 +649,7 @@ export default function App() {
           </div>
         )}
 
-        {(activeTab === 'map' || activeTab === 'album') && (
+        {activeTab === 'album' && (
           <CompanionPet
             state={state}
             celebrateTick={celebrationTick}
@@ -833,12 +840,9 @@ export default function App() {
         )}
       </main>
 
-      {/* Quiet Footer */}
-      <footer
-        className={`no-print border-t border-[#E6D3AF]/80 bg-[#FDFBF6]/90 py-3 sm:py-3.5 ${
-          activeTab === 'lesson' ? 'hidden sm:block' : ''
-        }`}
-      >
+      {/* Quiet Footer (adult/album only) */}
+      {!hideChildChrome && (
+      <footer className="no-print border-t border-[#E6D3AF]/80 bg-[#FDFBF6]/90 py-3 sm:py-3.5">
         <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 flex flex-wrap items-center justify-between gap-4 text-xs text-slate-600">
           <span>Слогомир · Звуковой метод и слогослияние</span>
           <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
@@ -873,6 +877,20 @@ export default function App() {
           </span>
         </div>
       </footer>
+      )}
+
+      {activeTab === 'map' && (
+        <button
+          type="button"
+          onClick={() => handleOpenParent()}
+          aria-label="Родителям"
+          title="Родителям"
+          data-testid="child-parent-lock"
+          className="fixed right-3 top-3 z-40 inline-flex h-11 w-11 items-center justify-center rounded-2xl border-2 border-[#DFC99B] bg-[#FDFBF6]/90 text-slate-600 shadow-sm backdrop-blur hover:border-sky-400 hover:text-sky-700 cursor-pointer"
+        >
+          <Lock className="h-5 w-5" />
+        </button>
+      )}
 
       <ThemePicker />
       <InstallPrompt />

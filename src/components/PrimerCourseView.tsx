@@ -116,151 +116,135 @@ export const PrimerCourseView: React.FC<PrimerCourseViewProps> = ({
     );
   }
 
+  const currentPilotLesson =
+    PILOT_PLAYABLE_LESSONS.find((lesson) => lesson.lessonNumber === resumePilotLesson) ??
+    PILOT_PLAYABLE_LESSONS[0];
   return (
-    <div className="max-w-5xl w-full mx-auto space-y-5" data-testid="primer-course-view">
-      {/* Header */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <button
-          type="button"
-          onClick={onBackToMap}
-          className="btn-toy inline-flex min-h-11 items-center gap-1.5 rounded-2xl border-2 border-b-4 border-[#DFC99B] bg-[#FDFBF6]/95 px-4 py-2 text-sm font-extrabold text-slate-800 hover:border-sky-400 cursor-pointer whitespace-nowrap shrink-0"
-        >
-          <ArrowLeft className="h-4 w-4" />
-          На карту
-        </button>
+    <div
+      className="min-h-[100dvh] w-full max-w-xl mx-auto px-4 py-4 flex flex-col justify-center gap-4"
+      data-testid="primer-course-view"
+    >
+      <button
+        type="button"
+        onClick={onBackToMap}
+        aria-label="Назад"
+        title="Назад"
+        className="self-start inline-flex h-11 w-11 items-center justify-center rounded-2xl border-2 border-b-4 border-[#DFC99B] bg-[#FDFBF6]/95 text-slate-800 hover:border-sky-400 cursor-pointer"
+      >
+        <ArrowLeft className="h-5 w-5" />
+      </button>
 
-        <div className="flex flex-wrap items-center gap-3">
-          <div className="inline-flex items-center gap-2 rounded-2xl border border-[#DFC99B] bg-[#FDFBF6]/95 px-4 py-2 text-xs sm:text-sm font-extrabold text-slate-800">
-            <BookOpen className="h-4 w-4 text-sky-700" />
-            <span>
-              Пройдено: <span className="font-mono-num">{completed.length}</span> из{' '}
-              {PILOT_PLAYABLE_LESSONS.length}
-            </span>
-          </div>
-          <button
-            type="button"
-            data-testid="primer-continue-pilot-btn"
-            onClick={() => setActiveLessonNumber(resumePilotLesson)}
-            className="btn-toy inline-flex min-h-11 items-center gap-2 rounded-2xl bg-sky-500 px-5 py-2 font-display text-sm font-extrabold text-white border-b-4 border-sky-700 hover:bg-sky-600 cursor-pointer whitespace-nowrap shrink-0"
-          >
-            <Play className="h-4 w-4 fill-current" />
-            Играть урок {resumePilotLesson}
-          </button>
-        </div>
-      </div>
-
-      {/* Child-friendly Overview */}
-      <section className="hc-surface rounded-3xl border-2 border-[#D4B47A] bg-gradient-to-br from-[#FFF9EE] via-[#FDFBF6] to-[#F2FAEC] p-5 sm:p-6 shadow-[0_14px_38px_rgba(88,63,28,0.12)] space-y-2.5">
-        <div className="inline-flex items-center gap-1.5 rounded-full bg-amber-100 border border-amber-300 px-3 py-0.5 text-xs font-extrabold text-amber-900">
-          <Sparkles className="h-3.5 w-3.5" />
+      <section className="hc-surface rounded-[2rem] border-2 border-[#D4B47A] bg-gradient-to-b from-[#FFF9EE] via-[#FFFDF6] to-[#F2FAEC] p-5 text-center shadow-[0_18px_48px_rgba(88,63,28,0.14)] space-y-4">
+        <div className="inline-flex items-center gap-1.5 rounded-full border border-amber-300 bg-amber-100 px-3 py-1 text-xs font-extrabold text-amber-900">
+          <BookOpen className="h-3.5 w-3.5" />
           Букварь с Умкой
         </div>
-        <h1 className="font-display text-2xl sm:text-3xl font-black text-slate-900">
-          Первые звуки, буквы и слова
-        </h1>
-        <p className="text-sm text-slate-700 max-w-2xl">
-          Выбирай карточку по порядку: слушай Умку, находи нужные картинки, обводи буквы и пробуй читать первые слоги.
-        </p>
-        <div
-          className="inline-flex flex-wrap items-center gap-2 rounded-full border border-sky-200 bg-sky-50/80 px-3 py-1 text-xs font-extrabold text-sky-900"
-          data-testid="primer-letter-mastery"
-        >
-          <span>Общая карта букв:</span>
-          <span>освоено {masteryTotals.mastered} из 33</span>
-          <span>· в работе {masteryTotals.practiced + masteryTotals.learning}</span>
+        <div className="mx-auto flex h-28 w-28 items-center justify-center rounded-[2rem] border-4 border-sky-200 bg-white font-display text-6xl font-black text-sky-700 shadow-sm">
+          {currentPilotLesson.targetLetter ?? '👂'}
         </div>
+        <div className="space-y-1">
+          <div className="text-xs font-extrabold uppercase tracking-wider text-slate-500">
+            Урок {resumePilotLesson} из {PILOT_LESSON_COUNT}
+          </div>
+          <h1 className="font-display text-2xl font-black leading-tight text-slate-900">
+            {currentPilotLesson.title}
+          </h1>
+        </div>
+        <button
+          type="button"
+          data-testid="primer-continue-pilot-btn"
+          onClick={() => setActiveLessonNumber(resumePilotLesson)}
+          className="btn-toy inline-flex min-h-[4.25rem] w-full items-center justify-center gap-3 rounded-[2rem] border-4 border-b-8 border-sky-700 bg-sky-500 px-6 py-3 font-display text-2xl font-black text-white hover:bg-sky-600 active:translate-y-0.5 cursor-pointer"
+        >
+          <Play className="h-7 w-7 fill-current" />
+          Играть
+        </button>
       </section>
 
-      {/* Playable Child Lessons 1..40 grouped by 7 stages */}
-      <div className="space-y-4">
-        {stageSections.map(({ stage, lessons, doneCount }) => {
-          const pct = lessons.length > 0 ? Math.round((doneCount / lessons.length) * 100) : 0;
-          return (
-            <section
-              key={stage.id}
-              data-testid={`primer-stage-${stage.id}`}
-              className={`rounded-3xl border-2 p-3.5 sm:p-4 space-y-3 ${
-                STAGE_TONES[stage.id] ?? 'border-slate-200 bg-slate-50/50'
-              }`}
-            >
-              <div className="flex flex-wrap items-start justify-between gap-2">
-                <div className="min-w-0">
-                  <div className="text-[10px] font-extrabold uppercase tracking-wider text-slate-500">
-                    Этап {stage.order} из {PRIMER_STAGES.length}
-                  </div>
-                  <h2 className="font-display text-lg font-black text-slate-900">
-                    {stage.title}
-                  </h2>
-                  <p className="text-xs font-semibold text-slate-600">{stage.description}</p>
-                </div>
-                <span className="rounded-full border border-white bg-white/80 px-2.5 py-0.5 text-xs font-extrabold text-slate-700 shadow-2xs">
-                  {doneCount} из {lessons.length}
-                </span>
-              </div>
-              <div className="h-1.5 overflow-hidden rounded-full bg-white/80">
-                <div
-                  className="h-full rounded-full bg-emerald-500 transition-all"
-                  style={{ width: `${pct}%` }}
-                />
-              </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-                {lessons.map((lesson) => {
-                  const isDone = completed.includes(lesson.lessonNumber);
-                  const isCurrent = resumePilotLesson === lesson.lessonNumber;
-                  const isLocked = !isDone && lesson.lessonNumber > highestUnlocked;
-                  return (
-                    <ChildPrimerLessonCard
-                      key={lesson.lessonNumber}
-                      lesson={lesson}
-                      isDone={isDone}
-                      isCurrent={isCurrent}
-                      isLocked={isLocked}
-                      onPlay={() => {
-                        if (!isLocked) setActiveLessonNumber(lesson.lessonNumber);
-                      }}
-                    />
-                  );
-                })}
-              </div>
-            </section>
-          );
-        })}
-      </div>
-
-      {onOpenAdventure && (
-        <div className="rounded-2xl border-2 border-emerald-200 bg-emerald-50/70 px-4 py-3 flex flex-wrap items-center justify-between gap-3">
-          <div className="text-xs sm:text-sm font-semibold text-emerald-950">
-            <span className="font-extrabold">Закрепить в Приключении:</span> пройди поляну{' '}
-            {recommendedGlade} с той же буквой и заданиями.
+      <details
+        className="rounded-2xl border border-[#DFC99B] bg-[#FDFBF6]/90 px-4 py-3"
+        data-testid="primer-all-lessons"
+      >
+        <summary className="cursor-pointer list-none text-sm font-extrabold text-slate-700 select-none">
+          Все уроки · пройдено {completed.length} из {PILOT_PLAYABLE_LESSONS.length}
+        </summary>
+        <div className="mt-3 space-y-4">
+          <div
+            className="inline-flex flex-wrap items-center gap-2 rounded-full border border-sky-200 bg-sky-50/80 px-3 py-1 text-[11px] font-extrabold text-sky-900"
+            data-testid="primer-letter-mastery"
+          >
+            <span>Буквы: освоено {masteryTotals.mastered} из 33</span>
+            <span>· в работе {masteryTotals.practiced + masteryTotals.learning}</span>
           </div>
-          <button
-            type="button"
-            data-testid="primer-open-adventure"
-            onClick={() => onOpenAdventure(recommendedGlade)}
-            className="btn-toy inline-flex min-h-10 items-center gap-1.5 rounded-xl border-b-4 border-emerald-700 bg-emerald-500 px-4 py-1.5 text-xs sm:text-sm font-extrabold text-white hover:bg-emerald-600 cursor-pointer whitespace-nowrap"
-          >
-            Играть поляну {recommendedGlade}
-          </button>
+          {stageSections.map(({ stage, lessons, doneCount }) => {
+            const pct = lessons.length > 0 ? Math.round((doneCount / lessons.length) * 100) : 0;
+            return (
+              <section
+                key={stage.id}
+                data-testid={`primer-stage-${stage.id}`}
+                className={`rounded-3xl border-2 p-3 space-y-2.5 ${
+                  STAGE_TONES[stage.id] ?? 'border-slate-200 bg-slate-50/50'
+                }`}
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <div>
+                    <h2 className="font-display text-base font-black text-slate-900">
+                      {stage.title}
+                    </h2>
+                    <p className="text-[11px] font-semibold text-slate-600">{stage.description}</p>
+                  </div>
+                  <span className="shrink-0 rounded-full border border-white bg-white/80 px-2 py-0.5 text-[11px] font-extrabold text-slate-700">
+                    {doneCount} из {lessons.length}
+                  </span>
+                </div>
+                <div className="h-1.5 overflow-hidden rounded-full bg-white/80">
+                  <div className="h-full rounded-full bg-emerald-500" style={{ width: `${pct}%` }} />
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  {lessons.map((lesson) => {
+                    const isDone = completed.includes(lesson.lessonNumber);
+                    const isCurrent = resumePilotLesson === lesson.lessonNumber;
+                    const isLocked = !isDone && lesson.lessonNumber > highestUnlocked;
+                    return (
+                      <ChildPrimerLessonCard
+                        key={lesson.lessonNumber}
+                        lesson={lesson}
+                        isDone={isDone}
+                        isCurrent={isCurrent}
+                        isLocked={isLocked}
+                        onPlay={() => {
+                          if (!isLocked) setActiveLessonNumber(lesson.lessonNumber);
+                        }}
+                      />
+                    );
+                  })}
+                </div>
+              </section>
+            );
+          })}
+          {onOpenAdventure && (
+            <button
+              type="button"
+              data-testid="primer-open-adventure"
+              onClick={() => onOpenAdventure(recommendedGlade)}
+              className="btn-toy inline-flex min-h-10 w-full items-center justify-center gap-1.5 rounded-xl border-b-4 border-emerald-700 bg-emerald-500 px-4 py-1.5 text-xs font-extrabold text-white hover:bg-emerald-600 cursor-pointer"
+            >
+              Играть поляну {recommendedGlade} в Приключении
+            </button>
+          )}
+          {onOpenParentCurriculum && (
+            <button
+              type="button"
+              data-testid="open-parent-curriculum-btn"
+              onClick={onOpenParentCurriculum}
+              className="inline-flex min-h-10 w-full items-center justify-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-bold text-slate-800 hover:bg-slate-50 cursor-pointer"
+            >
+              <Lock className="h-3.5 w-3.5 text-slate-500" />
+              Программа 40 уроков для родителей
+            </button>
+          )}
         </div>
-      )}
-
-      {/* Discreet Adult Syllabus Link */}
-      <div className="rounded-2xl border border-[#E6D3AF] bg-[#FDFBF6]/90 px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-600">
-        <span>
-          Полный методический план на все 33 буквы (40 уроков) открыт для взрослых в кабинете родителя.
-        </span>
-        {onOpenParentCurriculum && (
-          <button
-            type="button"
-            data-testid="open-parent-curriculum-btn"
-            onClick={onOpenParentCurriculum}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3 py-1.5 font-bold text-slate-800 hover:bg-slate-50 cursor-pointer whitespace-nowrap shrink-0"
-          >
-            <Lock className="h-3.5 w-3.5 text-slate-500" />
-            Программа 40 уроков для родителей
-          </button>
-        )}
-      </div>
+      </details>
     </div>
   );
 };

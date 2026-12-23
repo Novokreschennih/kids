@@ -299,351 +299,90 @@ export const JourneyMapView: React.FC<JourneyMapViewProps> = ({
   };
 
   return (
-    <div className="flex-1 flex flex-col gap-3" data-testid="journey-map-view">
-      {companion.shouldSuggestBreak && (
-        <div className="animate-card-pop rounded-2xl border-2 border-amber-300 bg-amber-50/95 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 shadow-xs">
-          <div className="font-display text-sm font-extrabold text-amber-950">
-            Умка советует отдохнуть! Сегодня уже {state.minutesPracticedToday} мин занятий.
-          </div>
+    <div
+      className="min-h-[100dvh] w-full max-w-lg mx-auto px-4 py-8 flex flex-col justify-center gap-4"
+      data-testid="journey-map-view"
+    >
+      <div className="text-center space-y-1.5">
+        <div className="mx-auto h-24 w-24 overflow-hidden rounded-[2rem] border-4 border-amber-200 bg-white shadow-md">
+          <img
+            src={umkaPortraitImg}
+            alt="Умка"
+            referrerPolicy="no-referrer"
+            className="h-full w-full object-cover scale-110"
+          />
         </div>
-      )}
+        <h1 className="font-display text-3xl font-black tracking-tight text-slate-900">Слогомир</h1>
+      </div>
 
-      {onOpenPrimerCourse && (
-        <div
-          className="rounded-2xl border-2 border-[#D4B47A] bg-[#FFFDF8]/95 px-4 py-3 flex flex-wrap items-center justify-between gap-3 shadow-xs"
-          data-testid="map-continue-card"
-        >
-          <div className="flex items-center gap-3 min-w-0">
-            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-amber-300 bg-amber-50 text-amber-800">
-              {continuePrimer ? <BookOpen className="h-5 w-5" /> : <Star className="h-5 w-5" />}
-            </span>
-            <div className="min-w-0">
-              <div className="text-[10px] font-extrabold uppercase tracking-wider text-amber-700">
-                Следующий шаг · {continuePrimer ? 'Букварь' : 'Приключение'}
-              </div>
-              <div className="font-display text-sm sm:text-base font-black text-slate-900">
-                {continuePrimer
-                  ? `Урок ${nextPrimerLessonNumber}: ${nextPrimerLesson?.title ?? 'Первые звуки и буквы'}`
-                  : `Поляна ${nextAdventureNumber}: ${nextAdventureLevel.title}`}
-              </div>
-              <div className="text-xs font-semibold leading-snug text-slate-600">
-                Буквы: освоено {masteryTotals.mastered} из 33 · в работе{' '}
-                {masteryTotals.practiced + masteryTotals.learning} · Букварь {primerCompletedPlayable.length}/{PILOT_LESSON_COUNT}
-                {adventureProgress.completedLevelNumbers.length > 0
-                  ? ` · поляны ${adventureProgress.completedLevelNumbers.length}/40`
-                  : ''}
-              </div>
-            </div>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              data-testid="map-continue-btn"
-              onClick={() => {
-                if (continuePrimer) onOpenPrimerCourse();
-                else onOpenAdventure?.(nextAdventureNumber);
-              }}
-              className="btn-toy inline-flex min-h-10 items-center gap-1.5 rounded-xl bg-sky-500 px-4 py-2 font-display text-xs sm:text-sm font-extrabold text-white border-b-2 border-sky-700 hover:bg-sky-600 cursor-pointer whitespace-nowrap"
-            >
-              Продолжить
-            </button>
-            {onOpenAdventure && (
-              <button
-                type="button"
-                data-testid="open-adventure-btn"
-                onClick={() => onOpenAdventure?.(nextAdventureNumber)}
-                className="btn-toy inline-flex min-h-10 items-center gap-1.5 rounded-xl bg-emerald-500 px-3.5 py-2 font-display text-xs sm:text-sm font-extrabold text-white border-b-2 border-emerald-700 hover:bg-emerald-600 cursor-pointer whitespace-nowrap"
-              >
-                Приключение
-              </button>
-            )}
-            <button
-              type="button"
-              data-testid="open-primer-course-btn"
-              onClick={onOpenPrimerCourse}
-              className="btn-toy inline-flex min-h-10 items-center gap-1.5 rounded-xl border-2 border-amber-300 bg-amber-50 px-3.5 py-2 font-display text-xs sm:text-sm font-extrabold text-amber-900 hover:bg-amber-100 cursor-pointer whitespace-nowrap"
-            >
-              Букварь
-            </button>
-          </div>
-        </div>
-      )}
+      <button
+        type="button"
+        data-testid="home-play-btn"
+        onClick={() => onOpenAdventure?.(nextAdventureNumber)}
+        className="btn-toy flex min-h-[6.75rem] w-full items-center gap-4 rounded-[2rem] border-4 border-b-8 border-emerald-700 bg-emerald-500 px-5 py-4 text-left text-white shadow-[0_16px_34px_rgba(16,120,80,0.28)] transition-transform active:translate-y-0.5 cursor-pointer"
+      >
+        <span className="text-5xl sm:text-6xl" aria-hidden>🦊</span>
+        <span className="flex-1 min-w-0">
+          <span className="block font-display text-3xl font-black leading-none">Играть</span>
+          <span className="mt-1 block text-sm font-extrabold text-emerald-50/90">
+            Поляна {nextAdventureNumber}
+          </span>
+        </span>
+        <span className="text-3xl text-white/80" aria-hidden>▶</span>
+      </button>
 
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+      <button
+        type="button"
+        data-testid="home-primer-btn"
+        onClick={() => onOpenPrimerCourse?.()}
+        className="btn-toy flex min-h-[6.75rem] w-full items-center gap-4 rounded-[2rem] border-4 border-b-8 border-sky-700 bg-sky-500 px-5 py-4 text-left text-white shadow-[0_16px_34px_rgba(2,132,199,0.25)] transition-transform active:translate-y-0.5 cursor-pointer"
+      >
+        <span className="text-5xl sm:text-6xl" aria-hidden>📖</span>
+        <span className="flex-1 min-w-0">
+          <span className="block font-display text-3xl font-black leading-none">Букварь</span>
+          <span className="mt-1 block text-sm font-extrabold text-sky-50/90">
+            Урок {nextPrimerLessonNumber}
+          </span>
+        </span>
+        <span className="text-3xl text-white/80" aria-hidden>▶</span>
+      </button>
+
+      <div className="flex items-center justify-center gap-4 pt-1">
         <button
           type="button"
           data-testid="map-open-warmup"
+          aria-label="Разминка дня"
+          title="Разминка дня"
           onClick={onStartWarmup}
-          className="btn-toy inline-flex min-h-12 items-center gap-2.5 rounded-2xl border-2 border-b-4 border-amber-300 bg-amber-50/90 px-4 py-2.5 text-left hover:border-amber-400 cursor-pointer"
+          className="btn-toy inline-flex h-14 w-14 items-center justify-center rounded-2xl border-2 border-b-4 border-amber-300 bg-amber-50 text-2xl shadow-sm hover:border-amber-400 cursor-pointer"
         >
-          <span className="text-2xl" aria-hidden>🌞</span>
-          <span>
-            <span className="block font-display text-sm font-black text-slate-900">Разминка дня</span>
-            <span className="block text-[11px] font-semibold text-slate-600">Быстрое задание с Умкой</span>
-          </span>
+          🌞
         </button>
         {onOpenAlbum && (
           <button
             type="button"
             data-testid="map-open-album"
+            aria-label="Альбом слов"
+            title="Альбом слов"
             onClick={onOpenAlbum}
-            className="btn-toy inline-flex min-h-12 items-center gap-2.5 rounded-2xl border-2 border-b-4 border-sky-300 bg-sky-50/90 px-4 py-2.5 text-left hover:border-sky-400 cursor-pointer"
+            className="btn-toy inline-flex h-14 w-14 items-center justify-center rounded-2xl border-2 border-b-4 border-sky-300 bg-sky-50 text-2xl shadow-sm hover:border-sky-400 cursor-pointer"
           >
-            <span className="text-2xl" aria-hidden>📚</span>
-            <span>
-              <span className="block font-display text-sm font-black text-slate-900">Альбом слов</span>
-              <span className="block text-[11px] font-semibold text-slate-600">Слова, которые уже читаются</span>
-            </span>
+            📚
           </button>
         )}
         {echoPendingCount > 0 && onOpenAdventure && (
           <button
             type="button"
             data-testid="map-open-echo"
+            aria-label="Лесное эхо — повторить трудные задания"
+            title="Лесное эхо"
             onClick={() => onOpenAdventure(nextAdventureNumber)}
-            className="btn-toy inline-flex min-h-12 items-center gap-2.5 rounded-2xl border-2 border-b-4 border-violet-300 bg-violet-50/90 px-4 py-2.5 text-left hover:border-violet-400 cursor-pointer"
+            className="btn-toy inline-flex h-14 w-14 items-center justify-center rounded-2xl border-2 border-b-4 border-violet-300 bg-violet-50 text-2xl shadow-sm hover:border-violet-400 cursor-pointer"
           >
-            <span className="text-2xl" aria-hidden>🌿</span>
-            <span>
-              <span className="block font-display text-sm font-black text-slate-900">Лесное эхо</span>
-              <span className="block text-[11px] font-semibold text-slate-600">
-                Повторить трудные задания: {echoPendingCount}
-              </span>
-            </span>
+            🌿
           </button>
         )}
       </div>
-
-      <details
-        className="rounded-2xl border border-[#DFC99B] bg-[#FDFBF6]/90"
-        data-testid="map-free-play-details"
-      >
-        <summary className="cursor-pointer list-none px-4 py-3 text-xs sm:text-sm font-extrabold text-slate-700 select-none">
-          Свободная игра: старые уровни 0–5
-          <span className="ml-2 text-[11px] font-semibold text-slate-500">
-            (можно открыть и поиграть отдельно)
-          </span>
-        </summary>
-        <div className="border-t border-[#DFC99B]/70 p-2 sm:p-3">
-      <section
-        aria-label="Сказочная тропинка уроков"
-        className="hc-surface relative flex-1 flex flex-col justify-center overflow-hidden rounded-3xl border-2 border-[#D4B47A] bg-[#F5F9EC] px-3 py-4 sm:px-8 sm:py-5 lg:min-h-[calc(100vh-15.6rem)] shadow-[0_18px_48px_rgba(88,63,28,0.16)]"
-      >
-        <img
-          src={theme.map?.desktop ?? fairytaleMapWorldImg}
-          alt=""
-          aria-hidden="true"
-          referrerPolicy="no-referrer"
-          className="pointer-events-none absolute inset-0 h-full w-full object-cover object-center"
-        />
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_50%_46%,rgba(255,252,240,0.46)_0%,rgba(255,250,235,0.16)_68%,rgba(255,250,235,0.06)_100%)]"
-        />
-
-        {themes.length > 1 && (
-          <button
-            type="button"
-            onClick={openPicker}
-            data-testid="change-theme-btn"
-            aria-label="Сменить мир"
-            title="Сменить мир"
-            className="absolute right-3 top-3 z-30 inline-flex h-10 w-10 items-center justify-center rounded-xl border border-[#D4B47A]/70 bg-[#FFFDF9]/95 text-amber-900 shadow-sm hover:bg-white hover:text-amber-950 cursor-pointer"
-          >
-            <Palette className="h-4 w-4" />
-          </button>
-        )}
-
-        <div className="relative mx-auto w-full max-w-sm lg:hidden" data-testid="fairytale-path-mobile">
-          <svg
-            viewBox="0 0 360 440"
-            preserveAspectRatio="none"
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0 h-full w-full"
-          >
-            {/* Organic mossy + sandy fairytale footpath */}
-            <path
-              d="M 90 48 C 150 34 210 62 270 48 C 314 44 318 154 270 162 C 205 174 155 144 90 162 C 42 174 40 264 90 276 C 152 290 210 262 270 276 C 310 290 284 374 180 384"
-              fill="none"
-              stroke="#A7DC97"
-              strokeWidth="36"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              opacity="0.55"
-            />
-            <path
-              d="M 90 48 C 150 34 210 62 270 48 C 314 44 318 154 270 162 C 205 174 155 144 90 162 C 42 174 40 264 90 276 C 152 290 210 262 270 276 C 310 290 284 374 180 384"
-              fill="none"
-              stroke="#D8BC91"
-              strokeWidth="26"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              opacity="0.92"
-            />
-            <path
-              d="M 90 48 C 150 34 210 62 270 48 C 314 44 318 154 270 162 C 205 174 155 144 90 162 C 42 174 40 264 90 276 C 152 290 210 262 270 276 C 310 290 284 374 180 384"
-              fill="none"
-              stroke="#F5E3C3"
-              strokeWidth="18"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              opacity="0.92"
-            />
-
-            {/* River stepping stones along the trail */}
-            {MOBILE_STEPPING_STONES.map((stone, idx) => (
-              <ellipse
-                key={idx}
-                cx={stone.x}
-                cy={stone.y}
-                rx={stone.rx}
-                ry={stone.ry}
-                transform={`rotate(${stone.rot} ${stone.x} ${stone.y})`}
-                fill={idx % 2 === 0 ? '#FFF8EB' : '#EAD5B3'}
-                stroke="#C5A980"
-                strokeWidth="1.2"
-                opacity="0.92"
-              />
-            ))}
-
-            {/* Wildflowers, grass tufts, and a grounded fairytale mushroom */}
-            <g>
-              <circle cx="184" cy="24" r="4.5" fill="#FFFFFF" />
-              <circle cx="184" cy="24" r="2" fill="#FACC15" />
-              <circle cx="164" cy="108" r="4.5" fill="#F9A8D4" />
-              <circle cx="164" cy="108" r="1.8" fill="#FEF08A" />
-              <circle cx="294" cy="218" r="5" fill="#FFFFFF" />
-              <circle cx="294" cy="218" r="2" fill="#FACC15" />
-              <circle cx="96" cy="356" r="4.5" fill="#F9A8D4" />
-              <circle cx="96" cy="356" r="1.8" fill="#FEF08A" />
-              <g transform="translate(26, 120)">
-                <path d="M 3 21 Q 6 14 9 21 Q 12 13 15 21 Z" fill="#65B75B" />
-                <rect x="6.5" y="10" width="5" height="9" rx="2" fill="#FFFDF5" stroke="#D6B98C" strokeWidth="1.2" />
-                <path d="M 1 11 C 1 2 17 2 17 11 Z" fill="#EF4444" stroke="#B91C1C" strokeWidth="1" />
-                <circle cx="6.5" cy="7" r="1.3" fill="#FFFFFF" />
-                <circle cx="11.5" cy="6.5" r="1.2" fill="#FFFFFF" />
-              </g>
-            </g>
-          </svg>
-
-          <div className="relative z-10 grid grid-cols-2 gap-x-6 gap-y-3 py-1">
-            {mobileGridOrder.map(({ station, extraClass }) => (
-              <div key={station.key} className={`flex justify-center ${extraClass ?? ''}`}>
-                {renderStationNode(station, 'mobile')}
-              </div>
-            ))}
-          </div>
-        </div>
-
-        <div className="relative mx-auto hidden w-full max-w-6xl lg:flex flex-1 flex-col justify-center" data-testid="fairytale-path-desktop">
-          <svg
-            viewBox="0 0 1000 390"
-            preserveAspectRatio="none"
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0 h-full w-full drop-shadow-[0_4px_10px_rgba(92,68,36,0.12)]"
-          >
-            {/* Organic mossy + sandy fairytale footpath */}
-            <path
-              d="M 125 68 C 210 42 290 92 375 68 C 460 44 540 92 625 68 C 710 44 790 90 875 68 C 942 64 948 254 875 268 C 790 288 710 246 625 268 C 540 290 460 246 375 268"
-              fill="none"
-              stroke="#A7DC97"
-              strokeWidth="44"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              opacity="0.52"
-            />
-            <path
-              d="M 125 68 C 210 42 290 92 375 68 C 460 44 540 92 625 68 C 710 44 790 90 875 68 C 942 64 948 254 875 268 C 790 288 710 246 625 268 C 540 290 460 246 375 268"
-              fill="none"
-              stroke="#D8BC91"
-              strokeWidth="32"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              opacity="0.92"
-            />
-            <path
-              d="M 125 68 C 210 42 290 92 375 68 C 460 44 540 92 625 68 C 710 44 790 90 875 68 C 942 64 948 254 875 268 C 790 288 710 246 625 268 C 540 290 460 246 375 268"
-              fill="none"
-              stroke="#F5E3C3"
-              strokeWidth="22"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              opacity="0.92"
-            />
-
-            {/* River stepping stones along the footpath */}
-            {DESKTOP_STEPPING_STONES.map((stone, idx) => (
-              <ellipse
-                key={idx}
-                cx={stone.x}
-                cy={stone.y}
-                rx={stone.rx}
-                ry={stone.ry}
-                transform={`rotate(${stone.rot} ${stone.x} ${stone.y})`}
-                fill={idx % 2 === 0 ? '#FFF8EB' : '#EAD5B3'}
-                stroke="#C5A980"
-                strokeWidth="1.3"
-                opacity="0.92"
-              />
-            ))}
-
-            {/* Meadow wildflowers, grass tufts & grounded fairytale mushrooms */}
-            <g>
-              <circle cx="242" cy="134" r="6" fill="#FFFFFF" />
-              <circle cx="242" cy="134" r="2.5" fill="#FACC15" />
-              <circle cx="268" cy="142" r="5" fill="#F9A8D4" />
-              <circle cx="268" cy="142" r="2" fill="#FEF08A" />
-
-              <circle cx="722" cy="132" r="5.5" fill="#FFFFFF" />
-              <circle cx="722" cy="132" r="2.3" fill="#FACC15" />
-              <circle cx="754" cy="212" r="5" fill="#F9A8D4" />
-              <circle cx="754" cy="212" r="2" fill="#FEF08A" />
-
-              <circle cx="152" cy="268" r="5.5" fill="#FFFFFF" />
-              <circle cx="152" cy="268" r="2.3" fill="#FACC15" />
-              <circle cx="212" cy="296" r="5" fill="#F9A8D4" />
-              <circle cx="212" cy="296" r="2" fill="#FEF08A" />
-
-              <g transform="translate(632, 186)">
-                <path d="M 2 24 Q 6 16 10 24 Q 14 14 18 24 Q 21 17 24 24 Z" fill="#65B75B" />
-                <rect x="8.5" y="12" width="7" height="11" rx="2.5" fill="#FFFDF5" stroke="#D6B98C" strokeWidth="1.3" />
-                <path d="M 1 13 C 1 1 23 1 23 13 Z" fill="#EF4444" stroke="#B91C1C" strokeWidth="1.2" />
-                <circle cx="8.5" cy="8.5" r="1.7" fill="#FFFFFF" />
-                <circle cx="15.5" cy="7.5" r="1.5" fill="#FFFFFF" />
-              </g>
-
-              <g transform="translate(186, 196)">
-                <path d="M 2 22 Q 6 15 10 22 Q 14 14 18 22 Z" fill="#65B75B" />
-                <rect x="7" y="10" width="6" height="10" rx="2.2" fill="#FFFDF5" stroke="#D6B98C" strokeWidth="1.2" />
-                <path d="M 1 11 C 1 1 19 1 19 11 Z" fill="#EF4444" stroke="#B91C1C" strokeWidth="1.1" />
-                <circle cx="7" cy="7" r="1.5" fill="#FFFFFF" />
-                <circle cx="13" cy="6.5" r="1.3" fill="#FFFFFF" />
-              </g>
-            </g>
-          </svg>
-
-          <div className="relative z-10 space-y-16 xl:space-y-20 py-4">
-            <div className="grid grid-cols-4 gap-6 items-start">
-              {desktopTopRow.map((station) => (
-                <div key={station.key} className="flex justify-center">
-                  {renderStationNode(station, 'desktop')}
-                </div>
-              ))}
-            </div>
-
-            <div className="grid grid-cols-4 gap-6 items-start">
-              <div aria-hidden="true" />
-              {desktopBottomRow.map((station) => (
-                <div key={station.key} className="flex justify-center">
-                  {renderStationNode(station, 'desktop')}
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-      </section>
-        </div>
-      </details>
     </div>
   );
 };

@@ -194,9 +194,8 @@ export const PrimerLessonRunner: React.FC<PrimerLessonRunnerProps> = ({
               Букварь · Урок {lessonNumber} пройден
             </div>
             <h2 className="font-display text-2xl sm:text-3xl font-black text-slate-900">
-              {pilot.spec.title} — молодец!
+              {pilot.spec.title}
             </h2>
-            <p className="text-sm text-slate-600">{pilot.spec.verificationCheck}</p>
           </div>
           <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
             {nextPilotNumber && (
@@ -240,21 +239,25 @@ export const PrimerLessonRunner: React.FC<PrimerLessonRunnerProps> = ({
   }
 
   return (
-    <div className="max-w-3xl w-full mx-auto space-y-4" data-testid="primer-lesson-runner">
+    <div
+      className="min-h-[100dvh] w-full max-w-2xl mx-auto px-3 py-3 flex flex-col gap-3"
+      data-testid="primer-lesson-runner"
+    >
       {/* Top lesson navigation header */}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <button
           type="button"
           onClick={onBackToCourse}
-          className="btn-toy inline-flex min-h-11 items-center gap-1.5 rounded-2xl border-2 border-b-4 border-[#DFC99B] bg-[#FDFBF6]/95 px-3.5 py-2 text-sm font-extrabold text-slate-800 hover:border-sky-400 cursor-pointer"
+          aria-label="К урокам"
+          title="К урокам"
+          className="btn-toy inline-flex h-11 w-11 items-center justify-center rounded-2xl border-2 border-b-4 border-[#DFC99B] bg-[#FDFBF6]/95 text-slate-800 hover:border-sky-400 cursor-pointer"
         >
-          <ArrowLeft className="h-4 w-4" />
-          К урокам
+          <ArrowLeft className="h-5 w-5" />
         </button>
 
         <div className="flex items-center gap-2 rounded-2xl border border-[#DFC99B] bg-[#FDFBF6]/95 px-3.5 py-1.5 shadow-2xs">
-          <span className="text-xs font-extrabold uppercase tracking-wide text-slate-500">
-            {stageMeta.title} · Урок {lessonNumber}
+          <span className="text-xs font-extrabold uppercase tracking-wide text-slate-600">
+            Урок {lessonNumber}
           </span>
           {pilot.spec.targetLetter && (
             <span className="inline-flex h-8 min-w-8 items-center justify-center rounded-xl border border-rose-300 bg-rose-50 px-2 font-display text-base font-black text-rose-700">
@@ -266,7 +269,7 @@ export const PrimerLessonRunner: React.FC<PrimerLessonRunnerProps> = ({
 
       {/* 7-step daily progress pills */}
       <div
-        className="flex flex-wrap items-center gap-1.5 rounded-2xl border border-[#E6D3AF] bg-[#FFFDF8]/95 p-2.5"
+        className="flex items-center justify-center gap-1.5 rounded-2xl border border-[#E6D3AF] bg-[#FFFDF8]/95 p-2"
         aria-label="Шаги урока"
       >
         {STEP_LABELS.map((label, idx) => {
@@ -282,7 +285,8 @@ export const PrimerLessonRunner: React.FC<PrimerLessonRunnerProps> = ({
                 if (unlocked) resetStepLocalState(idx);
               }}
               data-testid={`primer-step-tab-${idx}`}
-              className={`inline-flex items-center gap-1 rounded-xl px-2.5 py-1.5 text-xs font-extrabold transition-colors ${
+              aria-label={`Шаг ${idx + 1}: ${label}`}
+              className={`inline-flex h-10 min-w-10 items-center justify-center gap-1 rounded-xl px-2 text-sm font-black transition-colors ${
                 isActive
                   ? 'bg-sky-500 text-white shadow-xs cursor-pointer'
                   : isCompleted
@@ -292,31 +296,15 @@ export const PrimerLessonRunner: React.FC<PrimerLessonRunnerProps> = ({
                       : 'bg-slate-100/70 text-slate-400 opacity-65 cursor-not-allowed'
               }`}
             >
-              {!unlocked && <Lock className="h-3 w-3 shrink-0" />}
-              {idx + 1}. {label}
+              {!unlocked ? <Lock className="h-3.5 w-3.5 shrink-0" /> : <span>{idx + 1}</span>}
+              <span className="hidden lg:inline">{label}</span>
             </button>
           );
         })}
       </div>
 
       {/* Active step card */}
-      <section className="hc-surface rounded-3xl border-2 border-[#D4B47A] bg-[#FFFDF8]/98 p-4 sm:p-6 shadow-[0_18px_48px_rgba(88,63,28,0.14)] space-y-5">
-        <div className="flex items-center justify-between gap-2">
-          <h2 className="font-display text-xl sm:text-2xl font-black text-slate-900">
-            {pilot.spec.title}
-          </h2>
-          <span className="text-xs font-bold text-slate-500">
-            Шаг {stepIndex + 1} из {STEP_LABELS.length}
-          </span>
-        </div>
-
-        {PRIMER_STEP_CONCEPTS[stepIndex] && (
-          <ConceptHint
-            concepts={[PRIMER_STEP_CONCEPTS[stepIndex] as ConceptId]}
-            soundEnabled={soundEnabled}
-            compact
-          />
-        )}
+      <section className="hc-surface rounded-3xl border-2 border-[#D4B47A] bg-[#FFFDF8]/98 p-3 sm:p-5 shadow-[0_18px_48px_rgba(88,63,28,0.14)] space-y-4">
 
         {/* STEP 0: Warmup */}
         {stepIndex === 0 && (
@@ -328,11 +316,11 @@ export const PrimerLessonRunner: React.FC<PrimerLessonRunnerProps> = ({
               displayText={pilot.warmup.questionText}
               soundEnabled={soundEnabled}
             />
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div className="grid grid-cols-3 gap-2 sm:gap-3">
               {pilot.warmup.options.map((opt) => (
                 <div
                   key={opt.id}
-                  className="flex flex-col rounded-2xl border-2 border-[#E6D3AF] bg-[#FDFBF6] p-3 gap-2"
+                  className="flex flex-col rounded-2xl border-2 border-[#E6D3AF] bg-[#FDFBF6] p-2 gap-1.5 sm:p-3 sm:gap-2"
                 >
                   <button
                     type="button"
@@ -353,15 +341,15 @@ export const PrimerLessonRunner: React.FC<PrimerLessonRunnerProps> = ({
                       <StoryIllustration
                         illustrationKey={opt.iconKey}
                         alt={opt.label}
-                        className="w-full h-28"
+                        className="w-full h-20 sm:h-28"
                       />
                     ) : (
-                      <div className="flex h-28 w-full items-center justify-center rounded-xl bg-amber-50 text-5xl">
+                      <div className="flex h-20 w-full items-center justify-center rounded-xl bg-amber-50 text-4xl sm:h-28 sm:text-5xl">
                         {opt.emoji}
                       </div>
                     )}
                     {(stepDone || opt.showLabel) && (
-                      <span className="font-display text-base font-black text-slate-900">
+                      <span className="font-display text-xs sm:text-base font-black text-slate-900">
                         {opt.label}
                       </span>
                     )}
@@ -370,7 +358,7 @@ export const PrimerLessonRunner: React.FC<PrimerLessonRunnerProps> = ({
                     type="button"
                     onClick={() => speakRussian(opt.audioText, soundEnabled, 0.9, 'word')}
                     aria-label={`Послушать слово ${opt.label}`}
-                    className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-xl border border-sky-200 bg-sky-50 px-3 py-1.5 text-xs font-extrabold text-sky-700 hover:bg-sky-100 cursor-pointer"
+                    className="inline-flex min-h-9 items-center justify-center gap-1 rounded-xl border border-sky-200 bg-sky-50 px-2 py-1 text-[11px] font-extrabold text-sky-700 hover:bg-sky-100 sm:min-h-10 sm:px-3 sm:text-xs cursor-pointer"
                   >
                     <Volume2 className="h-3.5 w-3.5" />
                     Слушать
@@ -514,11 +502,11 @@ export const PrimerLessonRunner: React.FC<PrimerLessonRunnerProps> = ({
                 />
               </div>
             ) : pilot.letterStep.letterChoiceMedia ? (
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div className="grid grid-cols-3 gap-2 sm:gap-3">
                 {pilot.letterStep.letterChoiceMedia.map((opt) => (
                   <div
                     key={opt.id}
-                    className="flex flex-col rounded-2xl border-2 border-[#E6D3AF] bg-[#FDFBF6] p-3 gap-2"
+                    className="flex flex-col rounded-2xl border-2 border-[#E6D3AF] bg-[#FDFBF6] p-2 gap-1.5 sm:p-3 sm:gap-2"
                   >
                     <button
                       type="button"
@@ -540,15 +528,15 @@ export const PrimerLessonRunner: React.FC<PrimerLessonRunnerProps> = ({
                         <StoryIllustration
                           illustrationKey={opt.iconKey}
                           alt={opt.label}
-                          className="w-full h-28"
+                          className="w-full h-20 sm:h-28"
                         />
                       ) : (
-                        <div className="flex h-28 w-full items-center justify-center rounded-xl bg-amber-50 text-5xl">
+                        <div className="flex h-20 w-full items-center justify-center rounded-xl bg-amber-50 text-4xl sm:h-28 sm:text-5xl">
                           {opt.emoji}
                         </div>
                       )}
                       {(stepDone || opt.showLabel) && (
-                        <span className="font-display text-base font-black text-slate-900">
+                        <span className="font-display text-xs sm:text-base font-black text-slate-900">
                           {opt.label}
                         </span>
                       )}
@@ -557,7 +545,7 @@ export const PrimerLessonRunner: React.FC<PrimerLessonRunnerProps> = ({
                       type="button"
                       onClick={() => speakRussian(opt.audioText, soundEnabled, 0.9, 'word')}
                       aria-label={`Послушать слово ${opt.label}`}
-                      className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-xl border border-sky-200 bg-sky-50 px-3 py-1.5 text-xs font-extrabold text-sky-700 hover:bg-sky-100 cursor-pointer"
+                      className="inline-flex min-h-9 items-center justify-center gap-1 rounded-xl border border-sky-200 bg-sky-50 px-2 py-1 text-[11px] font-extrabold text-sky-700 hover:bg-sky-100 sm:min-h-10 sm:px-3 sm:text-xs cursor-pointer"
                     >
                       <Volume2 className="h-3.5 w-3.5" />
                       Слушать
@@ -566,7 +554,7 @@ export const PrimerLessonRunner: React.FC<PrimerLessonRunnerProps> = ({
                 ))}
               </div>
             ) : (
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div className="grid grid-cols-3 gap-2 sm:gap-3">
                 {pilot.letterStep.letterChoices.map((choice) => (
                   <button
                     key={choice}
@@ -697,11 +685,11 @@ export const PrimerLessonRunner: React.FC<PrimerLessonRunnerProps> = ({
                 ))}
               </div>
             )}
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div className="grid grid-cols-3 gap-2 sm:gap-3">
               {pilot.wordStep.options.map((opt) => (
                 <div
                   key={opt.id}
-                  className="flex flex-col rounded-2xl border-2 border-[#E6D3AF] bg-[#FDFBF6] p-3 gap-2"
+                  className="flex flex-col rounded-2xl border-2 border-[#E6D3AF] bg-[#FDFBF6] p-2 gap-1.5 sm:p-3 sm:gap-2"
                 >
                   <button
                     type="button"
@@ -726,15 +714,15 @@ export const PrimerLessonRunner: React.FC<PrimerLessonRunnerProps> = ({
                       <StoryIllustration
                         illustrationKey={opt.iconKey}
                         alt={opt.label}
-                        className="w-full h-28"
+                        className="w-full h-20 sm:h-28"
                       />
                     ) : (
-                      <div className="flex h-28 w-full items-center justify-center rounded-xl bg-amber-50 text-5xl">
+                      <div className="flex h-20 w-full items-center justify-center rounded-xl bg-amber-50 text-4xl sm:h-28 sm:text-5xl">
                         {opt.emoji}
                       </div>
                     )}
                     {(stepDone || opt.showLabel) && (
-                      <span className="font-display text-base font-black text-slate-900">
+                      <span className="font-display text-xs sm:text-base font-black text-slate-900">
                         {opt.label}
                       </span>
                     )}
@@ -743,7 +731,7 @@ export const PrimerLessonRunner: React.FC<PrimerLessonRunnerProps> = ({
                     type="button"
                     onClick={() => speakRussian(opt.audioText, soundEnabled, 0.9, 'word')}
                     aria-label={`Послушать слово ${opt.label}`}
-                    className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-xl border border-sky-200 bg-sky-50 px-3 py-1.5 text-xs font-extrabold text-sky-700 hover:bg-sky-100 cursor-pointer"
+                    className="inline-flex min-h-9 items-center justify-center gap-1 rounded-xl border border-sky-200 bg-sky-50 px-2 py-1 text-[11px] font-extrabold text-sky-700 hover:bg-sky-100 sm:min-h-10 sm:px-3 sm:text-xs cursor-pointer"
                   >
                     <Volume2 className="h-3.5 w-3.5" />
                     Слушать
@@ -813,11 +801,11 @@ export const PrimerLessonRunner: React.FC<PrimerLessonRunnerProps> = ({
               displayText={pilot.comprehensionStep.question}
               soundEnabled={soundEnabled}
             />
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div className="grid grid-cols-3 gap-2 sm:gap-3">
               {pilot.comprehensionStep.options.map((opt) => (
                 <div
                   key={opt.id}
-                  className="flex flex-col rounded-2xl border-2 border-[#E6D3AF] bg-[#FDFBF6] p-3 gap-2"
+                  className="flex flex-col rounded-2xl border-2 border-[#E6D3AF] bg-[#FDFBF6] p-2 gap-1.5 sm:p-3 sm:gap-2"
                 >
                   <button
                     type="button"
@@ -838,15 +826,15 @@ export const PrimerLessonRunner: React.FC<PrimerLessonRunnerProps> = ({
                       <StoryIllustration
                         illustrationKey={opt.iconKey}
                         alt={opt.text}
-                        className="w-full h-28"
+                        className="w-full h-20 sm:h-28"
                       />
                     ) : (
-                      <div className="flex h-28 w-full items-center justify-center rounded-xl bg-amber-50 text-5xl">
+                      <div className="flex h-20 w-full items-center justify-center rounded-xl bg-amber-50 text-4xl sm:h-28 sm:text-5xl">
                         {opt.emoji}
                       </div>
                     )}
                     {(stepDone || opt.showLabel) && (
-                      <span className="font-display text-base font-black text-slate-900">
+                      <span className="font-display text-xs sm:text-base font-black text-slate-900">
                         {opt.text}
                       </span>
                     )}
@@ -855,7 +843,7 @@ export const PrimerLessonRunner: React.FC<PrimerLessonRunnerProps> = ({
                     type="button"
                     onClick={() => speakRussian(opt.text.toLowerCase(), soundEnabled, 0.9, 'word')}
                     aria-label={`Послушать слово ${opt.text}`}
-                    className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-xl border border-sky-200 bg-sky-50 px-3 py-1.5 text-xs font-extrabold text-sky-700 hover:bg-sky-100 cursor-pointer"
+                    className="inline-flex min-h-9 items-center justify-center gap-1 rounded-xl border border-sky-200 bg-sky-50 px-2 py-1 text-[11px] font-extrabold text-sky-700 hover:bg-sky-100 sm:min-h-10 sm:px-3 sm:text-xs cursor-pointer"
                   >
                     <Volume2 className="h-3.5 w-3.5" />
                     Слушать
@@ -891,11 +879,11 @@ export const PrimerLessonRunner: React.FC<PrimerLessonRunnerProps> = ({
             </div>
 
             {pilot.reviewStep.choiceMedia ? (
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div className="grid grid-cols-3 gap-2 sm:gap-3">
                 {pilot.reviewStep.choiceMedia.map((opt) => (
                   <div
                     key={opt.id}
-                    className="flex flex-col rounded-2xl border-2 border-[#E6D3AF] bg-[#FDFBF6] p-3 gap-2"
+                    className="flex flex-col rounded-2xl border-2 border-[#E6D3AF] bg-[#FDFBF6] p-2 gap-1.5 sm:p-3 sm:gap-2"
                   >
                     <button
                       type="button"
@@ -916,15 +904,15 @@ export const PrimerLessonRunner: React.FC<PrimerLessonRunnerProps> = ({
                         <StoryIllustration
                           illustrationKey={opt.iconKey}
                           alt={opt.label}
-                          className="w-full h-28"
+                          className="w-full h-20 sm:h-28"
                         />
                       ) : (
-                        <div className="flex h-28 w-full items-center justify-center rounded-xl bg-amber-50 text-5xl">
+                        <div className="flex h-20 w-full items-center justify-center rounded-xl bg-amber-50 text-4xl sm:h-28 sm:text-5xl">
                           {opt.emoji}
                         </div>
                       )}
                       {(stepDone || opt.showLabel) && (
-                        <span className="font-display text-base font-black text-slate-900">
+                        <span className="font-display text-xs sm:text-base font-black text-slate-900">
                           {opt.label}
                         </span>
                       )}
@@ -933,7 +921,7 @@ export const PrimerLessonRunner: React.FC<PrimerLessonRunnerProps> = ({
                       type="button"
                       onClick={() => speakRussian(opt.audioText, soundEnabled, 0.9, 'word')}
                       aria-label={`Послушать слово ${opt.label}`}
-                      className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-xl border border-sky-200 bg-sky-50 px-3 py-1.5 text-xs font-extrabold text-sky-700 hover:bg-sky-100 cursor-pointer"
+                      className="inline-flex min-h-9 items-center justify-center gap-1 rounded-xl border border-sky-200 bg-sky-50 px-2 py-1 text-[11px] font-extrabold text-sky-700 hover:bg-sky-100 sm:min-h-10 sm:px-3 sm:text-xs cursor-pointer"
                     >
                       <Volume2 className="h-3.5 w-3.5" />
                       Слушать

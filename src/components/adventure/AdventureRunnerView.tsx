@@ -958,50 +958,13 @@ export const AdventureRunnerView: React.FC<AdventureRunnerViewProps> = ({
   };
 
   return (
-    <div className="max-w-5xl w-full mx-auto space-y-3" data-testid="adventure-runner">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <button
-          type="button"
-          onClick={() => {
-            stopActiveSpeech();
-            callbacksRef.current.onExitTrail();
-          }}
-          className="btn-toy inline-flex min-h-11 items-center gap-1.5 rounded-2xl border-2 border-b-4 border-[#DFC99B] bg-[#FDFBF6]/95 px-4 py-2 text-sm font-extrabold text-slate-800 hover:border-sky-400 cursor-pointer whitespace-nowrap shrink-0"
-        >
-          <ArrowLeft className="h-4 w-4" />
-          К тропе
-        </button>
-        <div className="text-center flex-1 min-w-0 order-first sm:order-none basis-full sm:basis-auto">
-          <div className="text-[11px] sm:text-xs font-extrabold uppercase tracking-wider text-emerald-700">
-            Глава {chapter.id} · Поляна {levelNumber} из {ADVENTURE_LEVEL_COUNT}
-          </div>
-          <h2 className="font-display text-lg sm:text-2xl font-black text-slate-900 truncate">{spec.title}</h2>
-          <div className="text-[11px] font-bold text-slate-600 truncate">
-            {chapter.storyRewardEmoji} Цель: {chapter.storyGoal}
-          </div>
-        </div>
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={openLetterIntro}
-            data-testid="adventure-letter-intro-open"
-            className="btn-toy inline-flex min-h-11 items-center gap-1.5 rounded-2xl border-2 border-b-4 border-[#DFC99B] bg-[#FDFBF6]/95 px-3 py-2 text-xs sm:text-sm font-extrabold text-slate-800 hover:border-sky-400 cursor-pointer whitespace-nowrap"
-          >
-            <BookOpen className="h-4 w-4" />
-            {letterIntro.kind === 'letter' ? 'О букве' : 'О поляне'}
-          </button>
-          <div className="inline-flex items-center gap-1.5 rounded-2xl border border-[#DFC99B] bg-[#FDFBF6]/95 px-3 py-1.5 text-xs sm:text-sm font-extrabold text-slate-800 whitespace-nowrap">
-            <span aria-hidden>🌰</span>
-            <span data-testid="adventure-acorns">
-              {ui.acorns}/{layout.totalAcorns}
-            </span>
-          </div>
-        </div>
-      </div>
-
+    <div
+      className="w-full h-[100dvh] min-h-[100dvh] flex flex-col overflow-hidden bg-[#CFEFFF]"
+      data-testid="adventure-runner"
+    >
       <div
         ref={stageRef}
-        className="adv-stage relative w-full overflow-hidden rounded-3xl border-2 border-[#D4B47A] shadow-[0_14px_38px_rgba(88,63,28,0.16)] select-none"
+        className="adv-stage adv-stage-full relative flex-1 min-h-0 w-full overflow-hidden select-none"
         onPointerDown={handleStagePointerDown}
       >
         <canvas
@@ -1010,20 +973,35 @@ export const AdventureRunnerView: React.FC<AdventureRunnerViewProps> = ({
           aria-label={`Поляна ${levelNumber}: ${spec.title}`}
         />
 
-        {/* Верхняя панель внутри сцены: пауза и прогресс ворот */}
-        <div className="pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between gap-2 p-2 sm:p-3">
-          <button
-            type="button"
-            aria-label="Пауза"
-            data-testid="adventure-pause-btn"
-            onClick={() => setPauseState(true)}
-            disabled={ui.finished}
-            className="pointer-events-auto inline-flex h-10 w-10 items-center justify-center rounded-2xl border-2 border-[#e3c995] bg-white/90 text-slate-700 shadow-sm hover:bg-white disabled:opacity-50 cursor-pointer"
-          >
-            <Pause className="h-5 w-5" />
-          </button>
+        {/* Верхняя панель внутри сцены: назад, пауза, прогресс и компактные действия */}
+        <div className="pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between gap-2 p-2 pt-[max(0.5rem,env(safe-area-inset-top))] sm:p-3">
+          <div className="pointer-events-auto flex items-center gap-1.5">
+            <button
+              type="button"
+              aria-label="К тропе"
+              title="К тропе"
+              data-testid="adventure-exit-btn"
+              onClick={() => {
+                stopActiveSpeech();
+                callbacksRef.current.onExitTrail();
+              }}
+              className="inline-flex h-10 w-10 items-center justify-center rounded-2xl border-2 border-[#e3c995] bg-white/90 text-slate-700 shadow-sm hover:bg-white cursor-pointer"
+            >
+              <ArrowLeft className="h-5 w-5" />
+            </button>
+            <button
+              type="button"
+              aria-label="Пауза"
+              data-testid="adventure-pause-btn"
+              onClick={() => setPauseState(true)}
+              disabled={ui.finished}
+              className="inline-flex h-10 w-10 items-center justify-center rounded-2xl border-2 border-[#e3c995] bg-white/90 text-slate-700 shadow-sm hover:bg-white disabled:opacity-50 cursor-pointer"
+            >
+              <Pause className="h-5 w-5" />
+            </button>
+          </div>
           <div
-            className="pointer-events-none flex items-center gap-1.5 rounded-2xl border border-[#e3c995] bg-white/85 px-2.5 py-1.5 shadow-sm"
+            className="pointer-events-none mt-0.5 flex items-center gap-1 rounded-2xl border border-[#e3c995] bg-white/85 px-2 py-1.5 shadow-sm"
             data-testid="adventure-gate-progress"
             aria-label="Пройдено ворот знаний"
           >
@@ -1047,7 +1025,24 @@ export const AdventureRunnerView: React.FC<AdventureRunnerViewProps> = ({
               );
             })}
           </div>
-          <span className="h-10 w-10" aria-hidden />
+          <div className="pointer-events-auto flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={openLetterIntro}
+              data-testid="adventure-letter-intro-open"
+              aria-label={letterIntro.kind === 'letter' ? 'О букве' : 'О поляне'}
+              title={letterIntro.kind === 'letter' ? 'О букве' : 'О поляне'}
+              className="inline-flex h-10 w-10 items-center justify-center rounded-2xl border-2 border-[#e3c995] bg-white/90 text-amber-900 shadow-sm hover:bg-white cursor-pointer"
+            >
+              <BookOpen className="h-5 w-5" />
+            </button>
+            <div className="inline-flex h-10 items-center gap-1 rounded-2xl border-2 border-[#e3c995] bg-white/90 px-2.5 text-xs font-extrabold text-slate-800 shadow-sm whitespace-nowrap">
+              <span aria-hidden>🌰</span>
+              <span data-testid="adventure-acorns">
+                {ui.acorns}/{layout.totalAcorns}
+              </span>
+            </div>
+          </div>
         </div>
 
         {/* Подсказка к мосту-слиянию */}
@@ -1498,12 +1493,6 @@ export const AdventureRunnerView: React.FC<AdventureRunnerViewProps> = ({
           </div>
         )}
       </div>
-
-      <p className="text-center text-xs font-semibold text-slate-500">
-        {touchMode
-          ? 'Кнопки внизу — идти и прыгать. В лесных загадках прыгни в фонарик или к домику (или нажми на него), а на мосту-слиянии нажми на буквы.'
-          : '← → или A/D — идти, Пробел — прыжок. В лесных загадках прыгни в фонарик или к домику (можно щёлкнуть по нему), а в карточках выбирай стрелками и Enter.'}
-      </p>
 
       {introOpen && (
         <AdventureLetterIntro

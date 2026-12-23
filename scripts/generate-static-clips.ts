@@ -40,6 +40,7 @@ import { getLocalSpeechClipPath } from '../src/utils/speech';
 import { LOCAL_PHRASE_CLIPS } from '../src/utils/localSpeechManifest';
 import { PRAISE_PHRASES } from '../src/utils/praise';
 import { buildPilotLessonContent, PILOT_LESSON_COUNT } from '../src/engine/primerCourse';
+import { EXTRA_WORD_BANK } from '../src/engine/wordBank';
 import {
   PILOT_LETTER_IDS,
   pilotLetter,
@@ -710,6 +711,11 @@ function buildClipSpecs(): StaticClipSpec[] {
         registerPrimer(opt.audioText, 'word', 0.85, 'word');
       }
     }
+  }
+
+  // Тематический словарь новых слов для Букваря и игровых заданий.
+  for (const entry of EXTRA_WORD_BANK) {
+    registerPrimer(entry.word, 'word', 0.85, 'word');
   }
 
   // Чередующиеся короткие похвалы для игровых экранов.

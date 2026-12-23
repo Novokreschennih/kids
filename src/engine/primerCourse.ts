@@ -1,6 +1,7 @@
 import { IllustrationKey, PHONEMES, PhonemeUnit } from './curriculum';
 import type { PrimerPromptId } from './primerPrompts';
 import { getSeriesWordVisual } from './adventureSeries';
+import { getWordBankVisual, listReadableWordBank } from './wordBank';
 
 /**
  * Новый порядок знакомства с буквами: сначала семья и первые слова,
@@ -1075,6 +1076,8 @@ function capitalizeRuWord(word: string): string {
 
 function visualForWord(word: string): { label: string; emoji: string; iconKey?: IllustrationKey } {
   const key = word.trim().toLowerCase();
+  const bankVisual = getWordBankVisual(key);
+  if (bankVisual) return bankVisual;
   const seriesVisual = getSeriesWordVisual(key);
   if (seriesVisual) {
     return {
@@ -1111,7 +1114,8 @@ function pickWordDistractors(
   correct: string,
   count: number,
   targetLetter: string | null,
-  exclude: readonly string[] = []
+  exclude: readonly string[] = [],
+  preferredPool: readonly string[] = []
 ): string[] {
   const used = new Set([correct.toLowerCase(), ...exclude.map((w) => w.toLowerCase())]);
   const result: string[] = [];
@@ -1123,8 +1127,9 @@ function pickWordDistractors(
     used.add(key);
     result.push(word);
   };
-  for (const word of SERIES_DISTRACTOR_POOL) addIf(word, true);
-  for (const word of SERIES_DISTRACTOR_POOL) addIf(word, false);
+  const candidates = [...preferredPool, ...SERIES_DISTRACTOR_POOL];
+  for (const word of candidates) addIf(word, true);
+  for (const word of candidates) addIf(word, false);
   const fallback = ['дом', 'кот', 'луна', 'рыба', 'лиса', 'лес', 'мяч', 'зонт'];
   for (const word of fallback) addIf(word, false);
   return result;
@@ -1145,6 +1150,19 @@ function buildGeneratedLessonContent(
   const targetUpper = targetLetter?.toUpperCase() ?? null;
   const rawWords = spec.words.filter((w) => /^[А-ЯЁа-яё-]+$/u.test(w));
   const words = rawWords.length > 0 ? rawWords : spec.unlockedLetters.slice(-3);
+  const readableBankWords = listReadableWordBank(spec.unlockedLetters)
+    .map((entry) => entry.word)
+    .filter((word) => /^[А-ЯЁа-яё-]+$/u.test(word));
+  // Детерминированно перемешиваем доступные слова банка для каждого задания,
+  // чтобы в разных уроках мелькали разные картинки и слова, а не только первые в списке.
+  const bankPool = (salt: number) => {
+    const score = (word: string) => {
+      let hash = lessonNumber * 31 + salt * 17 + 7;
+      for (const char of word) hash = (hash * 33 + char.charCodeAt(0)) % 1_000_003;
+      return hash;
+    };
+    return [...readableBankWords].sort((a, b) => score(a) - score(b) || a.localeCompare(b));
+  };
   const startsCandidates = targetUpper
     ? words.filter((w) => w.toUpperCase().startsWith(targetUpper))
     : [];
@@ -1175,7 +1193,13 @@ function buildGeneratedLessonContent(
         ? `Какое слово начинается со звука «${targetPhoneme.soundCue}»?`
         : `В каком слове слышно звук «${targetPhoneme.soundCue}»?`
     : `Найди слово «${capitalizeRuWord(pictureFocusWord)}»`;
-  const warmupDistractors = pickWordDistractors(pictureFocusWord, 2, targetUpper);
+  const warmupDistractors = pickWordDistractors(
+    pictureFocusWord,
+    2,
+    targetUpper,
+    [],
+    bankPool(1)
+  );
   const warmupOptions = rotateForLesson(
     [
       buildPictureOption(`w${lessonNumber}_correct`, pictureFocusWord, true),
@@ -1279,7 +1303,13 @@ function buildGeneratedLessonContent(
 
   // ── Слова ──
   const correctWordUppercase = readingWord.toUpperCase();
-  const wordDistractors = pickWordDistractors(readingWord, 2, targetUpper);
+  const wordDistractors = pickWordDistractors(
+    readingWord,
+    2,
+    targetUpper,
+    [],
+    bankPool(2)
+  );
   const wordStep: PilotLessonStepContent['wordStep'] = {
     promptId: 'readWholeWord',
     title: `Прочитай слово «${correctWordUppercase}» и найди его`,
@@ -1329,7 +1359,8 @@ function buildGeneratedLessonContent(
     comprehensionCorrect,
     2,
     comprehensionHasTarget ? targetUpper : null,
-    sentenceTokens
+    sentenceTokens,
+    bankPool(3)
   );
   const comprehensionOptions = rotateForLesson(
     [
@@ -1365,7 +1396,13 @@ function buildGeneratedLessonContent(
 
   // ── Повторение ──
   const reviewWord = readingWord.toUpperCase();
-  const reviewDistractors = pickWordDistractors(readingWord, 2, targetUpper);
+  const reviewDistractors = pickWordDistractors(
+    readingWord,
+    2,
+    targetUpper,
+    [],
+    bankPool(4)
+  );
   const reviewChoices = rotateForLesson(
     [reviewWord, reviewDistractors[0].toUpperCase(), reviewDistractors[1].toUpperCase()],
     lessonNumber,

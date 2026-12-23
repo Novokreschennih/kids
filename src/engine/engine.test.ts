@@ -1,3 +1,5 @@
+import fs from 'node:fs';
+import path from 'node:path';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { AUDITORY_TASKS, PHONEMES, SENTENCES, STORIES, SYLLABLES, WORDS } from './curriculum';
@@ -35,6 +37,9 @@ import {
 } from './primerCourse';
 import { generateParentGateChallenge, verifyParentGateAnswer } from './parentGate';
 import { PRIMER_PROMPTS } from './primerPrompts';
+import { EXTRA_WORD_BANK } from './wordBank';
+import { ILLUSTRATION_IMAGE_MAP } from '../utils/illustrationMap';
+import { getLocalSpeechClipPath } from '../utils/speech';
 import {
   awardStepXp,
   buildAiContextFromState,
@@ -788,6 +793,44 @@ test('primer lessons 1-40 expose complete interactive steps with valid PRIMER_PR
   }
 
   assert.equal(buildPilotLessonContent(41), null);
+});
+
+test('word bank: every extra word has a watercolor card and local voice-over, and lessons use them widely', () => {
+  assert.ok(EXTRA_WORD_BANK.length >= 40);
+  assert.equal(new Set(EXTRA_WORD_BANK.map((entry) => entry.word)).size, EXTRA_WORD_BANK.length);
+  for (const entry of EXTRA_WORD_BANK) {
+    assert.ok(entry.label && entry.emoji, `word bank visual metadata for ${entry.word}`);
+    assert.ok(entry.illustrationKey, `illustration key for ${entry.word}`);
+    const imagePath = ILLUSTRATION_IMAGE_MAP[entry.illustrationKey];
+    assert.ok(imagePath, `image map entry for ${entry.word}`);
+    const imageFile = path.join(process.cwd(), imagePath!.replace(/^\//, ''));
+    assert.ok(fs.existsSync(imageFile), `image file for ${entry.word}: ${imageFile}`);
+    const clipPath = getLocalSpeechClipPath(entry.word, 'word');
+    assert.ok(clipPath, `local speech clip for ${entry.word}`);
+    assert.ok(fs.existsSync(path.join(process.cwd(), 'public', clipPath!.replace(/^\//, ''))), `clip file for ${entry.word}`);
+  }
+  assert.equal(ILLUSTRATION_IMAGE_MAP.forest, '/src/assets/images/word_card_forest.jpg');
+  assert.ok(fs.existsSync(path.join(process.cwd(), 'src/assets/images/word_card_forest.jpg')));
+
+  const bankWords = new Set(EXTRA_WORD_BANK.map((entry) => entry.word.toUpperCase()));
+  const usedBankWords = new Set<string>();
+  for (let n = 9; n <= 40; n++) {
+    const pilot = buildPilotLessonContent(n)!;
+    const optionLabels = [
+      ...pilot.warmup.options.map((option) => option.label),
+      ...pilot.wordStep.options.map((option) => option.label),
+      ...pilot.comprehensionStep.options.map((option) => option.text),
+      ...pilot.reviewStep.choices,
+    ];
+    for (const label of optionLabels) {
+      const upper = label.toUpperCase();
+      if (bankWords.has(upper)) usedBankWords.add(upper);
+    }
+  }
+  assert.ok(
+    usedBankWords.size >= 30,
+    `generated lessons should use at least 30 different bank words, got ${usedBankWords.size}`
+  );
 });
 
 test('prep lesson 1 keeps one focus sound and lesson 4 uses only introduced letters', () => {

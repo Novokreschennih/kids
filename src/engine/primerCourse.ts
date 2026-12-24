@@ -1064,8 +1064,6 @@ export interface PrimerLessonStep {
   label: string;
   accent: PrimerAccent;
   rounds: PrimerTaskRound[];
-  /** Обводка буквы на шаге «Буква»: показывается вместе с поиском буквы. */
-  trace?: PrimerLetterTraceRound;
 }
 
 export interface PilotLessonStepContent {
@@ -2273,58 +2271,93 @@ function buildSoundStep(base: PilotLessonBaseContent): PrimerLessonStep {
 function buildLetterStep(base: PilotLessonBaseContent): PrimerLessonStep {
   const n = base.lessonNumber;
   const letter = base.spec.targetLetter ?? base.letterStep.correctChoice;
-  const instruction = base.letterStep.instructionText;
   const phoneme =
     base.targetPhoneme ?? PHONEMES.find((unit) => unit.letter === letter) ?? null;
   const hasTrace = Boolean(base.spec.targetLetter && phoneme);
-  const rounds: PrimerTaskRound[] = [];
 
-  // На уроке с новой буквой обводка и поиск показываются одновременно,
-  // поэтому инструкция «Обведи букву … и найди её…» совпадает с экраном.
-  const findPromptText = hasTrace ? instruction : `Найди букву ${letter}`;
-  const findSpokenText = hasTrace ? instruction : base.letterStep.instructionText;
-  const findPromptId = hasTrace ? base.letterStep.promptId : 'findLetter';
+  const fallbackLetters = ['О', 'И', 'П', 'Н', 'С', 'А', 'Е', 'Т', 'Л', 'В', 'К', 'Р', 'У', 'Ы', 'Э', 'Я', 'Д', 'М', 'Б', 'Г', 'З', 'Ж', 'Х'];
+  const buildFindChoices = (raw: string[], salt: number): string[] => {
+    const choices = uniqueStrings([letter, ...raw]);
+    for (const extra of roundRotate(fallbackLetters, salt)) {
+      if (choices.length >= 3) break;
+      if (!choices.includes(extra)) choices.push(extra);
+    }
+    return roundRotate(choices.slice(0, 3), salt);
+  };
 
-  const firstChoices = roundRotate(base.letterStep.letterChoices, n);
-  if (firstChoices.includes(letter)) {
-    rounds.push({
-      kind: 'letter-find',
-      id: `l${n}_letter_0`,
-      promptId: findPromptId,
-      promptText: findPromptText,
-      spokenText: findSpokenText,
-      accent: 'rose',
-      choices: firstChoices,
-      correctChoice: letter,
-    });
-  }
-
-  const pair = getLetterRecognitionSeries(letter);
-  const fallbackPair: [string, string] = pair
-    ? [pair[0], pair[1]]
+  const recognitionPairRaw = getLetterRecognitionSeries(letter);
+  const recognitionPair: [string, string] = recognitionPairRaw
+    ? [recognitionPairRaw[0], recognitionPairRaw[1]]
     : letter === 'А'
       ? ['Л', 'О']
       : letter === 'О'
         ? ['А', 'С']
         : ['О', 'П'];
-  const secondChoicesRaw = [letter, fallbackPair[0], fallbackPair[1]];
-  for (const extra of ['М', 'П', 'И', 'С', 'Л']) {
-    if (secondChoicesRaw.length >= 3) break;
-    if (!secondChoicesRaw.includes(extra)) secondChoicesRaw.push(extra);
+  const secondChoices = buildFindChoices(
+    [letter, recognitionPair[0], recognitionPair[1]],
+    n + 2
+  );
+
+  const mirrorPair = phoneme?.mirrorPairs ?? [];
+  const usedSecond = new Set(secondChoices);
+  const extraPool = roundRotate(
+    uniqueStrings([
+      ...mirrorPair,
+      ...fallbackLetters,
+      ...base.letterStep.letterChoices,
+    ]),
+    n + 7
+  );
+  const thirdExtras: string[] = [];
+  for (const ch of extraPool) {
+    if (thirdExtras.length >= 2) break;
+    if (ch === letter || usedSecond.has(ch)) continue;
+    if (!thirdExtras.includes(ch)) thirdExtras.push(ch);
   }
-  const secondChoices = roundRotate(uniqueStrings(secondChoicesRaw), n + 2);
-  const firstChoiceKey = firstChoices.join('');
-  if (secondChoices.join('') !== firstChoiceKey) {
-    rounds.push({
-      kind: 'letter-find',
-      id: `l${n}_letter_1`,
-      promptId: findPromptId,
-      promptText: findPromptText,
-      spokenText: findSpokenText,
-      accent: 'rose',
-      choices: secondChoices,
-      correctChoice: letter,
-    });
+  for (const ch of extraPool) {
+    if (thirdExtras.length >= 2) break;
+    if (ch === letter || thirdExtras.includes(ch)) continue;
+    thirdExtras.push(ch);
+  }
+  const thirdChoices = buildFindChoices([letter, ...thirdExtras], n + 5);
+
+  const choiceSets = [
+    buildFindChoices(base.letterStep.letterChoices, n),
+    secondChoices,
+    thirdChoices,
+  ];
+
+  const makeFindRound = (index: number, choices: string[]): PrimerLetterFindRound => ({
+    kind: 'letter-find',
+    id: `l${n}_letter_find_${index}`,
+    promptId: 'findLetter',
+    promptText: `Найди букву ${letter}`,
+    accent: 'rose',
+    choices,
+    correctChoice: letter,
+  });
+
+  const makeTraceRound = (index: number): PrimerLetterTraceRound => ({
+    kind: 'letter-trace',
+    id: `l${n}_letter_trace_${index}`,
+    promptId: 'traceLetter',
+    promptText: `Обведи букву ${letter}`,
+    accent: 'rose',
+    phoneme: phoneme!,
+    focusWord: base.letterStep.soundFocusWord,
+  });
+
+  const rounds: PrimerTaskRound[] = [];
+  if (hasTrace) {
+    // Три пары «поиск → обводка»: одинаковое число повторов, каждый раз новая карточка.
+    for (let index = 0; index < 3; index++) {
+      rounds.push(makeFindRound(index + 1, choiceSets[index] ?? choiceSets[0]));
+      rounds.push(makeTraceRound(index + 1));
+    }
+  } else {
+    for (let index = 0; index < 3; index++) {
+      rounds.push(makeFindRound(index + 1, choiceSets[index] ?? choiceSets[0]));
+    }
   }
 
   return {
@@ -2333,17 +2366,6 @@ function buildLetterStep(base: PilotLessonBaseContent): PrimerLessonStep {
     label: 'Буква',
     accent: 'rose',
     rounds,
-    trace: hasTrace && phoneme
-      ? {
-          kind: 'letter-trace',
-          id: `l${n}_letter_trace`,
-          promptId: 'traceLetter',
-          promptText: `Обведи букву ${letter}`,
-          accent: 'rose',
-          phoneme,
-          focusWord: base.letterStep.soundFocusWord,
-        }
-      : undefined,
   };
 }
 

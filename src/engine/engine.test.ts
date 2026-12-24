@@ -938,38 +938,56 @@ test('all primer steps have varied multi-round tasks and reading text stays deco
   }
 });
 
-test('letter step keeps the tracing card on screen together with find rounds and matching voice prompt', () => {
+test('letter step alternates three find and three trace rounds with matching prompts and fresh choice sets', () => {
   for (let n = 1; n <= 40; n++) {
     const pilot = buildPilotLessonContent(n)!;
     const letterStep = pilot.steps.find((step) => step.id === 'letter')!;
     assert.ok(letterStep, `lesson ${n} letter step`);
-    assert.ok(
-      letterStep.rounds.every((round) => round.kind === 'letter-find'),
-      `lesson ${n} letter step rounds are find rounds`
-    );
     if (pilot.spec.targetLetter) {
-      assert.ok(letterStep.trace, `lesson ${n} shows the trace card immediately`);
-      assert.equal(letterStep.trace!.kind, 'letter-trace');
-      assert.equal(letterStep.trace!.phoneme.letter, pilot.spec.targetLetter);
-      for (const round of letterStep.rounds) {
-        if (round.kind === 'letter-find') {
-          assert.match(
-            (round.spokenText ?? '').toLowerCase(),
-            /обведи/,
-            `lesson ${n} combined letter prompt matches visible trace card`
-          );
-        }
+      assert.deepEqual(
+        letterStep.rounds.map((round) => round.kind),
+        [
+          'letter-find',
+          'letter-trace',
+          'letter-find',
+          'letter-trace',
+          'letter-find',
+          'letter-trace',
+        ],
+        `lesson ${n}: three find + three trace rounds alternating`
+      );
+      const findRounds = letterStep.rounds.filter((round) => round.kind === 'letter-find');
+      const traceRounds = letterStep.rounds.filter((round) => round.kind === 'letter-trace');
+      assert.equal(findRounds.length, 3);
+      assert.equal(traceRounds.length, 3);
+      assert.equal(
+        new Set(findRounds.map((round) => round.choices.join(''))).size,
+        3,
+        `lesson ${n}: each find round has a fresh set of letters`
+      );
+      for (const round of findRounds) {
+        assert.equal(round.promptId, 'findLetter');
+        assert.equal(round.promptText, `Найди букву ${pilot.spec.targetLetter}`);
+        assert.equal(round.spokenText, undefined);
+        assert.equal(round.choices.length, 3);
+        assert.equal(new Set(round.choices).size, 3);
+        assert.ok(round.choices.includes(pilot.spec.targetLetter!));
+      }
+      for (const round of traceRounds) {
+        assert.equal(round.promptId, 'traceLetter');
+        assert.equal(round.promptText, `Обведи букву ${pilot.spec.targetLetter}`);
+        assert.equal(round.spokenText, undefined);
+        assert.equal(round.phoneme.letter, pilot.spec.targetLetter);
       }
     } else {
-      assert.equal(letterStep.trace, undefined, `review lesson ${n} has no trace card`);
+      assert.equal(letterStep.rounds.length, 3, `review lesson ${n}: three find rounds`);
+      assert.ok(letterStep.rounds.every((round) => round.kind === 'letter-find'));
       for (const round of letterStep.rounds) {
-        if (round.kind === 'letter-find') {
-          assert.doesNotMatch(
-            (round.spokenText ?? '').toLowerCase(),
-            /обведи/,
-            `review lesson ${n} find prompt must not mention tracing`
-          );
-        }
+        assert.equal(round.promptId, 'findLetter');
+        assert.equal(round.spokenText, undefined);
+        assert.equal(round.choices.length, 3);
+        assert.equal(new Set(round.choices).size, 3);
+        assert.ok(round.choices.includes(round.correctChoice));
       }
     }
 

@@ -2008,3 +2008,87 @@
     font-size: 1rem !important;
   }
 }
+
+/* ── Заметное обновление карточки в шаге «Буква» ── */
+@keyframes primerCardRefresh {
+  0% {
+    opacity: 0;
+    transform: translateY(14px) scale(0.94);
+  }
+  55% {
+    opacity: 1;
+    transform: translateY(-2px) scale(1.015);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes primerProgressPop {
+  0% { transform: scale(0.75); opacity: 0.4; }
+  55% { transform: scale(1.12); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+@keyframes primerChoiceFound {
+  0% { transform: scale(1); }
+  45% { transform: scale(1.12); }
+  100% { transform: scale(1); }
+}
+
+.primer-round-stage {
+  animation: primerCardRefresh 360ms cubic-bezier(0.2, 0.85, 0.25, 1);
+}
+
+.primer-progress-counter {
+  display: inline-block;
+  animation: primerProgressPop 380ms ease;
+}
+
+.primer-letter-tile--correct {
+  position: relative;
+  border-color: #10b981 !important;
+  background: #ecfdf5 !important;
+  color: #047857 !important;
+  box-shadow: 0 0 0 4px rgba(16, 185, 129, 0.24), 0 8px 18px rgba(16, 185, 129, 0.16) !important;
+  animation: primerChoiceFound 430ms ease;
+}
+
+.primer-letter-tile--correct::after {
+  content: '✓';
+  position: absolute;
+  top: -0.45rem;
+  right: -0.35rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.45rem;
+  height: 1.45rem;
+  border-radius: 999px;
+  border: 2px solid #fff;
+  background: #10b981;
+  color: #fff;
+  font-family: 'Nunito', system-ui, sans-serif;
+  font-size: 0.85rem;
+  font-weight: 900;
+  line-height: 1;
+  box-shadow: 0 3px 8px rgba(5, 150, 105, 0.35);
+  pointer-events: none;
+}
+
+.quiet-animations .primer-round-stage,
+.quiet-animations .primer-progress-counter,
+.quiet-animations .primer-letter-tile--correct {
+  animation: none !important;
+}
+
+@media (orientation: landscape) and (max-height: 520px) {
+  .primer-letter-tile--correct::after {
+    width: 1.15rem !important;
+    height: 1.15rem !important;
+    font-size: 0.65rem !important;
+    top: -0.35rem !important;
+    right: -0.3rem !important;
+  }
+}

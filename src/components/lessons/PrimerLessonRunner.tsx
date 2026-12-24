@@ -100,6 +100,8 @@ export const PrimerLessonRunner: React.FC<PrimerLessonRunnerProps> = ({
   const [maxUnlockedStep, setMaxUnlockedStep] = useState(safeInitialStep);
   const [stepDone, setStepDone] = useState(false);
   const [roundIndex, setRoundIndex] = useState(0);
+  const [findDone, setFindDone] = useState(false);
+  const [traceDone, setTraceDone] = useState(false);
   const [roundResolved, setRoundResolved] = useState(false);
   const [wrongOptionId, setWrongOptionId] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<{ ok: boolean; text: string } | null>(null);
@@ -107,6 +109,8 @@ export const PrimerLessonRunner: React.FC<PrimerLessonRunnerProps> = ({
   const [lessonFinished, setLessonFinished] = useState(false);
   const [showConfetti, setShowConfetti] = useState(false);
   const roundTimerRef = useRef<number | null>(null);
+  const findDoneRef = useRef(false);
+  const traceDoneRef = useRef(false);
 
   const soundEnabled = state.settings.soundEnabled;
   const announcePraise = useCallback(() => {
@@ -150,6 +154,10 @@ export const PrimerLessonRunner: React.FC<PrimerLessonRunnerProps> = ({
 
   const resetStepLocalState = (nextStep: number, preserveUnlocked = true) => {
     clearRoundTimer();
+    findDoneRef.current = false;
+    traceDoneRef.current = false;
+    setFindDone(false);
+    setTraceDone(false);
     setStepIndex(nextStep);
     setRoundIndex(0);
     setRoundResolved(false);
@@ -235,6 +243,55 @@ export const PrimerLessonRunner: React.FC<PrimerLessonRunnerProps> = ({
         );
       }
     }, 720);
+  };
+
+  const handleCombinedFindCorrect = (choice: string) => {
+    if (roundResolved || findDone) return;
+    setRoundResolved(true);
+    setWrongOptionId(null);
+    setFeedback({ ok: true, text: `Верно! Это буква ${choice}.` });
+    playUiChime('success');
+    announcePraise();
+    onAttempt({
+      itemId: `letter-${choice}`,
+      label: choice,
+      level,
+      isCorrect: true,
+      responseMs: 1200,
+    });
+
+    clearRoundTimer();
+    const nextFind = safeRoundIndex + 1;
+    const allFindDone = nextFind >= rounds.length;
+    roundTimerRef.current = window.setTimeout(() => {
+      roundTimerRef.current = null;
+      setRoundResolved(false);
+      setWrongOptionId(null);
+      setFeedback(null);
+      if (!allFindDone) {
+        setRoundIndex(nextFind);
+      } else {
+        findDoneRef.current = true;
+        setFindDone(true);
+        if (traceDoneRef.current) markCurrentStepDone();
+      }
+    }, 720);
+  };
+
+  const handleCombinedTraceDone = (phoneme: NonNullable<PrimerLessonStep['trace']>['phoneme']) => {
+    if (traceDoneRef.current) return;
+    traceDoneRef.current = true;
+    setTraceDone(true);
+    setWrongOptionId(null);
+    playUiChime('success');
+    onAttempt({
+      itemId: phoneme.id,
+      label: phoneme.letter,
+      level: 1,
+      isCorrect: true,
+      responseMs: 1500,
+    });
+    if (findDoneRef.current) markCurrentStepDone();
   };
 
   const openIntro = () => {
@@ -449,6 +506,17 @@ export const PrimerLessonRunner: React.FC<PrimerLessonRunnerProps> = ({
 
       case 'letter-find':
         return (
+          <div className="primer-letter-find-round space-y-2">
+            {currentStep?.id !== 'letter' && (
+              <div className="primer-letter-target-preview mx-auto flex w-fit items-center gap-2 rounded-2xl border-2 border-rose-200 bg-white/90 px-3 py-1 shadow-xs">
+                <span className="text-[11px] font-extrabold uppercase tracking-wide text-slate-500">
+                  Найди букву
+                </span>
+                <span className="font-display text-xl font-black leading-none text-rose-700">
+                  {round.correctChoice}
+                </span>
+              </div>
+            )}
           <div className="primer-letter-grid grid grid-cols-3 gap-2.5 sm:gap-3.5">
             {round.choices.map((choice, index) => {
               const isWrong = wrongOptionId === `letter-${choice}`;
@@ -482,6 +550,7 @@ export const PrimerLessonRunner: React.FC<PrimerLessonRunnerProps> = ({
                 </button>
               );
             })}
+          </div>
           </div>
         );
 
@@ -694,6 +763,114 @@ export const PrimerLessonRunner: React.FC<PrimerLessonRunnerProps> = ({
     }
   };
 
+  const isCombinedLetterStep = currentStep?.id === 'letter' && Boolean(currentStep.trace);
+
+  const renderCombinedLetterStep = (step: PrimerLessonStep, round: PrimerTaskRound) => {
+    if (round.kind !== 'letter-find' || !step.trace) return null;
+    const trace = step.trace;
+    const letter = trace.phoneme.letter;
+    const solved = roundResolved || stepDone;
+    return (
+      <div className="primer-letter-layout primer-letter-combined grid grid-cols-1 md:grid-cols-2 gap-3 items-start">
+        <div className="primer-trace-info primer-letter-find-left rounded-3xl border-2 border-rose-200 bg-rose-50/55 p-3 space-y-2.5 text-center">
+          <div className="flex items-center justify-center gap-4">
+            <span className="inline-flex h-24 w-24 items-center justify-center rounded-3xl border-4 border-rose-300 bg-white font-display text-6xl font-black text-rose-600 shadow-sm">
+              {letter}
+            </span>
+            <div className="text-left space-y-1">
+              <div className="text-xs font-bold uppercase text-slate-500">Пример слова</div>
+              <div className="font-display text-xl font-black text-slate-900">
+                {trace.focusWord.emoji} {trace.focusWord.label}
+              </div>
+              <button
+                type="button"
+                onClick={() =>
+                  speakRussian(trace.phoneme.soundCue, soundEnabled, 0.85, 'phoneme')
+                }
+                data-testid="primer-play-sound-btn"
+                className="btn-toy inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-sky-500 px-3.5 py-2 text-xs font-extrabold text-white border-b-2 border-sky-700 hover:bg-sky-600 cursor-pointer"
+              >
+                <Volume2 className="h-4 w-4" />
+                Послушать звук
+              </button>
+            </div>
+          </div>
+
+          {findDone ? (
+            <div className="primer-letter-found rounded-xl border border-emerald-300 bg-emerald-50 px-2 py-1.5 text-xs font-extrabold text-emerald-800">
+              ✓ Все буквы {letter} найдены
+            </div>
+          ) : (
+            <div className="primer-letter-find-block space-y-2 text-left">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-extrabold uppercase tracking-wide text-slate-600">
+                  Найди букву {letter}:
+                </span>
+                <span className="text-[11px] font-extrabold text-rose-700">
+                  {safeRoundIndex + 1} из {rounds.length}
+                </span>
+              </div>
+              <div className="primer-letter-grid primer-letter-grid--inline grid grid-cols-3 gap-2">
+                {round.choices.map((choice, index) => {
+                  const isWrong = wrongOptionId === `letter-${choice}`;
+                  const isCorrect = solved && choice === round.correctChoice;
+                  return (
+                    <button
+                      key={choice}
+                      type="button"
+                      data-testid={`primer-letter-choice-${choice}`}
+                      onClick={() => {
+                        if (choice === round.correctChoice) {
+                          handleCombinedFindCorrect(choice);
+                        } else {
+                          failRound(`letter-${choice}`, choice, `letter-${choice}`);
+                        }
+                      }}
+                      className={`primer-letter-tile btn-toy flex min-h-[3.25rem] items-center justify-center rounded-2xl border-2 border-b-4 bg-white font-display text-2xl font-black text-slate-900 shadow-sm hover:-translate-y-0.5 cursor-pointer ${
+                        isCorrect
+                          ? 'border-emerald-500 bg-emerald-50 text-emerald-800'
+                          : isWrong
+                            ? 'primer-option-wrong border-amber-400 bg-amber-50'
+                            : index === 0
+                              ? 'border-rose-200 text-rose-700'
+                              : index === 1
+                                ? 'border-sky-200 text-sky-700'
+                                : 'border-amber-200 text-amber-700'
+                      }`}
+                    >
+                      {choice}
+                    </button>
+                  );
+                })}
+              </div>
+              {feedback && (
+                <div
+                  role="status"
+                  className={`primer-letter-find-feedback rounded-xl border px-2 py-1 text-[11px] font-bold ${
+                    feedback.ok
+                      ? 'border-emerald-300 bg-emerald-50 text-emerald-900'
+                      : 'border-amber-300 bg-amber-50 text-amber-950'
+                  }`}
+                >
+                  {feedback.text}
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+
+        <div className="primer-trace-canvas">
+          <LetterTraceCanvas
+            key={`trace-${lessonNumber}-${stepIndex}`}
+            unit={trace.phoneme}
+            soundEnabled={soundEnabled}
+            onTraced={() => handleCombinedTraceDone(trace.phoneme)}
+          />
+        </div>
+      </div>
+    );
+  };
+
   const roundIsSolved = roundResolved || stepDone;
 
   return (
@@ -789,7 +966,11 @@ export const PrimerLessonRunner: React.FC<PrimerLessonRunnerProps> = ({
               <div
                 className="primer-round-progress flex items-center justify-center gap-2 py-0.5"
                 data-testid="primer-round-progress"
-                aria-label={`Задание ${safeRoundIndex + 1} из ${rounds.length}`}
+                aria-label={
+                  isCombinedLetterStep
+                    ? `Найди букву: ${findDone ? rounds.length : safeRoundIndex + 1} из ${rounds.length}, обводка: ${traceDone ? 'готова' : 'нет'}`
+                    : `Задание ${safeRoundIndex + 1} из ${rounds.length}`
+                }
               >
                 <span className="text-xl" aria-hidden>
                   {STEP_EMOJI[currentStep.id]}
@@ -799,8 +980,11 @@ export const PrimerLessonRunner: React.FC<PrimerLessonRunnerProps> = ({
                 </span>
                 <span className="flex items-center gap-1" aria-hidden>
                   {rounds.map((round, idx) => {
-                    const done = idx < safeRoundIndex || (idx === safeRoundIndex && roundIsSolved);
-                    const current = idx === safeRoundIndex;
+                    const done =
+                      idx < safeRoundIndex ||
+                      (idx === safeRoundIndex && roundIsSolved) ||
+                      findDone;
+                    const current = idx === safeRoundIndex && !findDone;
                     return (
                       <span
                         key={round.id}
@@ -810,9 +994,23 @@ export const PrimerLessonRunner: React.FC<PrimerLessonRunnerProps> = ({
                       />
                     );
                   })}
+                  {isCombinedLetterStep && (
+                    <span
+                      className={`primer-round-dot ${
+                        traceDone ? 'is-done' : 'is-current'
+                      }`}
+                      data-testid="primer-trace-progress-dot"
+                    />
+                  )}
                 </span>
                 <span className="text-[11px] font-extrabold text-slate-500 sm:text-xs">
-                  {safeRoundIndex + 1} из {rounds.length}
+                  {isCombinedLetterStep
+                    ? findDone
+                      ? traceDone
+                        ? 'Буква готова'
+                        : 'Осталась обводка'
+                      : `Поиск ${safeRoundIndex + 1} из ${rounds.length}`
+                    : `${safeRoundIndex + 1} из ${rounds.length}`}
                 </span>
               </div>
 
@@ -820,7 +1018,9 @@ export const PrimerLessonRunner: React.FC<PrimerLessonRunnerProps> = ({
                 promptId={currentRound.promptId}
                 autoPlayKey={
                   !introOpen && state.settings.autoPlayLessonIntro
-                    ? `${lessonNumber}:${stepIndex}:${safeRoundIndex}:${currentRound.id}`
+                    ? isCombinedLetterStep
+                      ? `${lessonNumber}:${stepIndex}:combined-letter`
+                      : `${lessonNumber}:${stepIndex}:${safeRoundIndex}:${currentRound.id}`
                     : undefined
                 }
                 spokenText={currentRound.spokenText}
@@ -828,25 +1028,31 @@ export const PrimerLessonRunner: React.FC<PrimerLessonRunnerProps> = ({
                 soundEnabled={soundEnabled}
               />
 
-              <div
-                className={`primer-round-stage primer-round-stage--${currentRound.kind} ${
-                  safeRoundIndex % 2 === 1 ? 'primer-round-alt' : ''
-                }`}
-              >
-                {renderRound(currentRound)}
-              </div>
+              {isCombinedLetterStep ? (
+                renderCombinedLetterStep(currentStep, currentRound)
+              ) : (
+                <>
+                  <div
+                    className={`primer-round-stage primer-round-stage--${currentRound.kind} ${
+                      safeRoundIndex % 2 === 1 ? 'primer-round-alt' : ''
+                    }`}
+                  >
+                    {renderRound(currentRound)}
+                  </div>
 
-              {feedback && (
-                <div
-                  role="status"
-                  className={`primer-feedback rounded-2xl border px-4 py-2 text-sm font-bold ${
-                    feedback.ok
-                      ? 'border-emerald-300 bg-emerald-50 text-emerald-900'
-                      : 'border-amber-300 bg-amber-50 text-amber-950'
-                  }`}
-                >
-                  {feedback.text}
-                </div>
+                  {feedback && (
+                    <div
+                      role="status"
+                      className={`primer-feedback rounded-2xl border px-4 py-2 text-sm font-bold ${
+                        feedback.ok
+                          ? 'border-emerald-300 bg-emerald-50 text-emerald-900'
+                          : 'border-amber-300 bg-amber-50 text-amber-950'
+                      }`}
+                    >
+                      {feedback.text}
+                    </div>
+                  )}
+                </>
               )}
             </div>
           )}

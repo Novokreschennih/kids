@@ -938,6 +938,54 @@ test('all primer steps have varied multi-round tasks and reading text stays deco
   }
 });
 
+test('letter step keeps the tracing card on screen together with find rounds and matching voice prompt', () => {
+  for (let n = 1; n <= 40; n++) {
+    const pilot = buildPilotLessonContent(n)!;
+    const letterStep = pilot.steps.find((step) => step.id === 'letter')!;
+    assert.ok(letterStep, `lesson ${n} letter step`);
+    assert.ok(
+      letterStep.rounds.every((round) => round.kind === 'letter-find'),
+      `lesson ${n} letter step rounds are find rounds`
+    );
+    if (pilot.spec.targetLetter) {
+      assert.ok(letterStep.trace, `lesson ${n} shows the trace card immediately`);
+      assert.equal(letterStep.trace!.kind, 'letter-trace');
+      assert.equal(letterStep.trace!.phoneme.letter, pilot.spec.targetLetter);
+      for (const round of letterStep.rounds) {
+        if (round.kind === 'letter-find') {
+          assert.match(
+            (round.spokenText ?? '').toLowerCase(),
+            /обведи/,
+            `lesson ${n} combined letter prompt matches visible trace card`
+          );
+        }
+      }
+    } else {
+      assert.equal(letterStep.trace, undefined, `review lesson ${n} has no trace card`);
+      for (const round of letterStep.rounds) {
+        if (round.kind === 'letter-find') {
+          assert.doesNotMatch(
+            (round.spokenText ?? '').toLowerCase(),
+            /обведи/,
+            `review lesson ${n} find prompt must not mention tracing`
+          );
+        }
+      }
+    }
+
+    const reviewStep = pilot.steps.find((step) => step.id === 'review')!;
+    for (const round of reviewStep.rounds) {
+      if (round.kind === 'letter-find') {
+        assert.doesNotMatch(
+          (round.spokenText ?? '').toLowerCase(),
+          /обведи/,
+          `lesson ${n} review find round must not mention tracing`
+        );
+      }
+    }
+  }
+});
+
 test('primerCourse state backfills safely for legacy states and completes lessons idempotently', () => {
   const fresh = createInitialLearnerState(10_000);
   assert.equal(fresh.primerCourse.courseVersion, 3);

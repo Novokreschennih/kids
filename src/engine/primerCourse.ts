@@ -1064,6 +1064,8 @@ export interface PrimerLessonStep {
   label: string;
   accent: PrimerAccent;
   rounds: PrimerTaskRound[];
+  /** Обводка буквы на шаге «Буква»: показывается вместе с поиском буквы. */
+  trace?: PrimerLetterTraceRound;
 }
 
 export interface PilotLessonStepContent {
@@ -2272,16 +2274,25 @@ function buildLetterStep(base: PilotLessonBaseContent): PrimerLessonStep {
   const n = base.lessonNumber;
   const letter = base.spec.targetLetter ?? base.letterStep.correctChoice;
   const instruction = base.letterStep.instructionText;
+  const phoneme =
+    base.targetPhoneme ?? PHONEMES.find((unit) => unit.letter === letter) ?? null;
+  const hasTrace = Boolean(base.spec.targetLetter && phoneme);
   const rounds: PrimerTaskRound[] = [];
+
+  // На уроке с новой буквой обводка и поиск показываются одновременно,
+  // поэтому инструкция «Обведи букву … и найди её…» совпадает с экраном.
+  const findPromptText = hasTrace ? instruction : `Найди букву ${letter}`;
+  const findSpokenText = hasTrace ? instruction : base.letterStep.instructionText;
+  const findPromptId = hasTrace ? base.letterStep.promptId : 'findLetter';
 
   const firstChoices = roundRotate(base.letterStep.letterChoices, n);
   if (firstChoices.includes(letter)) {
     rounds.push({
       kind: 'letter-find',
       id: `l${n}_letter_0`,
-      promptId: base.letterStep.findPromptId,
-      promptText: `Найди букву ${letter}`,
-      spokenText: instruction,
+      promptId: findPromptId,
+      promptText: findPromptText,
+      spokenText: findSpokenText,
       accent: 'rose',
       choices: firstChoices,
       correctChoice: letter,
@@ -2307,26 +2318,12 @@ function buildLetterStep(base: PilotLessonBaseContent): PrimerLessonStep {
     rounds.push({
       kind: 'letter-find',
       id: `l${n}_letter_1`,
-      promptId: 'findLetter',
-      promptText: `Найди букву ${letter}`,
-      spokenText: instruction,
+      promptId: findPromptId,
+      promptText: findPromptText,
+      spokenText: findSpokenText,
       accent: 'rose',
       choices: secondChoices,
       correctChoice: letter,
-    });
-  }
-
-  const phoneme =
-    base.targetPhoneme ?? PHONEMES.find((unit) => unit.letter === letter) ?? null;
-  if (base.spec.targetLetter && phoneme) {
-    rounds.push({
-      kind: 'letter-trace',
-      id: `l${n}_letter_trace`,
-      promptId: 'traceLetter',
-      promptText: `Обведи букву ${letter}`,
-      accent: 'rose',
-      phoneme,
-      focusWord: base.letterStep.soundFocusWord,
     });
   }
 
@@ -2336,6 +2333,17 @@ function buildLetterStep(base: PilotLessonBaseContent): PrimerLessonStep {
     label: 'Буква',
     accent: 'rose',
     rounds,
+    trace: hasTrace && phoneme
+      ? {
+          kind: 'letter-trace',
+          id: `l${n}_letter_trace`,
+          promptId: 'traceLetter',
+          promptText: `Обведи букву ${letter}`,
+          accent: 'rose',
+          phoneme,
+          focusWord: base.letterStep.soundFocusWord,
+        }
+      : undefined,
   };
 }
 
@@ -2713,7 +2721,6 @@ function buildReviewStep(base: PilotLessonBaseContent): PrimerLessonStep {
     id: `l${n}_review_1`,
     promptId: 'findLetter',
     promptText: `Найди букву ${letter}`,
-    spokenText: base.letterStep.instructionText,
     accent: 'rose',
     choices: letterChoices,
     correctChoice: letter,

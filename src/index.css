@@ -1972,3 +1972,39 @@
     padding-top: 0.22rem !important;
   }
 }
+
+/* Карточка «Буква»: обводка и поиск буквы всегда на одном экране */
+@media (orientation: landscape) and (max-height: 520px) {
+  .primer-runner-card .primer-letter-combined .primer-trace-info {
+    padding: 0.24rem 0.35rem !important;
+    gap: 0.2rem !important;
+  }
+  .primer-runner-card .primer-letter-combined .primer-trace-info > * + * {
+    margin-top: 0.2rem !important;
+  }
+  .primer-runner-card .primer-letter-combined .primer-letter-find-block > * + * {
+    margin-top: 0.18rem !important;
+  }
+  .primer-runner-card .primer-letter-combined .primer-letter-tile {
+    min-height: 2.45rem !important;
+    font-size: 1.45rem !important;
+    border-radius: 0.75rem !important;
+    border-width: 2px !important;
+    border-bottom-width: 3px !important;
+  }
+  .primer-runner-card .primer-letter-combined .primer-letter-find-feedback {
+    padding: 0.08rem 0.35rem !important;
+    font-size: 0.58rem !important;
+  }
+  .primer-runner-card .primer-letter-target-preview {
+    padding: 0.12rem 0.5rem !important;
+    gap: 0.35rem !important;
+    border-radius: 0.7rem !important;
+  }
+  .primer-runner-card .primer-letter-target-preview span:first-child {
+    font-size: 0.58rem !important;
+  }
+  .primer-runner-card .primer-letter-target-preview span:last-child {
+    font-size: 1rem !important;
+  }
+}

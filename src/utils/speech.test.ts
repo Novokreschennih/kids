@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import {
@@ -561,6 +562,20 @@ test('all repeated curriculum prompts, words, sentences, stories, and UI feedbac
   for (const clipPath of Object.values(LOCAL_PHRASE_CLIPS)) {
     const filePath = fileURLToPath(new URL(`../../public${clipPath}`, import.meta.url));
     assert.ok(existsSync(filePath), `Missing bundled MP3 clip: ${filePath}`);
+  }
+});
+
+test('letter intro clip names are content-versioned by their spoken text', () => {
+  // Клипы вступлений кэшируются браузером и service worker по URL. Если текст
+  // меняется, имя файла тоже должно измениться, иначе старое аудио останется
+  // у пользователей с прежним кэшем.
+  for (const [text, clipPath] of Object.entries(LOCAL_PHRASE_CLIPS)) {
+    if (!clipPath.includes('/clips/lintro_')) continue;
+    const expected = `lintro_${createHash('sha1').update(text.trim().toLowerCase()).digest('hex').slice(0, 10)}.mp3`;
+    assert.ok(
+      clipPath.endsWith(`/${expected}`),
+      `Letter intro clip URL must match its text hash: expected ${expected}, got ${clipPath}`
+    );
   }
 });
 

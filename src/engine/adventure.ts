@@ -3,6 +3,8 @@ import {
   buildPilotLessonContent,
   getLegacyPrimerLetterForLesson,
   getPrimerLesson,
+  highestUnlockedPilotLesson,
+  PILOT_LESSON_COUNT,
   type PilotPictureOption,
   type PrimerLessonSpec,
 } from './primerCourse';
@@ -1902,6 +1904,24 @@ export function getEffectiveAdventureCompletedLevels(
     if (Number.isInteger(n) && n >= 1 && n <= ADVENTURE_LEVEL_COUNT) result.add(n);
   }
   return [...result].sort((a, b) => a - b);
+}
+
+/**
+ * Следующий урок Букваря для продолжения цепочки «урок → игра → урок».
+ * Возвращает null, когда все 40 уроков уже пройдены.
+ */
+export function getNextPrimerLessonNumber(
+  primerCompletedLessons: readonly number[]
+): number | null {
+  const completed = Array.from(
+    new Set(
+      primerCompletedLessons.filter(
+        (n) => Number.isInteger(n) && n >= 1 && n <= PILOT_LESSON_COUNT
+      )
+    )
+  );
+  if (completed.length >= PILOT_LESSON_COUNT) return null;
+  return highestUnlockedPilotLesson(completed, PILOT_LESSON_COUNT);
 }
 
 /** Последовательная разблокировка полян: следующая открывается после предыдущей. */

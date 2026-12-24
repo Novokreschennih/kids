@@ -20,6 +20,7 @@ import {
   getChapterForLevel,
   getCorrectOption,
   getEffectiveAdventureCompletedLevels,
+  getNextPrimerLessonNumber,
   highestUnlockedAdventureLevel,
   isAdventureLevelUnlocked,
   isChapterFinalLevel,
@@ -201,6 +202,20 @@ test('adventure content: reading gates use only letters unlocked in the primer l
   assert.ok(labels3.includes('МАМА'));
   assert.ok(listAdventureReadingLabels(getAdventureLevel(4)!).includes('ПАПА'));
   assert.ok(listAdventureReadingLabels(getAdventureLevel(8)!).includes('ДОМ'));
+});
+
+test('adventure chain helper picks the next Primer lesson and null after all 40', () => {
+  assert.equal(getNextPrimerLessonNumber([]), 1);
+  assert.equal(getNextPrimerLessonNumber([1, 2]), 3);
+  assert.equal(getNextPrimerLessonNumber([1, 2, 4]), 3);
+  assert.equal(
+    getNextPrimerLessonNumber(Array.from({ length: 39 }, (_, i) => i + 1)),
+    40
+  );
+  assert.equal(
+    getNextPrimerLessonNumber(Array.from({ length: 40 }, (_, i) => i + 1)),
+    null
+  );
 });
 
 test('adventure unlock sequence and stars', () => {

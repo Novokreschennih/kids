@@ -6,6 +6,7 @@ import {
   ADVENTURE_LEVELS,
   getChapterForLevel,
   getEffectiveAdventureCompletedLevels,
+  getNextPrimerLessonNumber,
   highestUnlockedAdventureLevel,
   isAdventureLevelUnlocked,
 } from '../engine/adventure';
@@ -36,6 +37,8 @@ interface AdventureViewProps {
       review?: AdventureReviewResult;
     }
   ) => void;
+  /** Перейти к следующему уроку Букваря после победы на поляне. */
+  onOpenPrimerLesson?: (lessonNumber: number) => void;
   onBackToMap: () => void;
 }
 
@@ -43,6 +46,7 @@ export const AdventureView: React.FC<AdventureViewProps> = ({
   state,
   initialLevelNumber = null,
   onCompleteLevel,
+  onOpenPrimerLesson,
   onBackToMap,
 }) => {
   const progress = normalizeAdventureProgress(state.adventure);
@@ -51,6 +55,10 @@ export const AdventureView: React.FC<AdventureViewProps> = ({
     (n) => Number.isInteger(n) && n >= 1 && n <= ADVENTURE_LEVEL_COUNT
   );
   const effectiveCompleted = getEffectiveAdventureCompletedLevels(completed, primerCompleted);
+  const nextPrimerLessonNumber = getNextPrimerLessonNumber(primerCompleted);
+  const allAdventureDone =
+    new Set(completed.filter((n) => Number.isInteger(n) && n >= 1 && n <= ADVENTURE_LEVEL_COUNT)).size >=
+    ADVENTURE_LEVEL_COUNT;
   const totals = getAdventureTotals(progress);
   const highestUnlocked = highestUnlockedAdventureLevel(effectiveCompleted);
   const currentLevelNumber = progress.currentLevelNumber;
@@ -109,6 +117,9 @@ export const AdventureView: React.FC<AdventureViewProps> = ({
         }}
         onExitToMap={onBackToMap}
         onPlayLevel={startLevel}
+        nextPrimerLessonNumber={nextPrimerLessonNumber}
+        allAdventureDone={allAdventureDone}
+        onOpenPrimerLesson={onOpenPrimerLesson}
       />
     );
   }

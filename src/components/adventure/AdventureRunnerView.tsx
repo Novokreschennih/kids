@@ -93,6 +93,12 @@ interface AdventureRunnerViewProps {
   onExitToMap: () => void;
   /** Запустить поляну (повтор или следующую). */
   onPlayLevel: (levelNumber: number) => void;
+  /** Следующий урок Букваря для продолжения цепочки; null — Букварь уже пройден. */
+  nextPrimerLessonNumber?: number | null;
+  /** Все ли 40 полян уже пройдены (для финального экрана). */
+  allAdventureDone?: boolean;
+  /** Перейти к следующему уроку Букваря после победы на поляне. */
+  onOpenPrimerLesson?: (lessonNumber: number) => void;
 }
 
 interface RunnerUi {
@@ -141,6 +147,9 @@ export const AdventureRunnerView: React.FC<AdventureRunnerViewProps> = ({
   onExitTrail,
   onExitToMap,
   onPlayLevel,
+  nextPrimerLessonNumber = null,
+  allAdventureDone = false,
+  onOpenPrimerLesson,
 }) => {
   // Фиксируем «лесное эхо» на старте забега: завершение поляны обновляет прогресс,
   // но не должно пересоздавать текущую симуляцию и исчезать с экрана итогов.
@@ -209,8 +218,24 @@ export const AdventureRunnerView: React.FC<AdventureRunnerViewProps> = ({
   soundEnabledRef.current = soundEnabled;
   const quietRef = useRef(quietAnimations);
   quietRef.current = quietAnimations;
-  const callbacksRef = useRef({ onCompleteLevel, onExitTrail, onExitToMap, onPlayLevel, hasNextLevel });
-  callbacksRef.current = { onCompleteLevel, onExitTrail, onExitToMap, onPlayLevel, hasNextLevel };
+  const callbacksRef = useRef({
+    onCompleteLevel,
+    onExitTrail,
+    onExitToMap,
+    onPlayLevel,
+    hasNextLevel,
+    nextPrimerLessonNumber,
+    onOpenPrimerLesson,
+  });
+  callbacksRef.current = {
+    onCompleteLevel,
+    onExitTrail,
+    onExitToMap,
+    onPlayLevel,
+    hasNextLevel,
+    nextPrimerLessonNumber,
+    onOpenPrimerLesson,
+  };
   highlightRef.current = highlight;
 
   const activeInfo = ui.activeGateIndex >= 0 ? {
@@ -833,8 +858,16 @@ export const AdventureRunnerView: React.FC<AdventureRunnerViewProps> = ({
           if (current.finished) {
             e.preventDefault();
             stopActiveSpeech();
-            if (callbacksRef.current.hasNextLevel) callbacksRef.current.onPlayLevel(levelNumber + 1);
-            else callbacksRef.current.onExitTrail();
+            const nextLesson = callbacksRef.current.nextPrimerLessonNumber;
+            if (typeof nextLesson === 'number' && callbacksRef.current.onOpenPrimerLesson) {
+              callbacksRef.current.onOpenPrimerLesson(nextLesson);
+            } else if (nextLesson === null && callbacksRef.current.onOpenPrimerLesson) {
+              callbacksRef.current.onExitToMap();
+            } else if (callbacksRef.current.hasNextLevel) {
+              callbacksRef.current.onPlayLevel(levelNumber + 1);
+            } else {
+              callbacksRef.current.onExitTrail();
+            }
           }
           break;
         default:
@@ -1454,7 +1487,49 @@ export const AdventureRunnerView: React.FC<AdventureRunnerViewProps> = ({
                 </p>
               )}
               <div className="adv-finish-actions flex flex-col gap-2 pt-1">
-                {hasNextLevel && (
+                {typeof nextPrimerLessonNumber === 'number' && onOpenPrimerLesson ? (
+                  <button
+                    type="button"
+                    data-testid="adventure-next-btn"
+                    onClick={() => {
+                      stopActiveSpeech();
+                      callbacksRef.current.onOpenPrimerLesson?.(nextPrimerLessonNumber);
+                    }}
+                    className="btn-toy inline-flex min-h-14 items-center justify-center gap-2 rounded-2xl border-b-4 border-sky-700 bg-sky-500 px-5 py-2 font-display text-base font-black text-white hover:bg-sky-600 cursor-pointer"
+                  >
+                    <span className="flex flex-col items-start leading-tight">
+                      <span className="inline-flex items-center gap-1.5">
+                        Дальше
+                        <ChevronRight className="h-5 w-5" />
+                      </span>
+                      <span className="text-[11px] font-extrabold text-sky-50/95">
+                        Урок {nextPrimerLessonNumber} в Букваре
+                      </span>
+                    </span>
+                  </button>
+                ) : nextPrimerLessonNumber === null && onOpenPrimerLesson ? (
+                  <>
+                    <div
+                      className="rounded-2xl border-2 border-emerald-300 bg-emerald-50 px-3 py-2 text-center text-xs font-extrabold leading-snug text-emerald-900"
+                      data-testid="adventure-final-banner"
+                    >
+                      {allAdventureDone
+                        ? '🎉 Букварь и все 40 полян пройдены!'
+                        : '📖 Букварь пройден! Осталось пройти поляны.'}
+                    </div>
+                    <button
+                      type="button"
+                      data-testid="adventure-final-home-btn"
+                      onClick={() => {
+                        stopActiveSpeech();
+                        callbacksRef.current.onExitToMap();
+                      }}
+                      className="btn-toy inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl border-b-4 border-sky-700 bg-sky-500 px-5 py-2 font-display text-base font-black text-white hover:bg-sky-600 cursor-pointer"
+                    >
+                      На карту
+                    </button>
+                  </>
+                ) : hasNextLevel ? (
                   <button
                     type="button"
                     data-testid="adventure-next-btn"
@@ -1467,7 +1542,7 @@ export const AdventureRunnerView: React.FC<AdventureRunnerViewProps> = ({
                     Следующая поляна
                     <ChevronRight className="h-4 w-4" />
                   </button>
-                )}
+                ) : null}
                 <button
                   type="button"
                   data-testid="adventure-replay-btn"

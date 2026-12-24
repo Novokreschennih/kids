@@ -695,6 +695,7 @@ export default function App() {
             state={state}
             initialLevelNumber={adventureInitialLevel}
             onCompleteLevel={handleCompleteAdventureLevel}
+            onOpenPrimerLesson={(lessonNumber) => handleOpenPrimerCourse(lessonNumber)}
             onBackToMap={() => {
               setAdventureInitialLevel(null);
               scrollPageToTop();

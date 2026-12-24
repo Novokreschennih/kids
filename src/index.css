@@ -2173,3 +2173,30 @@
     height: 0.8rem !important;
   }
 }
+
+/* Кнопки цепочки «урок → игра → урок» на горизонтальном телефоне */
+@media (orientation: landscape) and (max-height: 520px) {
+  .primer-complete-card > div:nth-child(3) [data-testid="primer-finish-open-adventure"] {
+    min-height: 2.9rem !important;
+    padding: 0.2rem 0.85rem !important;
+    font-size: 0.95rem !important;
+    border-radius: 1rem !important;
+  }
+  .primer-complete-card > div:nth-child(3) [data-testid="primer-finish-open-adventure"] span:last-child {
+    font-size: 0.6rem !important;
+  }
+  .adv-finish-card .adv-finish-actions [data-testid="adventure-next-btn"],
+  .adv-finish-card .adv-finish-actions [data-testid="adventure-final-home-btn"] {
+    min-height: 2.75rem !important;
+    padding: 0.22rem 0.75rem !important;
+    font-size: 0.9rem !important;
+  }
+  .adv-finish-card .adv-finish-actions [data-testid="adventure-next-btn"] span:last-child {
+    font-size: 0.6rem !important;
+  }
+  .adv-finish-card .adv-finish-actions [data-testid="adventure-final-banner"] {
+    padding: 0.25rem 0.45rem !important;
+    font-size: 0.62rem !important;
+    line-height: 1.2 !important;
+  }
+}

@@ -5,6 +5,7 @@ import {
   BookOpen,
   CheckCircle2,
   Lock,
+  Play,
   Sparkles,
   Volume2,
 } from 'lucide-react';
@@ -272,6 +273,22 @@ export const PrimerLessonRunner: React.FC<PrimerLessonRunnerProps> = ({
             </h2>
           </div>
           <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
+            {onOpenAdventure && (
+              <button
+                type="button"
+                data-testid="primer-finish-open-adventure"
+                onClick={() => onOpenAdventure(lessonNumber)}
+                className="btn-toy inline-flex min-h-14 items-center justify-center gap-2.5 rounded-[1.75rem] border-4 border-b-8 border-emerald-700 bg-emerald-500 px-7 py-2.5 font-display text-lg font-black text-white hover:bg-emerald-600 active:translate-y-0.5 cursor-pointer"
+              >
+                <Play className="h-5 w-5 fill-current" />
+                <span className="flex flex-col items-start leading-tight">
+                  <span>Играть</span>
+                  <span className="text-[11px] font-extrabold text-emerald-50/95">
+                    Поляна {lessonNumber}
+                  </span>
+                </span>
+              </button>
+            )}
             {nextPilotNumber && (
               <button
                 type="button"
@@ -283,20 +300,10 @@ export const PrimerLessonRunner: React.FC<PrimerLessonRunnerProps> = ({
                   resetStepLocalState(0, false);
                   onSelectLesson(nextPilotNumber);
                 }}
-                className="btn-toy inline-flex min-h-11 items-center gap-2 rounded-2xl bg-sky-500 px-5 py-2.5 font-display text-sm font-extrabold text-white border-b-4 border-sky-700 hover:bg-sky-600 cursor-pointer"
+                className="btn-toy inline-flex min-h-11 items-center gap-2 rounded-2xl border-2 border-b-4 border-[#DFC99B] bg-[#FDFBF6] px-5 py-2.5 font-display text-sm font-extrabold text-slate-800 hover:border-sky-400 hover:bg-white cursor-pointer"
               >
-                Перейти к уроку {nextPilotNumber}
+                К уроку {nextPilotNumber}
                 <ArrowRight className="h-4 w-4" />
-              </button>
-            )}
-            {onOpenAdventure && (
-              <button
-                type="button"
-                data-testid="primer-finish-open-adventure"
-                onClick={() => onOpenAdventure(lessonNumber)}
-                className="btn-toy inline-flex min-h-11 items-center gap-2 rounded-2xl border-b-4 border-emerald-700 bg-emerald-500 px-5 py-2.5 font-display text-sm font-extrabold text-white hover:bg-emerald-600 cursor-pointer"
-              >
-                Играть поляну {lessonNumber} в Приключении
               </button>
             )}
             <button

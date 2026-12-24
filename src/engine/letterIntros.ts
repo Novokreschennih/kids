@@ -326,9 +326,7 @@ export function getLetterIntro(levelNumber: number): LetterIntroContent {
     const isSign = letterKind === 'sign';
     const spokenText = isSign
       ? `Привет! Сегодня мы знакомимся с ${letter === 'Ь' ? 'мягким знаком' : 'твёрдым знаком'}. ${details.soundHint} ${details.fact}`
-      : `Привет! Сегодня мы знакомимся с буквой «${spokenName}». ${details.soundHint} ${details.fact}${
-          exampleWord ? ` Например, «${exampleWord}».` : ''
-        }`;
+      : `Привет! Сегодня мы знакомимся с буквой «${spokenName}». ${details.soundHint} ${details.fact}`;
     return {
       levelNumber,
       kind: 'letter',

@@ -1400,6 +1400,11 @@ test('letter intros: every glade has a child-friendly intro, and all 33 letters 
     assert.ok(intro.soundHint.trim().length > 10, `level ${levelNumber} sound hint`);
     assert.ok(intro.fact.trim().length > 10, `level ${levelNumber} fact`);
     assert.ok(intro.spokenText.trim().length > 20, `level ${levelNumber} spoken intro`);
+    assert.doesNotMatch(
+      intro.spokenText,
+      /Например,\s*«/i,
+      `level ${levelNumber} intro voice must not end with awkward «Например, слово»`
+    );
     const introClip = getLocalSpeechClipPath(intro.spokenText, 'sentence');
     assert.ok(introClip, `level ${levelNumber} intro clip resolves`);
     assert.ok(introClip && fs.existsSync(`public${introClip}`), `level ${levelNumber} intro clip exists`);

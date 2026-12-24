@@ -1015,13 +1015,19 @@ export interface PrimerLetterTraceRound {
 export interface PrimerSyllableRound {
   kind: 'syllable';
   id: string;
+  /** merge — сложить слог из букв; read — прочитать готовые слоги вслух. */
+  variant: 'merge' | 'read';
   promptId: PrimerPromptId;
   promptText: string;
   spokenText?: string;
   accent: PrimerAccent;
   title: string;
   question: string;
+  /** Точный текст для кнопки прослушивания вопроса (если есть локальный клип). */
+  questionAudio?: string;
   cards: Array<{ label: string; spokenText: string; mergeCue?: string }>;
+  /** Части слияния для варианта merge: [буква 1, буква 2]. */
+  parts?: [string, string];
   choices: string[];
   correctChoice: string;
 }
@@ -2369,45 +2375,143 @@ function buildLetterStep(base: PilotLessonBaseContent): PrimerLessonStep {
   };
 }
 
-function buildSyllableRound(
-  base: PilotLessonBaseContent,
-  index: number,
+function normalizeSyllableLabel(label: string): string {
+  return label.toUpperCase().match(/[А-ЯЁ]/g)?.join('') ?? '';
+}
+
+function splitSyllableParts(label: string): [string, string] | null {
+  const letters = Array.from(normalizeSyllableLabel(label));
+  if (letters.length < 2) return null;
+  return [letters[0], letters.slice(1).join('')];
+}
+
+function buildSyllableChoiceSet(
+  target: string,
+  legacyChoices: readonly string[],
+  extraSyllables: readonly string[],
   salt: number
+): string[] {
+  const pool = uniqueStrings([
+    target,
+    ...legacyChoices.map(normalizeSyllableLabel),
+    ...extraSyllables.map(normalizeSyllableLabel),
+  ]).filter((item) => item.length >= 1);
+  const distractors = roundRotate(
+    pool.filter((item) => item !== target),
+    salt
+  ).slice(0, 2);
+  const choices = [target, ...distractors];
+  for (const fallback of ['МА', 'ПА', 'АМ', 'О', 'У', 'И']) {
+    if (choices.length >= 3) break;
+    if (!choices.includes(fallback)) choices.push(fallback);
+  }
+  return roundRotate(choices.slice(0, 3), salt + 1);
+}
+
+function buildLegacySyllableQuizRound(
+  base: PilotLessonBaseContent,
+  idSuffix: string,
+  salt: number,
+  variant: 'merge' | 'read' = 'merge',
+  withParts = false
 ): PrimerSyllableRound {
   const n = base.lessonNumber;
-  const correct = base.syllableStep.correctChoice;
+  const correct = normalizeSyllableLabel(base.syllableStep.correctChoice);
   const cards = base.syllableStep.cards;
-  const legacyChoices = base.syllableStep.quizChoices;
-  const distractorPool = uniqueStrings([
-    ...legacyChoices,
-    ...base.spec.syllables,
-    ...cards.map((card) => card.label),
-  ]).filter((item) => item !== correct);
-  let choices: string[];
-  if (index === 0) {
-    choices = roundRotate(legacyChoices, n + salt);
-  } else {
-    const picked = roundRotate(distractorPool, n + index * 3 + salt).slice(0, 2);
-    while (picked.length < 2) picked.push(picked.length === 0 ? 'О' : 'У');
-    choices = roundRotate([correct, ...picked], n + index * 2 + salt);
-  }
-  while (choices.length < 3) choices.push(choices.includes('У') ? 'О' : 'У');
-  const cardsForRound =
-    index === 0 || cards.length <= 2
-      ? roundRotate(cards, index + salt)
-      : roundRotate(cards, index * 2 + salt).slice(0, Math.min(2, cards.length));
+  const parts = withParts ? splitSyllableParts(correct) ?? undefined : undefined;
+  const choices = roundRotate(
+    uniqueStrings(base.syllableStep.quizChoices),
+    n + salt
+  );
   return {
     kind: 'syllable',
-    id: `l${n}_syllable_${index}`,
+    id: `l${n}_syllable_${idSuffix}`,
+    variant,
     promptId: base.syllableStep.promptId,
     promptText: base.syllableStep.title,
     spokenText: `${base.syllableStep.title}. ${base.syllableStep.quizPrompt}`,
     accent: 'indigo',
     title: base.syllableStep.title,
     question: base.syllableStep.quizPrompt,
-    cards: cardsForRound,
+    questionAudio: base.syllableStep.quizPrompt,
+    cards: roundRotate(cards, n + salt),
+    parts,
     choices,
     correctChoice: correct,
+  };
+}
+
+function buildReadSyllablesRound(
+  base: PilotLessonBaseContent,
+  cards: Array<{ label: string; spokenText: string; mergeCue?: string }>,
+  idSuffix: string
+): PrimerSyllableRound {
+  const n = base.lessonNumber;
+  const seen = new Set<string>();
+  const readCards: Array<{ label: string; spokenText: string; mergeCue?: string }> = [];
+  for (const card of cards) {
+    const label = normalizeSyllableLabel(card.label);
+    if (!card.spokenText || seen.has(label)) continue;
+    seen.add(label);
+    readCards.push({ ...card, label: card.label });
+    if (readCards.length >= 3) break;
+  }
+  const labels = readCards.map((card) => card.label);
+  return {
+    kind: 'syllable',
+    id: `l${n}_syllable_${idSuffix}`,
+    variant: 'read',
+    promptId: 'readSyllables',
+    promptText: `Прочитай слоги: ${labels.join(' · ')}`,
+    accent: 'indigo',
+    title: 'Прочитай слоги',
+    question: '',
+    cards: readCards,
+    choices: [],
+    correctChoice: '',
+  };
+}
+
+function buildMergeSyllableRound(
+  base: PilotLessonBaseContent,
+  idSuffix: string,
+  target: string,
+  parts: [string, string],
+  choices: string[],
+  firstRound: boolean
+): PrimerSyllableRound {
+  const n = base.lessonNumber;
+  if (firstRound) {
+    return {
+      kind: 'syllable',
+      id: `l${n}_syllable_${idSuffix}`,
+      variant: 'merge',
+      promptId: base.syllableStep.promptId,
+      promptText: base.syllableStep.title,
+      spokenText: `${base.syllableStep.title}. ${base.syllableStep.quizPrompt}`,
+      accent: 'indigo',
+      title: base.syllableStep.title,
+      question: base.syllableStep.quizPrompt,
+      questionAudio: base.syllableStep.quizPrompt,
+      cards: [],
+      parts,
+      choices,
+      correctChoice: target,
+    };
+  }
+  return {
+    kind: 'syllable',
+    id: `l${n}_syllable_${idSuffix}`,
+    variant: 'merge',
+    promptId: 'mergeSyllable',
+    promptText: `Сложи слог: ${parts[0]} + ${parts[1]}`,
+    accent: 'indigo',
+    title: 'Новое слияние',
+    question: 'Какой слог получится?',
+    cards: [],
+    parts,
+    choices,
+    correctChoice: target,
   };
 }
 
@@ -2415,10 +2519,82 @@ function buildSyllablesStep(
   base: PilotLessonBaseContent,
   maxRounds = 3
 ): PrimerLessonStep {
-  const rounds: PrimerTaskRound[] = [];
-  for (let index = 0; index < maxRounds; index++) {
-    rounds.push(buildSyllableRound(base, index, 0));
+  const n = base.lessonNumber;
+  const cards = base.syllableStep.cards;
+
+  if (n <= 2 || cards.length === 0) {
+    const rounds: PrimerTaskRound[] = [
+      buildLegacySyllableQuizRound(base, '0', 0, 'merge', false),
+    ];
+    if (maxRounds >= 2) {
+      rounds.push(buildReadSyllablesRound(base, cards, '1'));
+    }
+    return {
+      id: 'syllables',
+      testId: 'primer-step-syllables',
+      label: 'Поём',
+      accent: 'indigo',
+      rounds,
+    };
   }
+
+  const labels = cards.map((card) => normalizeSyllableLabel(card.label));
+  const firstTarget = normalizeSyllableLabel(base.syllableStep.correctChoice);
+  const firstCard =
+    cards.find((card) => normalizeSyllableLabel(card.label) === firstTarget) ?? cards[0];
+  const firstLabel = normalizeSyllableLabel(firstCard.label) || firstTarget;
+  const firstParts = splitSyllableParts(firstLabel) ?? [firstLabel.slice(0, 1), firstLabel.slice(1)];
+
+  const reverseFirst = Array.from(firstLabel).reverse().join('');
+  const distinctTargets = uniqueStrings(labels).filter(
+    (label) => label && label !== firstLabel && splitSyllableParts(label)
+  );
+  const secondTarget =
+    distinctTargets.find((label) => label === reverseFirst) ??
+    roundRotate(distinctTargets, n + 1)[0] ??
+    '';
+  const secondCard = cards.find(
+    (card) => normalizeSyllableLabel(card.label) === secondTarget
+  );
+  const secondLabel = secondTarget || firstLabel;
+  const secondParts = splitSyllableParts(secondLabel) ?? firstParts;
+  const legacyChoices = base.syllableStep.quizChoices;
+  const extraSyllables = [
+    ...labels,
+    ...base.spec.syllables,
+  ];
+
+  const rounds: PrimerTaskRound[] = [];
+  rounds.push(
+    buildMergeSyllableRound(
+      base,
+      '0',
+      firstLabel,
+      firstParts,
+      buildSyllableChoiceSet(firstLabel, legacyChoices, extraSyllables, n),
+      true
+    )
+  );
+  if (maxRounds >= 2) {
+    rounds.push(
+      buildMergeSyllableRound(
+        base,
+        '1',
+        secondLabel,
+        secondParts,
+        buildSyllableChoiceSet(secondLabel, legacyChoices, extraSyllables, n + 2),
+        false
+      )
+    );
+  }
+  if (maxRounds >= 3) {
+    const readSource = [firstCard, secondCard, ...cards].filter(
+      (card): card is { label: string; spokenText: string; mergeCue?: string } =>
+        Boolean(card)
+    );
+    rounds.push(buildReadSyllablesRound(base, readSource, 'read'));
+  }
+
   return {
     id: 'syllables',
     testId: 'primer-step-syllables',
@@ -2748,7 +2924,7 @@ function buildReviewStep(base: PilotLessonBaseContent): PrimerLessonStep {
     correctChoice: letter,
   });
 
-  rounds.push(buildSyllableRound(base, 1, 7));
+  rounds.push(buildLegacySyllableQuizRound(base, 'review', 7));
 
   return {
     id: 'review',

@@ -2092,3 +2092,84 @@
     right: -0.3rem !important;
   }
 }
+
+/* Слоги: слияние из букв и чтение готовых слогов */
+.primer-syllable-merge {
+  background:
+    radial-gradient(circle at 15% 20%, rgba(255, 255, 255, 0.95), transparent 40%),
+    linear-gradient(135deg, #eef2ff, #f5f3ff 60%, #fffdf8);
+}
+
+.primer-syllable-read-stage {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8);
+}
+
+@media (orientation: landscape) and (max-height: 520px) {
+  .primer-runner-card .primer-syllable-merge {
+    padding: 0.12rem 0.35rem !important;
+    gap: 0.35rem !important;
+    border-radius: 0.9rem !important;
+    border-width: 1px !important;
+  }
+  .primer-runner-card .primer-merge-tile {
+    width: 2.3rem !important;
+    height: 2.3rem !important;
+    font-size: 1.45rem !important;
+    border-radius: 0.7rem !important;
+    border-width: 2px !important;
+    border-bottom-width: 3px !important;
+    min-height: 0 !important;
+  }
+  .primer-runner-card .primer-merge-tile svg {
+    width: 0.65rem !important;
+    height: 0.65rem !important;
+    bottom: 0.15rem !important;
+    right: 0.15rem !important;
+  }
+  .primer-runner-card .primer-merge-plus,
+  .primer-runner-card .primer-merge-arrow {
+    font-size: 1.4rem !important;
+  }
+  .primer-runner-card .primer-merge-unknown {
+    width: 2.3rem !important;
+    height: 2.3rem !important;
+    font-size: 1.45rem !important;
+    border-radius: 0.7rem !important;
+    border-width: 1.5px !important;
+  }
+  .primer-runner-card .primer-syllable-quiz > div:first-child p {
+    font-size: 0.8rem !important;
+  }
+  .primer-runner-card .primer-syllable-quiz > div:first-child button {
+    width: 1.7rem !important;
+    height: 1.7rem !important;
+    border-radius: 0.55rem !important;
+  }
+  .primer-runner-card .primer-syllable-read-stage {
+    padding: 0.2rem 0.45rem 0.25rem !important;
+    gap: 0.22rem !important;
+    border-radius: 0.9rem !important;
+    border-width: 1px !important;
+  }
+  .primer-runner-card .primer-syllable-read-stage > div:first-child {
+    font-size: 0.62rem !important;
+    gap: 0.25rem !important;
+  }
+  .primer-runner-card .primer-syllable-read-stage .primer-syllable-card {
+    padding: 0.12rem 0.65rem !important;
+  }
+  .primer-runner-card .primer-syllable-read-stage .primer-syllable-card .text-3xl {
+    font-size: 1.45rem !important;
+  }
+  .primer-runner-card .primer-syllable-read-stage [data-testid="primer-syllable-read-done-btn"] {
+    min-height: 2rem !important;
+    padding: 0.12rem 0.75rem !important;
+    font-size: 0.72rem !important;
+    border-radius: 0.75rem !important;
+    border-bottom-width: 3px !important;
+  }
+  .primer-runner-card .primer-syllable-read-stage [data-testid="primer-syllable-read-done-btn"] svg {
+    width: 0.8rem !important;
+    height: 0.8rem !important;
+  }
+}

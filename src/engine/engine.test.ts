@@ -923,8 +923,13 @@ test('all primer steps have varied multi-round tasks and reading text stays deco
           assert.equal(new Set(round.choices).size, round.choices.length);
         }
         if (round.kind === 'syllable') {
-          assert.ok(round.choices.includes(round.correctChoice));
-          assert.equal(new Set(round.choices).size, round.choices.length);
+          if (round.variant === 'read') {
+            assert.ok(round.cards.length >= 2, `lesson ${n} read round has cards`);
+            assert.equal(round.choices.length, 0);
+          } else {
+            assert.ok(round.choices.includes(round.correctChoice));
+            assert.equal(new Set(round.choices).size, round.choices.length);
+          }
         }
       }
     }
@@ -1001,6 +1006,53 @@ test('letter step alternates three find and three trace rounds with matching pro
         );
       }
     }
+  }
+});
+
+test('syllable step gives two different merges (МА and АМ for lesson М) and a read-aloud round', () => {
+  for (let n = 1; n <= 40; n++) {
+    const pilot = buildPilotLessonContent(n)!;
+    const syllableStep = pilot.steps.find((step) => step.id === 'syllables')!;
+    assert.ok(syllableStep, `lesson ${n} has syllable step`);
+    if (n <= 2) {
+      assert.equal(syllableStep.rounds.length, 2);
+      assert.equal(syllableStep.rounds[0].kind, 'syllable');
+      assert.equal(syllableStep.rounds[1].kind, 'syllable');
+      assert.equal((syllableStep.rounds[0] as any).variant, 'merge');
+      assert.equal((syllableStep.rounds[1] as any).variant, 'read');
+      continue;
+    }
+    assert.equal(syllableStep.rounds.length, 3, `lesson ${n}: three syllable rounds`);
+    const [first, second, read] = syllableStep.rounds;
+    assert.ok(first.kind === 'syllable' && second.kind === 'syllable' && read.kind === 'syllable');
+    if (first.kind !== 'syllable' || second.kind !== 'syllable' || read.kind !== 'syllable') continue;
+    assert.equal(first.variant, 'merge');
+    assert.equal(second.variant, 'merge');
+    assert.equal(read.variant, 'read');
+    assert.notEqual(first.correctChoice, second.correctChoice, `lesson ${n}: merge targets differ`);
+    for (const round of [first, second]) {
+      assert.ok(round.parts, `lesson ${n} merge round has parts`);
+      assert.equal(round.parts!.join(''), round.correctChoice, `lesson ${n} parts form target`);
+      assert.equal(round.choices.length, 3);
+      assert.equal(new Set(round.choices).size, 3);
+      assert.ok(round.choices.includes(round.correctChoice));
+    }
+    assert.ok(read.cards.length >= 2);
+    assert.ok(read.cards.every((card) => Boolean(card.spokenText)));
+    assert.equal(new Set(read.cards.map((card) => card.label)).size, read.cards.length);
+  }
+
+  const lessonM = buildPilotLessonContent(3)!;
+  const syllableM = lessonM.steps.find((step) => step.id === 'syllables')!;
+  const [first, second, read] = syllableM.rounds;
+  assert.ok(first.kind === 'syllable' && second.kind === 'syllable' && read.kind === 'syllable');
+  if (first.kind === 'syllable' && second.kind === 'syllable' && read.kind === 'syllable') {
+    assert.deepEqual(first.parts, ['М', 'А']);
+    assert.equal(first.correctChoice, 'МА');
+    assert.deepEqual(second.parts, ['А', 'М']);
+    assert.equal(second.correctChoice, 'АМ');
+    assert.ok(second.choices.includes('АМ'));
+    assert.deepEqual(read.cards.map((card) => card.label), ['МА', 'АМ']);
   }
 });
 

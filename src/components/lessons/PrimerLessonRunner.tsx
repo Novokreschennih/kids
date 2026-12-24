@@ -545,24 +545,23 @@ export const PrimerLessonRunner: React.FC<PrimerLessonRunnerProps> = ({
         );
 
       case 'syllable':
-        return (
-          <div className="primer-syllable-stage space-y-3">
-            <div className="primer-syllable-rail flex flex-wrap items-center justify-center gap-2.5 rounded-3xl border-2 border-indigo-200 bg-indigo-50/60 p-2.5">
-              <span className="text-2xl" aria-hidden>
-                🚂
-              </span>
-              {round.cards.map((card, cardIndex) => (
-                <React.Fragment key={`${card.label}-${cardIndex}`}>
-                  {cardIndex > 0 && (
-                    <span className="font-display text-xl font-black text-indigo-300" aria-hidden>
-                      ·
-                    </span>
-                  )}
+        if (round.variant === 'read') {
+          return (
+            <div className="primer-syllable-read-stage rounded-3xl border-2 border-indigo-200 bg-gradient-to-b from-indigo-50/80 via-white to-[#FDFBF6] p-3 text-center space-y-3 shadow-xs">
+              <div className="flex items-center justify-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-indigo-700">
+                <span aria-hidden>📖</span>
+                Прочитай слоги
+              </div>
+              <div className="flex flex-wrap items-center justify-center gap-2.5">
+                {round.cards.map((card) => (
                   <button
+                    key={card.label}
                     type="button"
+                    data-testid={`primer-syllable-read-card-${card.label}`}
                     onClick={() =>
                       speakRussian(card.spokenText, soundEnabled, 0.85, 'syllable')
                     }
+                    aria-label={`Послушать слог ${card.label}`}
                     className="primer-syllable-card btn-toy flex flex-col items-center rounded-2xl border-2 border-b-4 border-indigo-200 bg-white px-4 py-2 hover:border-indigo-400 cursor-pointer"
                   >
                     <span className="inline-flex items-center gap-1.5 font-display text-3xl font-black text-indigo-900">
@@ -575,25 +574,120 @@ export const PrimerLessonRunner: React.FC<PrimerLessonRunnerProps> = ({
                       </span>
                     )}
                   </button>
-                </React.Fragment>
-              ))}
+                ))}
+              </div>
+              <div className="flex items-center justify-center pt-0.5">
+                <button
+                  type="button"
+                  data-testid="primer-syllable-read-done-btn"
+                  onClick={() =>
+                    succeedRound(
+                      'Здорово! Слоги прочитаны.',
+                      `syl-read-${round.id}`,
+                      round.cards.map((card) => card.label).join(' ')
+                    )
+                  }
+                  className="btn-toy inline-flex min-h-11 items-center gap-2 rounded-2xl bg-emerald-600 px-5 py-2.5 font-display text-sm font-extrabold text-white border-b-4 border-emerald-800 hover:bg-emerald-700 cursor-pointer"
+                >
+                  <CheckCircle2 className="h-4 w-4" />
+                  Прочитал!
+                </button>
+              </div>
             </div>
+          );
+        }
+        return (
+          <div className="primer-syllable-stage space-y-3">
+            {round.parts ? (
+              <div className="primer-syllable-merge flex flex-wrap items-center justify-center gap-2.5 rounded-3xl border-2 border-indigo-200 bg-indigo-50/60 p-2.5">
+                <button
+                  type="button"
+                  data-testid="primer-merge-part-0"
+                  onClick={() =>
+                    speakRussian(round.parts![0], soundEnabled, 0.85, 'phoneme')
+                  }
+                  aria-label={`Послушать звук ${round.parts[0]}`}
+                  className="primer-merge-tile btn-toy relative inline-flex h-16 w-16 items-center justify-center rounded-2xl border-2 border-b-4 border-rose-200 bg-white font-display text-4xl font-black text-rose-700 shadow-sm hover:border-rose-400 cursor-pointer"
+                >
+                  {round.parts[0]}
+                  <Volume2 className="absolute bottom-1 right-1 h-3.5 w-3.5 text-rose-400" />
+                </button>
+                <span className="primer-merge-plus font-display text-3xl font-black text-indigo-400" aria-hidden>
+                  +
+                </span>
+                <button
+                  type="button"
+                  data-testid="primer-merge-part-1"
+                  onClick={() =>
+                    speakRussian(round.parts![1], soundEnabled, 0.85, 'phoneme')
+                  }
+                  aria-label={`Послушать звук ${round.parts[1]}`}
+                  className="primer-merge-tile btn-toy relative inline-flex h-16 w-16 items-center justify-center rounded-2xl border-2 border-b-4 border-sky-200 bg-white font-display text-4xl font-black text-sky-700 shadow-sm hover:border-sky-400 cursor-pointer"
+                >
+                  {round.parts[1]}
+                  <Volume2 className="absolute bottom-1 right-1 h-3.5 w-3.5 text-sky-400" />
+                </button>
+                <span className="primer-merge-arrow font-display text-3xl font-black text-indigo-400" aria-hidden>
+                  →
+                </span>
+                <span
+                  className="primer-merge-unknown inline-flex h-16 w-16 items-center justify-center rounded-2xl border-2 border-dashed border-indigo-300 bg-white/70 font-display text-4xl font-black text-indigo-300"
+                  aria-hidden
+                >
+                  ?
+                </span>
+              </div>
+            ) : (
+              <div className="primer-syllable-rail flex flex-wrap items-center justify-center gap-2.5 rounded-3xl border-2 border-indigo-200 bg-indigo-50/60 p-2.5">
+                <span className="text-2xl" aria-hidden>
+                  🚂
+                </span>
+                {round.cards.map((card, cardIndex) => (
+                  <React.Fragment key={`${card.label}-${cardIndex}`}>
+                    {cardIndex > 0 && (
+                      <span className="font-display text-xl font-black text-indigo-300" aria-hidden>
+                        ·
+                      </span>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() =>
+                        speakRussian(card.spokenText, soundEnabled, 0.85, 'syllable')
+                      }
+                      className="primer-syllable-card btn-toy flex flex-col items-center rounded-2xl border-2 border-b-4 border-indigo-200 bg-white px-4 py-2 hover:border-indigo-400 cursor-pointer"
+                    >
+                      <span className="inline-flex items-center gap-1.5 font-display text-3xl font-black text-indigo-900">
+                        {card.label}
+                        <Volume2 className="h-4 w-4 text-indigo-500" />
+                      </span>
+                      {card.mergeCue && (
+                        <span className="mt-0.5 text-[11px] font-bold text-indigo-700">
+                          {card.mergeCue}
+                        </span>
+                      )}
+                    </button>
+                  </React.Fragment>
+                ))}
+              </div>
+            )}
 
             <div className="primer-syllable-quiz rounded-2xl border-2 border-[#E6D3AF] bg-[#FDFBF6] p-3 space-y-2.5">
               <div className="flex items-center justify-between gap-2">
                 <p className="font-display text-base font-extrabold text-slate-900 sm:text-lg">
                   {round.question}
                 </p>
-                <button
-                  type="button"
-                  onClick={() =>
-                    speakRussian(round.question, soundEnabled, 0.88, 'sentence')
-                  }
-                  aria-label="Послушать вопрос"
-                  className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-sky-200 bg-sky-50 text-sky-700 hover:bg-sky-100 cursor-pointer"
-                >
-                  <Volume2 className="h-4 w-4" />
-                </button>
+                {round.questionAudio && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      speakRussian(round.questionAudio!, soundEnabled, 0.88, 'sentence')
+                    }
+                    aria-label="Послушать вопрос"
+                    className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-sky-200 bg-sky-50 text-sky-700 hover:bg-sky-100 cursor-pointer"
+                  >
+                    <Volume2 className="h-4 w-4" />
+                  </button>
+                )}
               </div>
               <div className="flex flex-wrap justify-center gap-2.5">
                 {round.choices.map((choice) => {
@@ -714,12 +808,22 @@ export const PrimerLessonRunner: React.FC<PrimerLessonRunnerProps> = ({
   const sameKindBefore = currentRound
     ? rounds.slice(0, safeRoundIndex).filter((round) => round.kind === currentRound.kind).length
     : 0;
+  const syllableMergeRounds = rounds.filter(
+    (round) => round.kind === 'syllable' && round.variant === 'merge'
+  );
+  const syllableMergeBefore = rounds
+    .slice(0, safeRoundIndex)
+    .filter((round) => round.kind === 'syllable' && round.variant === 'merge').length;
   const progressCounter =
     isLetterPracticeRound && currentRound
       ? `${currentRound.kind === 'letter-find' ? 'Поиск' : 'Обводка'} ${
           sameKindBefore + 1
         } из ${sameKindRounds.length}`
-      : `${safeRoundIndex + 1} из ${rounds.length}`;
+      : currentStep?.id === 'syllables' && currentRound?.kind === 'syllable'
+        ? currentRound.variant === 'read'
+          ? 'Чтение слогов'
+          : `Слияние ${syllableMergeBefore + 1} из ${syllableMergeRounds.length}`
+        : `${safeRoundIndex + 1} из ${rounds.length}`;
 
   return (
     <div

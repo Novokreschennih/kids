@@ -2690,18 +2690,16 @@ function buildWordsStep(base: PilotLessonBaseContent): PrimerLessonStep {
 
 function buildReadingStep(base: PilotLessonBaseContent): PrimerLessonStep | null {
   const n = base.lessonNumber;
-  const sentences = uniqueStrings([
-    base.sentenceStep.text,
-    ...base.spec.sentences,
-  ]).filter(
-    (text) =>
-      text.length > 0 &&
-      isTextDecodable(text, base.spec.unlockedLetters) &&
-      hasBundledClip(text)
-  );
-  if (sentences.length === 0) return null;
+  const text = base.sentenceStep.text;
+  if (
+    !text.trim() ||
+    !isTextDecodable(text, base.spec.unlockedLetters) ||
+    !hasBundledClip(text)
+  ) {
+    return null;
+  }
 
-  const rounds: PrimerTaskRound[] = sentences.slice(0, 1).map((text) => ({
+  const round: PrimerSentenceRound = {
     kind: 'sentence-read',
     id: `l${n}_reading_0`,
     promptId: base.sentenceStep.promptId,
@@ -2711,50 +2709,14 @@ function buildReadingStep(base: PilotLessonBaseContent): PrimerLessonStep | null
     title: base.sentenceStep.title,
     text,
     hint: base.sentenceStep.hint,
-  }));
-
-  // Дополнительные раунды чтения: слова из урока, которые уже озвучены локально.
-  const wordCandidates = roundRotate(
-    collectReadableWordCandidates(base).filter(
-      (word) =>
-        hasBundledClip(word) &&
-        word.length >= 2 &&
-        isTextDecodable(word, base.spec.unlockedLetters)
-    ),
-    n * 5 + 1
-  );
-  const sentenceTokens = new Set(
-    sentences[0]
-      .replace(/[.,!?;:—–-]/g, ' ')
-      .split(/\s+/)
-      .map((token) => token.toLowerCase())
-      .filter(Boolean)
-  );
-  const preferredWords = uniqueStrings([
-    ...wordCandidates.filter((word) => sentenceTokens.has(word)),
-    ...wordCandidates,
-  ]);
-  for (let index = 0; index < 2 && preferredWords.length > 0; index++) {
-    const word = preferredWords[index % preferredWords.length];
-    const upper = word.toUpperCase();
-    rounds.push({
-      kind: 'sentence-read',
-      id: `l${n}_reading_word_${index}`,
-      promptId: 'readWholeWord',
-      promptText: `Прочитай слово «${upper}»`,
-      accent: 'amber',
-      title: 'Прочитай слово',
-      text: upper,
-      hint: 'Прочитай слово целиком и нажми «Прочитано вслух!»',
-    });
-  }
+  };
 
   return {
     id: 'reading',
     testId: 'primer-step-sentence',
     label: 'Чтение',
     accent: 'amber',
-    rounds,
+    rounds: [round],
   };
 }
 
@@ -3031,10 +2993,10 @@ export function buildPrimerLessonSteps(base: PilotLessonBaseContent): PrimerLess
     buildSoundStep(base),
     buildLetterStep(base),
     buildSyllablesStep(base),
-    buildWordsStep(base),
   ];
   const reading = buildReadingStep(base);
   if (reading) steps.push(reading);
+  steps.push(buildWordsStep(base));
   steps.push(buildMeaningStep(base));
   steps.push(buildReviewStep(base));
   return steps;

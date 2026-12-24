@@ -937,7 +937,19 @@ test('all primer steps have varied multi-round tasks and reading text stays deco
   for (let n = 3; n <= 40; n++) {
     const pilot = buildPilotLessonContent(n)!;
     const ids = pilot.steps.map((step) => step.id);
-    assert.ok(ids.includes('words'), `lesson ${n} has words step`);
+    assert.deepEqual(
+      ids,
+      ['sound', 'letter', 'syllables', 'reading', 'words', 'meaning', 'review'],
+      `lesson ${n}: reading explanation comes before word matching`
+    );
+    const readingStep = pilot.steps.find((step) => step.id === 'reading')!;
+    assert.equal(readingStep.rounds.length, 1, `lesson ${n}: focused reading round`);
+    const readingRound = readingStep.rounds[0];
+    assert.equal(readingRound.kind, 'sentence-read');
+    if (readingRound.kind === 'sentence-read') {
+      assert.ok(readingRound.text.length > 0);
+      assert.ok(readingRound.hint.length > 0);
+    }
     const wordsStep = pilot.steps.find((step) => step.id === 'words')!;
     assert.equal(wordsStep.rounds.length, 3, `lesson ${n} has 3 word rounds`);
   }

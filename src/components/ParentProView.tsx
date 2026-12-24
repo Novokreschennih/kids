@@ -107,9 +107,9 @@ export const ParentProView: React.FC<ParentProViewProps> = ({
       <section className="rounded-3xl border border-slate-200 bg-white p-6 sm:p-7">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
-            <div className="text-xs font-bold uppercase tracking-wide text-violet-700">Что войдёт в PRO</div>
+            <div className="text-xs font-bold uppercase tracking-wide text-violet-700">Возможности PRO</div>
             <h2 className="mt-1 font-display text-2xl font-black text-slate-900">
-              Меньше рутины, больше персонализации
+              Что уже работает, а что появится позже
             </h2>
           </div>
           <span className="text-xs font-semibold text-slate-500">Без рекламы в детском режиме</span>
@@ -174,6 +174,10 @@ export const ParentProView: React.FC<ParentProViewProps> = ({
             </div>
           ))}
         </div>
+        <p className="mt-4 rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-xs font-semibold leading-relaxed text-slate-600">
+          В тариф сейчас входят возможности со статусом «Работает». Пункты «Скоро» появятся позже —
+          мы сообщим о запуске в родительском кабинете.
+        </p>
       </section>
 
       <section className="grid grid-cols-1 gap-4 lg:grid-cols-3">
@@ -205,7 +209,7 @@ export const ParentProView: React.FC<ParentProViewProps> = ({
           </div>
           <div className="text-sm font-semibold text-violet-800">Навсегда, без подписки</div>
           <ul className="mt-4 space-y-2 text-sm text-slate-700">
-            {['Библиотека историй', 'Недельный отчёт', 'До 3 профилей детей', 'Печатные материалы'].map(
+            {['Библиотека ИИ-историй', 'Отчёт по прогрессу', 'До 3 профилей детей', 'До 2 устройств'].map(
               (item) => (
                 <li key={item} className="flex items-start gap-2">
                   <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-violet-600" />
@@ -223,7 +227,7 @@ export const ParentProView: React.FC<ParentProViewProps> = ({
           </div>
           <div className="text-sm font-semibold text-slate-600">Навсегда, без подписки</div>
           <ul className="mt-4 space-y-2 text-sm text-slate-700">
-            {['До 5 профилей детей', 'Все возможности PRO', 'Отчёт для специалиста', 'Приоритетная поддержка'].map(
+            {['Всё, что уже работает в PRO', 'До 5 профилей детей', 'До 5 устройств'].map(
               (item) => (
                 <li key={item} className="flex items-start gap-2">
                   <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
@@ -234,6 +238,10 @@ export const ParentProView: React.FC<ParentProViewProps> = ({
           </ul>
         </div>
       </section>
+      <p className="text-xs font-semibold leading-relaxed text-slate-500">
+        Печатные материалы с именем ребёнка, речевой дневник, свои слова и отчёт специалисту пока
+        в разработке и не входят в оплату текущего тарифа.
+      </p>
 
       <section className="rounded-3xl border-2 border-emerald-200 bg-gradient-to-br from-emerald-50 via-white to-violet-50 p-6 sm:p-8">
         <div className="flex flex-wrap items-start justify-between gap-5">

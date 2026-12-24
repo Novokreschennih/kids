@@ -237,6 +237,9 @@ itself, add the Monecle “Код на сайт” snippet and a cookie notice f
   minute. The webhook is optional.
 - The test product `101731` issues a lifetime PRO license and must be removed
   after the E2E test.
-- AI/TTS gating is not connected to license tokens yet.
+- AI/TTS still run as Netlify Functions. They verify the parent session and an
+  active device-bound license through `GET /license/status`, with daily quotas
+  stored in Netlify Blobs. A dedicated Polza key, monthly limits and moving
+  AI/TTS into the Yandex Cloud backend are not implemented yet.
 - Do not treat a waitlist entry or a manually issued key as a completed payment
   unless the owner confirms the payment separately.

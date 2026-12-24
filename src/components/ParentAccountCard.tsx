@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import {
   AlertCircle,
   CheckCircle2,
@@ -10,6 +10,12 @@ import {
   Smartphone,
   UserRound,
 } from 'lucide-react';
+import {
+  clearPendingCheckout,
+  loadPendingCheckout,
+  markCheckoutPending,
+  type PendingCheckout,
+} from '../utils/accountSession';
 import {
   Account,
   AccountApiError,
@@ -56,6 +62,16 @@ export const ParentAccountCard: React.FC = () => {
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [checkoutError, setCheckoutError] = useState<string | null>(null);
+  const [pendingCheckout, setPendingCheckout] = useState<PendingCheckout | null>(() =>
+    loadPendingCheckout()
+  );
+  const [checkingPayment, setCheckingPayment] = useState(false);
+  const pendingForSession =
+    session &&
+    pendingCheckout &&
+    pendingCheckout.email === session.email.trim().toLowerCase()
+      ? pendingCheckout
+      : null;
 
   useEffect(() => {
     if (!session) {
@@ -85,6 +101,63 @@ export const ParentAccountCard: React.FC = () => {
       active = false;
     };
   }, [session?.token]);
+
+  const checkPendingPayment = useCallback(
+    async (manual = false) => {
+      if (!session) return;
+      const pending = loadPendingCheckout();
+      if (!pending || pending.email !== session.email.trim().toLowerCase()) {
+        setPendingCheckout(null);
+        return;
+      }
+      if (manual) setCheckingPayment(true);
+      try {
+        const next = await fetchAccount(session.token);
+        const knownKeys = new Set(pending.knownLicenseKeys);
+        const newLicense = next.licenses.find(
+          (license) => license.plan === pending.plan && !knownKeys.has(license.licenseKey)
+        );
+        setAccount(next);
+        if (newLicense) {
+          clearPendingCheckout();
+          setPendingCheckout(null);
+          setNotice('Оплата получена — лицензия появилась в аккаунте. Активируйте её на этом устройстве.');
+        }
+      } catch (err) {
+        if (err instanceof AccountApiError && err.status === 401) {
+          clearSession();
+          setSession(null);
+          setAccount(null);
+          setPendingCheckout(null);
+        }
+      } finally {
+        if (manual) setCheckingPayment(false);
+      }
+    },
+    [session]
+  );
+
+  useEffect(() => {
+    if (!session || !pendingForSession) return;
+    let disposed = false;
+    const pollStartedAt = Date.now();
+    const autoPollWindowMs = 5 * 60 * 1000;
+    const tick = () => {
+      if (disposed || document.visibilityState === 'hidden') return;
+      if (Date.now() - pollStartedAt > autoPollWindowMs) return;
+      void checkPendingPayment();
+    };
+    const timer = window.setInterval(tick, 10_000);
+    document.addEventListener('visibilitychange', tick);
+    window.addEventListener('focus', tick);
+    void checkPendingPayment();
+    return () => {
+      disposed = true;
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', tick);
+      window.removeEventListener('focus', tick);
+    };
+  }, [session, pendingForSession, checkPendingPayment]);
 
   const handleAuth = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -119,8 +192,10 @@ export const ParentAccountCard: React.FC = () => {
       // Clear the local session even if the server is unavailable.
     } finally {
       clearSession();
+      clearPendingCheckout();
       setSession(null);
       setAccount(null);
+      setPendingCheckout(null);
       setBusy(null);
       setNotice(null);
     }
@@ -150,6 +225,12 @@ export const ParentAccountCard: React.FC = () => {
     setCheckoutError(null);
     try {
       const checkout = await createMonecleCheckout(session.token, plan);
+      markCheckoutPending({
+        plan: checkout.plan,
+        email: checkout.email,
+        knownLicenseKeys: account?.licenses.map((license) => license.licenseKey) ?? [],
+      });
+      setPendingCheckout(loadPendingCheckout());
       window.location.href = checkout.url;
     } catch (err) {
       setCheckoutError(err instanceof Error ? err.message : 'Оплата временно недоступна.');
@@ -361,6 +442,35 @@ export const ParentAccountCard: React.FC = () => {
           </div>
         )}
       </div>
+
+      {pendingForSession && (
+        <div
+          data-testid="account-payment-pending"
+          className="mt-4 flex flex-wrap items-center gap-3 rounded-2xl border border-sky-200 bg-sky-50/80 p-4"
+        >
+          <Loader2
+            className={`h-5 w-5 shrink-0 text-sky-600 ${checkingPayment ? 'animate-spin' : ''}`}
+          />
+          <div className="min-w-0 flex-1">
+            <div className="font-display text-sm font-extrabold text-slate-900">
+              Проверяем оплату…
+            </div>
+            <p className="mt-0.5 text-xs leading-snug text-slate-600">
+              Как только Monecle подтвердит заказ, лицензия появится здесь автоматически.
+              Обычно это занимает до минуты.
+            </p>
+          </div>
+          <button
+            type="button"
+            data-testid="account-payment-check-btn"
+            onClick={() => void checkPendingPayment(true)}
+            disabled={checkingPayment}
+            className="inline-flex min-h-10 items-center justify-center rounded-xl border border-sky-300 bg-white px-3 py-2 text-xs font-bold text-sky-800 hover:bg-sky-100 disabled:opacity-60 cursor-pointer"
+          >
+            {checkingPayment ? 'Проверяем…' : 'Проверить сейчас'}
+          </button>
+        </div>
+      )}
 
       {busy === 'account' && !account ? (
         <div className="mt-5 flex items-center gap-2 text-sm text-slate-500">

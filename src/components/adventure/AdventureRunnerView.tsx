@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowLeft, ArrowRight, BookOpen, ChevronRight, Pause, Play, RotateCcw, Star, Volume2 } from 'lucide-react';
+import { ArrowLeft, ArrowRight, BookOpen, ChevronRight, Maximize2, Minimize2, Pause, Play, RotateCcw, Star, Volume2 } from 'lucide-react';
 import {
   ADVENTURE_LEVELS,
   ADVENTURE_LEVEL_COUNT,
@@ -188,14 +188,96 @@ export const AdventureRunnerView: React.FC<AdventureRunnerViewProps> = ({
   const [touchMode, setTouchMode] = useState(false);
   const [isSpeaking, setIsSpeaking] = useState(false);
   const [introOpen, setIntroOpen] = useState(() => !hasSeenAdventureLetterIntro(levelNumber));
+  const [isFullscreen, setIsFullscreen] = useState(false);
 
+  const rootRef = useRef<HTMLDivElement | null>(null);
+  const enteredFullscreenRef = useRef(false);
   const pausedRef = useRef(false);
   const introOpenRef = useRef(introOpen);
   introOpenRef.current = introOpen;
+
+  const enterFullscreen = useCallback(async () => {
+    const root = rootRef.current;
+    if (!root || typeof root.requestFullscreen !== 'function' || document.fullscreenElement) {
+      return false;
+    }
+    enteredFullscreenRef.current = true;
+    try {
+      await root.requestFullscreen();
+      const orientation =
+        typeof screen !== 'undefined'
+          ? (screen.orientation as ScreenOrientation & {
+              lock?: (orientation: 'landscape') => Promise<void>;
+            })
+          : undefined;
+      if (orientation && typeof orientation.lock === 'function') {
+        try {
+          await orientation.lock('landscape');
+        } catch {
+          // Safari/iOS может отклонить блокировку — остаётся manifest + подсказка.
+        }
+      }
+      return true;
+    } catch {
+      enteredFullscreenRef.current = false;
+      return false;
+    }
+  }, []);
+
+  const exitFullscreenIfOwned = useCallback(() => {
+    if (!enteredFullscreenRef.current) return;
+    enteredFullscreenRef.current = false;
+    if (typeof document.exitFullscreen === 'function' && document.fullscreenElement) {
+      void document.exitFullscreen().catch(() => {});
+    }
+  }, []);
+
+  const toggleFullscreen = useCallback(() => {
+    const root = rootRef.current;
+    if (!root) return;
+    if (document.fullscreenElement === root) {
+      exitFullscreenIfOwned();
+      return;
+    }
+    void enterFullscreen();
+  }, [enterFullscreen, exitFullscreenIfOwned]);
+
+  const maybeEnterFullscreenForMobileGame = useCallback(() => {
+    if (typeof window === 'undefined' || typeof document === 'undefined') return;
+    const standalone =
+      window.matchMedia('(display-mode: standalone)').matches ||
+      window.matchMedia('(display-mode: fullscreen)').matches ||
+      (navigator as Navigator & { standalone?: boolean }).standalone === true;
+    if (standalone || document.fullscreenElement) return;
+    const compactPhone =
+      window.matchMedia('(pointer: coarse)').matches && window.innerHeight <= 540;
+    if (!compactPhone) return;
+    void enterFullscreen();
+  }, [enterFullscreen]);
+
+  useEffect(() => {
+    const handleFullscreenChange = () => {
+      const active = Boolean(rootRef.current && document.fullscreenElement === rootRef.current);
+      setIsFullscreen(active);
+      if (!active) enteredFullscreenRef.current = false;
+    };
+    document.addEventListener('fullscreenchange', handleFullscreenChange);
+    return () => {
+      document.removeEventListener('fullscreenchange', handleFullscreenChange);
+      if (enteredFullscreenRef.current && document.fullscreenElement) {
+        enteredFullscreenRef.current = false;
+        if (typeof document.exitFullscreen === 'function') {
+          void document.exitFullscreen().catch(() => {});
+        }
+      }
+    };
+  }, []);
+
   const closeLetterIntro = useCallback(() => {
     markAdventureLetterIntroSeen(levelNumber);
     setIntroOpen(false);
-  }, [levelNumber]);
+    maybeEnterFullscreenForMobileGame();
+  }, [levelNumber, maybeEnterFullscreenForMobileGame]);
   const openLetterIntro = useCallback(() => {
     keysRef.current = { left: false, right: false, jumpHeld: false };
     jumpPressedRef.current = false;
@@ -992,6 +1074,7 @@ export const AdventureRunnerView: React.FC<AdventureRunnerViewProps> = ({
 
   return (
     <div
+      ref={rootRef}
       className="w-full h-[100dvh] min-h-[100dvh] flex flex-col overflow-hidden bg-[#CFEFFF]"
       data-testid="adventure-runner"
     >
@@ -1059,6 +1142,20 @@ export const AdventureRunnerView: React.FC<AdventureRunnerViewProps> = ({
             })}
           </div>
           <div className="pointer-events-auto flex items-center gap-1.5">
+            {typeof document !== 'undefined' &&
+              typeof document.documentElement.requestFullscreen === 'function' && (
+                <button
+                  type="button"
+                  onClick={toggleFullscreen}
+                  data-testid="adventure-fullscreen-btn"
+                  aria-label={isFullscreen ? 'Выйти из полноэкранного режима' : 'Во весь экран'}
+                  aria-pressed={isFullscreen}
+                  title={isFullscreen ? 'Выйти из полноэкранного режима' : 'Во весь экран'}
+                  className="inline-flex h-10 w-10 items-center justify-center rounded-2xl border-2 border-[#e3c995] bg-white/90 text-slate-700 shadow-sm hover:bg-white cursor-pointer"
+                >
+                  {isFullscreen ? <Minimize2 className="h-5 w-5" /> : <Maximize2 className="h-5 w-5" />}
+                </button>
+              )}
             <button
               type="button"
               onClick={openLetterIntro}

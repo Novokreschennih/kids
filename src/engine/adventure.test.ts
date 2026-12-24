@@ -29,6 +29,12 @@ import {
   resolveAdventureSpeechSequence,
 } from './adventure';
 import { computeOwlTarget, createOwlFlightState, stepOwlFlight } from '../adventure/owlMotion';
+import {
+  ADVENTURE_COMPACT_VIEW_HEIGHT,
+  ADVENTURE_VIEW_CENTER_Y,
+  getAdventureViewMetrics,
+  screenToAdventureWorld,
+} from '../adventure/renderAdventure';
 import { getLocalSpeechClipPath } from '../utils/speech';
 import {
   ADVENTURE_SIM,
@@ -1571,3 +1577,30 @@ test('owlMotion: Umka scouts ahead independently, glides smoothly, faces Tisha w
   assert.ok(Math.abs(finishTarget.x - layout.finishX) <= 1.5, 'owl celebrates near finish arch');
 });
 
+
+test('adventure view metrics: landscape phones zoom in while keeping the ground line visible', () => {
+  const desktop = getAdventureViewMetrics(1280, 720);
+  assert.ok(Math.abs(desktop.scale - 720 / 12.6) < 1e-6);
+  assert.ok(Math.abs(desktop.centerY - ADVENTURE_VIEW_CENTER_Y) < 1e-6);
+
+  for (const [width, height] of [
+    [844, 390],
+    [844, 320],
+    [667, 375],
+    [568, 320],
+  ] as const) {
+    const phone = getAdventureViewMetrics(width, height);
+    assert.ok(Math.abs(phone.scale - height / ADVENTURE_COMPACT_VIEW_HEIGHT) < 1e-6);
+    const unzoomedScale = height / 12.6;
+    assert.ok(phone.scale > unzoomedScale * 1.35, `${width}x${height} should zoom in`);
+    assert.ok(phone.viewW >= 14, `${width}x${height} keeps enough horizontal view (${phone.viewW})`);
+    const bottomWorldY = phone.centerY - phone.h / 2 / phone.scale;
+    assert.ok(Math.abs(bottomWorldY - -0.2) < 1e-6, 'ground/bottom world edge stays anchored');
+    const bottomPoint = screenToAdventureWorld(phone, 10, width / 2, height);
+    assert.ok(Math.abs(bottomPoint.y - -0.2) < 1e-6, 'tap mapping uses the same center');
+  }
+
+  // На широком экране с большой высотой остаётся обзор 12.6, без лишнего приближения.
+  const tablet = getAdventureViewMetrics(1024, 600);
+  assert.ok(Math.abs(tablet.scale - 600 / 12.6) < 1e-6);
+});

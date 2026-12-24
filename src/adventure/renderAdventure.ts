@@ -14,17 +14,34 @@ import {
  */
 
 export const ADVENTURE_VIEW_CENTER_Y = 6.1;
+/** Нижняя граница кадра в мировых координатах: чуть ниже земли (groundTop = 2). */
+const ADVENTURE_VIEW_BOTTOM_Y = -0.2;
+/** На горизонтальном телефоне уменьшаем обзор, чтобы лиса, буквы и ворота были крупнее. */
+export const ADVENTURE_COMPACT_VIEW_HEIGHT = 8.8;
+export const ADVENTURE_COMPACT_MAX_HEIGHT = 520;
 
 export interface AdventureViewMetrics {
   scale: number;
   viewW: number;
   w: number;
   h: number;
+  /** Мировой Y, который проецируется в вертикальный центр canvas. */
+  centerY: number;
 }
 
 export function getAdventureViewMetrics(width: number, height: number): AdventureViewMetrics {
-  const scale = height / ADVENTURE_VIEW_HEIGHT;
-  return { scale, viewW: width / scale, w: width, h: height };
+  const viewHeight =
+    height > 0 && height <= ADVENTURE_COMPACT_MAX_HEIGHT
+      ? ADVENTURE_COMPACT_VIEW_HEIGHT
+      : ADVENTURE_VIEW_HEIGHT;
+  const scale = height / viewHeight;
+  return {
+    scale,
+    viewW: width / scale,
+    w: width,
+    h: height,
+    centerY: viewHeight / 2 + ADVENTURE_VIEW_BOTTOM_Y,
+  };
 }
 
 export function clampAdventureCameraX(layout: AdventureLevelLayout, camX: number, viewW: number): number {
@@ -39,10 +56,10 @@ export function screenToAdventureWorld(
   screenX: number,
   screenY: number
 ): { x: number; y: number } {
-  const { scale, w, h } = metrics;
+  const { scale, w, h, centerY } = metrics;
   return {
     x: camX + (screenX - w / 2) / scale,
-    y: ADVENTURE_VIEW_CENTER_Y - (screenY - h / 2) / scale,
+    y: centerY - (screenY - h / 2) / scale,
   };
 }
 
@@ -239,7 +256,7 @@ interface Screen {
 
 function makeScreen(m: AdventureViewMetrics, camX: number, groundTop: number): Screen {
   const sx = (x: number) => (x - camX) * m.scale + m.w / 2;
-  const sy = (y: number) => m.h / 2 - (y - ADVENTURE_VIEW_CENTER_Y) * m.scale;
+  const sy = (y: number) => m.h / 2 - (y - m.centerY) * m.scale;
   return { m, camX, sx, sy, groundScreenY: sy(groundTop) };
 }
 

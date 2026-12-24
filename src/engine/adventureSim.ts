@@ -176,7 +176,7 @@ export type AdventureTrailRecipeId =
 
 /** Первая глава — ручная раскладка, чтобы приёмы появлялись постепенно. */
 const PILOT_TRAIL_RECIPES: Record<number, readonly AdventureTrailRecipeId[]> = {
-  1: ['stream-jump', 'mushroom-canopy'],
+  1: ['stream-jump', 'mushroom-canopy', 'stump-steps'],
   2: ['tree-climb', 'mushroom-canopy', 'leaf-bridge'],
   3: ['cave-crawl', 'double-stream', 'leaf-bridge'],
   4: ['floating-islands', 'double-stream', 'mushroom-canopy'],

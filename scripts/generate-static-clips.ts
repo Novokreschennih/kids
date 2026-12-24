@@ -711,6 +711,34 @@ function buildClipSpecs(): StaticClipSpec[] {
         registerPrimer(opt.audioText, 'word', 0.85, 'word');
       }
     }
+
+    // Раунды уроков: слова и предложения дополнительных заданий.
+    for (const step of pilot.steps) {
+      for (const round of step.rounds) {
+        if (round.kind === 'picture-choice') {
+          for (const opt of round.options) {
+            registerPrimer(opt.audioText, 'word', 0.85, 'word');
+          }
+          if (round.context) {
+            registerPrimer(round.context, 'sentence', 0.86, 'pr_s');
+          }
+        } else if (round.kind === 'word-picture') {
+          registerPrimer(round.word.toLowerCase(), 'word', 0.85, 'word');
+          for (const opt of round.options) {
+            registerPrimer(opt.audioText, 'word', 0.85, 'word');
+          }
+        } else if (round.kind === 'sentence-read') {
+          registerPrimer(round.text, 'sentence', 0.85, 'pr_s');
+        } else if (round.kind === 'syllable') {
+          for (const card of round.cards) {
+            const norm = card.spokenText.trim().toLowerCase();
+            if (!phonemeValues.has(norm) && !syllableValues.has(norm)) {
+              registerPrimer(card.spokenText, 'word', 0.82, 'pr_syl');
+            }
+          }
+        }
+      }
+    }
   }
 
   // Тематический словарь новых слов для Букваря и игровых заданий.

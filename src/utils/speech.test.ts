@@ -659,6 +659,34 @@ test('all playable primer course lessons (1-40) and extra UI prompts resolve to 
         assertClipExists(opt.audioText, 'word', `L${lessonNum}.review.${opt.id}`);
       }
     }
+
+    // Раунды уроков: все озвучиваемые слова, карточки и предложения должны быть локальными.
+    for (const step of pilot.steps) {
+      for (const round of step.rounds) {
+        if (round.kind === 'picture-choice') {
+          for (const opt of round.options) {
+            assertClipExists(opt.audioText, 'word', `L${lessonNum}.${step.id}.${round.id}.${opt.id}`);
+          }
+          if (round.context) {
+            assertClipExists(round.context, 'sentence', `L${lessonNum}.${step.id}.${round.id}.context`);
+          }
+        } else if (round.kind === 'word-picture') {
+          assertClipExists(round.word.toLowerCase(), 'word', `L${lessonNum}.${step.id}.${round.id}.word`);
+          for (const opt of round.options) {
+            assertClipExists(opt.audioText, 'word', `L${lessonNum}.${step.id}.${round.id}.${opt.id}`);
+          }
+        } else if (round.kind === 'sentence-read') {
+          assertClipExists(round.text, 'sentence', `L${lessonNum}.${step.id}.${round.id}.text`);
+        } else if (round.kind === 'syllable') {
+          for (const card of round.cards) {
+            assertClipExists(card.spokenText, 'syllable', `L${lessonNum}.${step.id}.${round.id}.${card.label}`);
+          }
+        }
+        if (round.spokenText) {
+          assertClipExists(round.spokenText, 'sentence', `L${lessonNum}.${step.id}.${round.id}.prompt`);
+        }
+      }
+    }
   }
 
   for (const closed of CLOSED_SYLLABLES) {

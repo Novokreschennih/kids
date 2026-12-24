@@ -89,7 +89,7 @@ const WORD_VISUALS: Record<string, WordVisual> = {
   ящик: { label: 'Ящик', emoji: '📦' },
 };
 
-interface PictureSoundRound {
+export interface PictureSoundRound {
   correct: string;
   distractors: [string, string];
 }
@@ -459,6 +459,18 @@ export function listAdventureSeriesWords(): string[] {
     });
   });
   return [...words].sort();
+}
+
+export function getPictureSoundSeries(letter: string): readonly PictureSoundRound[] {
+  return PICTURE_SOUND_SERIES[letter.toUpperCase()] ?? [];
+}
+
+export function getLetterSoundSeries(letter: string): readonly [string, string][] {
+  return LETTER_SOUND_SERIES[letter.toUpperCase()] ?? [];
+}
+
+export function getLetterRecognitionSeries(letter: string): readonly [string, string] | null {
+  return LETTER_RECOGNITION_SERIES[letter.toUpperCase()] ?? null;
 }
 
 export function getSeriesWordVisual(word: string): WordVisual | null {

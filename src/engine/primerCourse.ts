@@ -1,13 +1,18 @@
 import { IllustrationKey, PHONEMES, PhonemeUnit } from './curriculum';
 import type { PrimerPromptId } from './primerPrompts';
-import { getSeriesWordVisual } from './adventureSeries';
+import {
+  getLetterRecognitionSeries,
+  getPictureSoundSeries,
+  getSeriesWordVisual,
+} from './adventureSeries';
 import { getWordBankVisual, listReadableWordBank } from './wordBank';
+import { LOCAL_PHRASE_CLIPS } from '../utils/localSpeechManifest';
 
 /**
  * Новый порядок знакомства с буквами: сначала семья и первые слова,
  * затем остальные буквы по частоте и удобству чтения.
  */
-export const PRIMER_COURSE_VERSION = 2;
+export const PRIMER_COURSE_VERSION = 3;
 
 export const PRIMER_LETTER_SEQUENCE = [
   'А', 'М', 'П', 'Б', 'Д', 'Е', 'О',
@@ -105,8 +110,8 @@ export const PRIMER_STAGES: PrimerStageMeta[] = [
   {
     id: 'prep',
     order: 1,
-    title: 'Подготовка',
-    description: 'Слушаем звуки в словах, подбираем рифмы и хлопаем слоги',
+    title: 'Первые звуки и буква А',
+    description: 'Слушаем звук [а], находим и обводим букву А',
     accent: 'sky',
   },
   {
@@ -848,6 +853,28 @@ function stageForLessonNumber(lessonNumber: number): PrimerStageId {
   return 'consolidation';
 }
 
+const A_INTRO_SEED: RawPrimerLessonSeed = {
+  stageId: 'prep',
+  title: 'Буква А и звук «ааа»',
+  targetLetter: 'А',
+  goal: 'Слушаем и узнаём звук [а], находим и обводим букву А',
+  syllables: ['А', 'АА'],
+  words: [],
+  sentences: [],
+  verificationCheck: 'Слышит звук [а] в словах, находит и обводит букву А',
+};
+
+const A_PRACTICE_SEED: RawPrimerLessonSeed = {
+  stageId: 'vowels',
+  title: 'Буква А: слушаем и находим',
+  targetLetter: 'А',
+  goal: 'Закрепляем звук [а], ищем букву А среди похожих и поём её',
+  syllables: ['А', 'АА'],
+  words: [],
+  sentences: [],
+  verificationCheck: 'Уверенно находит букву А и слышит звук [а] в словах',
+};
+
 function buildNewPrimerSeeds(): RawPrimerLessonSeed[] {
   const legacyReviewByLesson = new Map<number, RawPrimerLessonSeed>([
     [1, LEGACY_RAW_PRIMER_SEEDS[0]],
@@ -861,7 +888,10 @@ function buildNewPrimerSeeds(): RawPrimerLessonSeed[] {
     const lessonNumber = index + 1;
     const stageId = stageForLessonNumber(lessonNumber);
     if (lessonNumber === 1) {
-      return { ...legacyReviewByLesson.get(1)!, stageId };
+      return { ...A_INTRO_SEED, stageId };
+    }
+    if (lessonNumber === 2) {
+      return { ...A_PRACTICE_SEED, stageId };
     }
     if (letter) {
       const seed =
@@ -886,7 +916,7 @@ const RAW_PRIMER_SEEDS: RawPrimerLessonSeed[] = buildNewPrimerSeeds();
 function buildPrimerLessons(): PrimerLessonSpec[] {
   const unlocked: string[] = [];
   return RAW_PRIMER_SEEDS.map((seed, index) => {
-    if (seed.targetLetter) {
+    if (seed.targetLetter && !unlocked.includes(seed.targetLetter)) {
       unlocked.push(seed.targetLetter);
     }
     const lessonNumber = index + 1;
@@ -931,6 +961,109 @@ export interface PilotPictureOption {
   isCorrect: boolean;
   /** Показывать подпись под картинкой всегда (для уроков 9–40 с чтением слов). */
   showLabel?: boolean;
+}
+
+export type PrimerAccent = 'sky' | 'rose' | 'indigo' | 'emerald' | 'amber' | 'violet' | 'teal';
+
+export interface PrimerPictureRound {
+  kind: 'picture-choice';
+  id: string;
+  variant: 'sound' | 'comprehension' | 'review';
+  promptId: PrimerPromptId;
+  promptText: string;
+  spokenText?: string;
+  accent: PrimerAccent;
+  options: PilotPictureOption[];
+  targetBadge?: string;
+  context?: string;
+}
+
+export interface PrimerTextChoiceRound {
+  kind: 'text-choice';
+  id: string;
+  variant: 'sound' | 'review';
+  promptId: PrimerPromptId;
+  promptText: string;
+  spokenText?: string;
+  accent: PrimerAccent;
+  choices: string[];
+  correctChoice: string;
+}
+
+export interface PrimerLetterFindRound {
+  kind: 'letter-find';
+  id: string;
+  promptId: PrimerPromptId;
+  promptText: string;
+  spokenText?: string;
+  accent: PrimerAccent;
+  choices: string[];
+  correctChoice: string;
+}
+
+export interface PrimerLetterTraceRound {
+  kind: 'letter-trace';
+  id: string;
+  promptId: PrimerPromptId;
+  promptText: string;
+  spokenText?: string;
+  accent: PrimerAccent;
+  phoneme: PhonemeUnit;
+  focusWord: { label: string; emoji: string; iconKey?: IllustrationKey };
+}
+
+export interface PrimerSyllableRound {
+  kind: 'syllable';
+  id: string;
+  promptId: PrimerPromptId;
+  promptText: string;
+  spokenText?: string;
+  accent: PrimerAccent;
+  title: string;
+  question: string;
+  cards: Array<{ label: string; spokenText: string; mergeCue?: string }>;
+  choices: string[];
+  correctChoice: string;
+}
+
+export interface PrimerWordRound {
+  kind: 'word-picture';
+  id: string;
+  promptId: PrimerPromptId;
+  promptText: string;
+  spokenText?: string;
+  accent: PrimerAccent;
+  word: string;
+  options: PilotPictureOption[];
+}
+
+export interface PrimerSentenceRound {
+  kind: 'sentence-read';
+  id: string;
+  promptId: PrimerPromptId;
+  promptText: string;
+  spokenText?: string;
+  accent: PrimerAccent;
+  title: string;
+  text: string;
+  hint: string;
+}
+
+export type PrimerTaskRound =
+  | PrimerPictureRound
+  | PrimerTextChoiceRound
+  | PrimerLetterFindRound
+  | PrimerLetterTraceRound
+  | PrimerSyllableRound
+  | PrimerWordRound
+  | PrimerSentenceRound;
+
+export interface PrimerLessonStep {
+  id: 'sound' | 'letter' | 'syllables' | 'words' | 'reading' | 'meaning' | 'review';
+  testId: string;
+  label: string;
+  accent: PrimerAccent;
+  rounds: PrimerTaskRound[];
 }
 
 export interface PilotLessonStepContent {
@@ -993,7 +1126,11 @@ export interface PilotLessonStepContent {
     choiceMedia?: PilotPictureOption[];
     correctChoice: string;
   };
+  /** Готовый сценарий урока: шаги и несколько раундов разного типа в каждом. */
+  steps: PrimerLessonStep[];
 }
+
+type PilotLessonBaseContent = Omit<PilotLessonStepContent, 'steps'>;
 
 export const PILOT_LESSON_COUNT = 40;
 
@@ -1088,7 +1225,7 @@ function visualForWord(word: string): { label: string; emoji: string; iconKey?: 
   }
   return {
     label: capitalizeRuWord(word),
-    emoji: FALLBACK_WORD_EMOJI[key] ?? '📘',
+    emoji: FALLBACK_WORD_EMOJI[key] ?? EXTRA_WORD_EMOJI[key] ?? '📘',
   };
 }
 
@@ -1144,7 +1281,7 @@ function rotateForLesson<T>(items: T[], lessonNumber: number, salt = 0): T[] {
 function buildGeneratedLessonContent(
   spec: PrimerLessonSpec,
   targetPhoneme: PhonemeUnit | null
-): PilotLessonStepContent {
+): PilotLessonBaseContent {
   const lessonNumber = spec.lessonNumber;
   const targetLetter = spec.targetLetter;
   const targetUpper = targetLetter?.toUpperCase() ?? null;
@@ -1442,7 +1579,79 @@ function buildGeneratedLessonContent(
   };
 }
 
-export function buildPilotLessonContent(lessonNumber: number): PilotLessonStepContent | null {
+function buildALessonBaseContent(
+  lessonNumber: number,
+  spec: PrimerLessonSpec,
+  targetPhoneme: PhonemeUnit | null
+): PilotLessonBaseContent {
+  return {
+    lessonNumber,
+    spec,
+    targetPhoneme,
+    warmup: {
+      promptId: 'listenWords',
+      questionText: 'Какое слово начинается со звука «ааа»?',
+      options: [
+        { id: 'w_a_arbuz', label: 'Арбуз', audioText: 'арбуз', emoji: '🍉', isCorrect: true },
+        { id: 'w_a_house', label: 'Дом', audioText: 'дом', emoji: '🏠', iconKey: 'house', isCorrect: false },
+        { id: 'w_a_cat', label: 'Кот', audioText: 'кот', emoji: '🐱', iconKey: 'cat', isCorrect: false },
+      ],
+    },
+    letterStep: {
+      promptId: 'traceLetter',
+      findPromptId: 'findLetter',
+      instructionText: 'Обведи букву А и найди её среди похожих букв',
+      soundFocusWord: { label: 'Арбуз', emoji: '🍉' },
+      letterChoices: lessonNumber === 1 ? ['Л', 'А', 'О'] : ['О', 'А', 'У'],
+      correctChoice: 'А',
+    },
+    syllableStep: {
+      promptId: 'readLetters',
+      title: 'Поём гласный звук «А»',
+      cards: [
+        { label: 'А', spokenText: 'ааа', mergeCue: 'Рот широко открыт' },
+        { label: 'А‑А', spokenText: 'ааа', mergeCue: 'Потяни долго' },
+      ],
+      quizPrompt: 'Какую букву мы поём «ааа»?',
+      quizChoices: ['О', 'А', 'У'],
+      correctChoice: 'А',
+    },
+    wordStep: {
+      promptId: 'choosePicture',
+      title: 'Выбери картинку со звуком «ааа»',
+      displayWords: ['А'],
+      options: [
+        { id: 'w_a_mom', label: 'Мама', audioText: 'мама', emoji: '👩', iconKey: 'mom', isCorrect: true },
+        { id: 'w_a_house2', label: 'Дом', audioText: 'дом', emoji: '🏠', iconKey: 'house', isCorrect: false },
+        { id: 'w_a_umbrella', label: 'Зонт', audioText: 'зонт', emoji: '☂️', iconKey: 'umbrella', isCorrect: false },
+      ],
+    },
+    sentenceStep: {
+      promptId: 'readAloud',
+      title: 'Пропой плавно дорожку из букв',
+      text: 'А — А — А',
+      hint: 'Спой звук «ааа» ровно и красиво',
+    },
+    comprehensionStep: {
+      promptId: 'answerQuestion',
+      question: 'Что начинается с буквы А и растёт полосатым и сладким?',
+      options: [
+        { id: 'c_a_arbuz', text: 'Арбуз', emoji: '🍉', isCorrect: true, showLabel: true },
+        { id: 'c_a_lemon', text: 'Лимон', emoji: '🍋', iconKey: 'lemon', isCorrect: false, showLabel: true },
+        { id: 'c_a_fish', text: 'Рыба', emoji: '🐟', iconKey: 'fish', isCorrect: false, showLabel: true },
+      ],
+    },
+    reviewStep: {
+      promptId: 'nameWords',
+      items: ['А'],
+      challengeQuestion: 'Найди букву А',
+      choices: ['А', 'Л', 'П'],
+      correctChoice: 'А',
+    },
+  };
+}
+
+function buildPilotLessonContentBase(lessonNumber: number): PilotLessonBaseContent | null {
   const spec = getPrimerLesson(lessonNumber);
   if (!spec || !spec.isPilotPlayable) return null;
 
@@ -1451,150 +1660,9 @@ export function buildPilotLessonContent(lessonNumber: number): PilotLessonStepCo
     : null;
 
   switch (lessonNumber) {
-    case 1:
-      return {
-        lessonNumber,
-        spec,
-        targetPhoneme: null,
-        warmup: {
-          promptId: 'listenWords',
-          questionText: 'Какое слово начинается со звука «ммм»?',
-          options: [
-            { id: 'w1_soap', label: 'Мыло', audioText: 'мыло', emoji: '🧼', iconKey: 'soap', isCorrect: true },
-            { id: 'w1_moon', label: 'Луна', audioText: 'луна', emoji: '🌙', iconKey: 'moon', isCorrect: false },
-            { id: 'w1_cat', label: 'Кот', audioText: 'кот', emoji: '🐱', iconKey: 'cat', isCorrect: false },
-          ],
-        },
-        letterStep: {
-          promptId: 'choosePicture',
-          findPromptId: 'listenRepeat',
-          instructionText: 'Какое слово начинается со звука «ммм»?',
-          soundCue: 'ммм',
-          soundFocusWord: { label: 'Мама', emoji: '👩', iconKey: 'mom' },
-          letterChoices: ['Мама', 'Дом', 'Рыба'],
-          letterChoiceMedia: [
-            { id: 'l1_mom', label: 'Мама', audioText: 'мама', emoji: '👩', iconKey: 'mom', isCorrect: true },
-            { id: 'l1_house', label: 'Дом', audioText: 'дом', emoji: '🏠', iconKey: 'house', isCorrect: false },
-            { id: 'l1_fish', label: 'Рыба', audioText: 'рыба', emoji: '🐟', iconKey: 'fish', isCorrect: false },
-          ],
-          correctChoice: 'Мама',
-        },
-        syllableStep: {
-          promptId: 'listenWords',
-          title: 'Хлопаем слоги в слове ЛИ‑МОН',
-          cards: [
-            { label: 'ЛИ', spokenText: 'ли', mergeCue: '1-й хлопок' },
-            { label: 'МОН', spokenText: 'мон', mergeCue: '2-й хлопок' },
-          ],
-          quizPrompt: 'Сколько слогов в слове ЛИ‑МОН?',
-          quizChoices: ['1 слог', '2 слога', '3 слога'],
-          correctChoice: '2 слога',
-        },
-        wordStep: {
-          promptId: 'lookAndName',
-          title: 'Подбери рифму к слову «ДОМ»',
-          displayWords: ['ДОМ'],
-          options: [
-            { id: 'w1_kom', label: 'Ком', audioText: 'ком', emoji: '❄️', iconKey: 'snowball', isCorrect: true },
-            { id: 'w1_cat2', label: 'Кот', audioText: 'кот', emoji: '🐱', iconKey: 'cat', isCorrect: false },
-            { id: 'w1_sun', label: 'Солнце', audioText: 'солнце', emoji: '☀️', iconKey: 'sun', isCorrect: false },
-          ],
-        },
-        sentenceStep: {
-          promptId: 'readWords',
-          title: 'Прочитай слова',
-          text: 'МАМА И МЫЛО',
-          hint: '',
-        },
-        comprehensionStep: {
-          promptId: 'answerQuestion',
-          question: 'Что на рисунке круглое и сияет ночью на небе?',
-          options: [
-            { id: 'c1_moon', text: 'Луна', emoji: '🌙', iconKey: 'moon', isCorrect: true },
-            { id: 'c1_soap', text: 'Мыло', emoji: '🧼', iconKey: 'soap', isCorrect: false },
-            { id: 'c1_house', text: 'Дом', emoji: '🏠', iconKey: 'house', isCorrect: false },
-          ],
-        },
-        reviewStep: {
-          promptId: 'answerQuestion',
-          items: ['Первый звук', 'Рифма', 'Слоги'],
-          challengeQuestion: 'Какое слово оканчивается на звук «т»?',
-          choices: ['Зонт', 'Луна', 'Рыба'],
-          choiceMedia: [
-            { id: 'r1_umbrella', label: 'Зонт', audioText: 'зонт', emoji: '☂️', iconKey: 'umbrella', isCorrect: true },
-            { id: 'r1_moon', label: 'Луна', audioText: 'луна', emoji: '🌙', iconKey: 'moon', isCorrect: false },
-            { id: 'r1_fish', label: 'Рыба', audioText: 'рыба', emoji: '🐟', iconKey: 'fish', isCorrect: false },
-          ],
-          correctChoice: 'Зонт',
-        },
-      };
-
-    case 2: // А
-      return {
-        lessonNumber,
-        spec,
-        targetPhoneme,
-        warmup: {
-          promptId: 'listenWords',
-          questionText: 'Какое слово начинается со звука «ааа»?',
-          options: [
-            { id: 'w2_arbuz', label: 'Арбуз', audioText: 'арбуз', emoji: '🍉', isCorrect: true },
-            { id: 'w2_house', label: 'Дом', audioText: 'дом', emoji: '🏠', iconKey: 'house', isCorrect: false },
-            { id: 'w2_cat', label: 'Кот', audioText: 'кот', emoji: '🐱', iconKey: 'cat', isCorrect: false },
-          ],
-        },
-        letterStep: {
-          promptId: 'traceLetter',
-          findPromptId: 'findLetter',
-          instructionText: 'Обведи букву А и найди её среди похожих букв',
-          soundFocusWord: { label: 'Арбуз', emoji: '🍉' },
-          letterChoices: ['Л', 'А', 'О'],
-          correctChoice: 'А',
-        },
-        syllableStep: {
-          promptId: 'readLetters',
-          title: 'Поём гласный звук «А»',
-          cards: [
-            { label: 'А', spokenText: 'ааа', mergeCue: 'Рот широко открыт' },
-            { label: 'А‑А', spokenText: 'ааа', mergeCue: 'Потяни долго' },
-          ],
-          quizPrompt: 'Какую букву мы поём «ааа»?',
-          quizChoices: ['О', 'А', 'У'],
-          correctChoice: 'А',
-        },
-        wordStep: {
-          promptId: 'choosePicture',
-          title: 'Выбери картинку со звуком «ааа»',
-          displayWords: ['А'],
-          options: [
-            { id: 'w2_mom', label: 'Мама', audioText: 'мама', emoji: '👩', iconKey: 'mom', isCorrect: true },
-            { id: 'w2_house2', label: 'Дом', audioText: 'дом', emoji: '🏠', iconKey: 'house', isCorrect: false },
-            { id: 'w2_umbrella', label: 'Зонт', audioText: 'зонт', emoji: '☂️', iconKey: 'umbrella', isCorrect: false },
-          ],
-        },
-        sentenceStep: {
-          promptId: 'readAloud',
-          title: 'Пропой плавно дорожку из букв',
-          text: 'А — А — А',
-          hint: 'Спой звук «ааа» ровно и красиво',
-        },
-        comprehensionStep: {
-          promptId: 'answerQuestion',
-          question: 'Что начинается с буквы А и растёт полосатым и сладким?',
-          options: [
-            { id: 'c2_arbuz', text: 'Арбуз', emoji: '🍉', isCorrect: true },
-            { id: 'c2_lemon', text: 'Лимон', emoji: '🍋', iconKey: 'lemon', isCorrect: false },
-            { id: 'c2_fish', text: 'Рыба', emoji: '🐟', iconKey: 'fish', isCorrect: false },
-          ],
-        },
-        reviewStep: {
-          promptId: 'nameWords',
-          items: ['А'],
-          challengeQuestion: 'Найди букву А',
-          choices: ['А', 'Л', 'П'],
-          correctChoice: 'А',
-        },
-      };
+    case 1: // А — первое знакомство
+    case 2: // А — закрепление
+      return buildALessonBaseContent(lessonNumber, spec, targetPhoneme);
 
     case 3: // М
       return {
@@ -2004,4 +2072,774 @@ export function buildPilotLessonContent(lessonNumber: number): PilotLessonStepCo
       };
   }
   return buildGeneratedLessonContent(spec, targetPhoneme);
+}
+
+// ---------------------------------------------------------------------------
+// Lesson task scenarios: several rounds per skill, varied visual task types
+// ---------------------------------------------------------------------------
+
+const EXTRA_PICTURE_SOUND_ROUNDS: Record<
+  string,
+  readonly { correct: string; distractors: [string, string] }[]
+> = {
+  Т: [
+    { correct: 'тарелка', distractors: ['кот', 'дом'] },
+    { correct: 'туча', distractors: ['луна', 'рыба'] },
+  ],
+  В: [
+    { correct: 'вагон', distractors: ['кот', 'дом'] },
+    { correct: 'вода', distractors: ['луна', 'рыба'] },
+  ],
+  Ш: [
+    { correct: 'шапка', distractors: ['кот', 'дом'] },
+    { correct: 'шарф', distractors: ['луна', 'рыба'] },
+  ],
+  Ь: [
+    { correct: 'лось', distractors: ['кот', 'дом'] },
+    { correct: 'дверь', distractors: ['луна', 'рыба'] },
+  ],
+  Ъ: [{ correct: 'подъезд', distractors: ['кот', 'дом'] }],
+};
+
+const EXTRA_WORD_EMOJI: Record<string, string> = {
+  да: '✅',
+  дам: '🙌',
+  еда: '🍽️',
+  мед: '🍯',
+  мёд: '🍯',
+  ем: '😋',
+  беда: '😟',
+  объезд: '🚗',
+  съезд: '🚗',
+  съедобный: '🍄',
+  подъезд: '🚪',
+  обед: '🍲',
+  дома: '🏠',
+  ау: '📣',
+  иа: '🗣️',
+  уа: '🗣️',
+  мы: '👨‍👩‍👧',
+  ты: '👉',
+  вы: '👈',
+  он: '👦',
+  она: '👧',
+  они: '🧑‍🤝‍🧑',
+  сами: '👐',
+  сам: '🙋',
+  сама: '🙋‍♀️',
+  это: '👉',
+  эта: '👉',
+  эти: '👉',
+};
+
+function hasBundledClip(text: string): boolean {
+  return Boolean(LOCAL_PHRASE_CLIPS[text.trim().toLowerCase()]);
+}
+
+const SAFE_WORD_DISTRACTORS = [
+  'дом', 'кот', 'луна', 'рыба', 'лиса', 'мыло', 'лес', 'мяч', 'зонт', 'юла',
+  'сок', 'сын', 'утка', 'сосна', 'окно', 'суп', 'книга', 'чашка', 'хлеб', 'гриб',
+  'жук', 'рама', 'роза', 'ухо', 'мама', 'папа', 'деда', 'баба', 'поезд', 'вагон',
+];
+
+function pickSafeWordDistractors(
+  correct: string,
+  count: number,
+  targetLetter: string | null,
+  exclude: readonly string[],
+  preferredPool: readonly string[],
+  salt: number
+): string[] {
+  const raw = pickWordDistractors(correct, count, targetLetter, exclude, preferredPool);
+  const result = raw.filter((word) => hasBundledClip(word));
+  const pool = roundRotate(
+    [
+      ...preferredPool.filter((word) => hasBundledClip(word)),
+      ...SAFE_WORD_DISTRACTORS,
+    ],
+    salt
+  );
+  for (const word of pool) {
+    if (result.length >= count) break;
+    const lower = word.toLowerCase();
+    if (lower === correct.toLowerCase()) continue;
+    if (result.some((item) => item.toLowerCase() === lower)) continue;
+    if (exclude.some((item) => item.toLowerCase() === lower)) continue;
+    result.push(word);
+  }
+  while (result.length < count) {
+    const fallback = correct.toLowerCase() === 'дом' ? 'кот' : 'дом';
+    if (!result.includes(fallback) && fallback !== correct.toLowerCase()) result.push(fallback);
+    else result.push('кот');
+  }
+  return result;
+}
+
+function roundRotate<T>(items: readonly T[], salt: number): T[] {
+  if (items.length <= 1) return [...items];
+  const shift = Math.abs(Math.trunc(salt)) % items.length;
+  return [...items.slice(shift), ...items.slice(0, shift)];
+}
+
+function uniqueStrings(items: readonly string[]): string[] {
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const item of items) {
+    const key = item.trim();
+    if (!key || seen.has(key)) continue;
+    seen.add(key);
+    out.push(key);
+  }
+  return out;
+}
+
+function makeRoundPictureOptions(
+  idBase: string,
+  target: string,
+  distractors: readonly string[],
+  showLabel: boolean,
+  salt: number
+): PilotPictureOption[] {
+  return roundRotate(
+    [
+      buildPictureOption(`${idBase}_correct`, target, true, showLabel),
+      ...distractors.slice(0, 2).map((word, index) =>
+        buildPictureOption(`${idBase}_w${index + 1}`, word, false, showLabel)
+      ),
+    ],
+    salt
+  );
+}
+
+function buildSoundStep(base: PilotLessonBaseContent): PrimerLessonStep {
+  const n = base.lessonNumber;
+  const question = base.warmup.questionText;
+  const promptId = base.warmup.promptId;
+  const accent: PrimerAccent = 'sky';
+  const rounds: PrimerTaskRound[] = [];
+
+  rounds.push({
+    kind: 'picture-choice',
+    id: `l${n}_sound_0`,
+    variant: 'sound',
+    promptId,
+    promptText: question,
+    spokenText: question,
+    accent,
+    targetBadge: base.targetPhoneme?.soundCue,
+    options: roundRotate(base.warmup.options, n),
+  });
+
+  const targetLetter = base.spec.targetLetter;
+  if (targetLetter) {
+    const seriesFromAdventure = getPictureSoundSeries(targetLetter);
+    const series =
+      seriesFromAdventure.length > 0
+        ? seriesFromAdventure
+        : (EXTRA_PICTURE_SOUND_ROUNDS[targetLetter] ?? []);
+    series.slice(0, 2).forEach((round, index) => {
+      const options = makeRoundPictureOptions(
+        `l${n}_sound_${index + 1}`,
+        round.correct,
+        round.distractors,
+        false,
+        n + index * 2
+      );
+      rounds.push({
+        kind: 'picture-choice',
+        id: `l${n}_sound_${index + 1}`,
+        variant: 'sound',
+        promptId,
+        promptText: question,
+        spokenText: question,
+        accent,
+        targetBadge: base.targetPhoneme?.soundCue,
+        options,
+      });
+    });
+  }
+
+  return {
+    id: 'sound',
+    testId: 'primer-step-warmup',
+    label: 'Звук',
+    accent,
+    rounds,
+  };
+}
+
+function buildLetterStep(base: PilotLessonBaseContent): PrimerLessonStep {
+  const n = base.lessonNumber;
+  const letter = base.spec.targetLetter ?? base.letterStep.correctChoice;
+  const instruction = base.letterStep.instructionText;
+  const rounds: PrimerTaskRound[] = [];
+
+  const firstChoices = roundRotate(base.letterStep.letterChoices, n);
+  if (firstChoices.includes(letter)) {
+    rounds.push({
+      kind: 'letter-find',
+      id: `l${n}_letter_0`,
+      promptId: base.letterStep.findPromptId,
+      promptText: `Найди букву ${letter}`,
+      spokenText: instruction,
+      accent: 'rose',
+      choices: firstChoices,
+      correctChoice: letter,
+    });
+  }
+
+  const pair = getLetterRecognitionSeries(letter);
+  const fallbackPair: [string, string] = pair
+    ? [pair[0], pair[1]]
+    : letter === 'А'
+      ? ['Л', 'О']
+      : letter === 'О'
+        ? ['А', 'С']
+        : ['О', 'П'];
+  const secondChoicesRaw = [letter, fallbackPair[0], fallbackPair[1]];
+  for (const extra of ['М', 'П', 'И', 'С', 'Л']) {
+    if (secondChoicesRaw.length >= 3) break;
+    if (!secondChoicesRaw.includes(extra)) secondChoicesRaw.push(extra);
+  }
+  const secondChoices = roundRotate(uniqueStrings(secondChoicesRaw), n + 2);
+  const firstChoiceKey = firstChoices.join('');
+  if (secondChoices.join('') !== firstChoiceKey) {
+    rounds.push({
+      kind: 'letter-find',
+      id: `l${n}_letter_1`,
+      promptId: 'findLetter',
+      promptText: `Найди букву ${letter}`,
+      spokenText: instruction,
+      accent: 'rose',
+      choices: secondChoices,
+      correctChoice: letter,
+    });
+  }
+
+  const phoneme =
+    base.targetPhoneme ?? PHONEMES.find((unit) => unit.letter === letter) ?? null;
+  if (base.spec.targetLetter && phoneme) {
+    rounds.push({
+      kind: 'letter-trace',
+      id: `l${n}_letter_trace`,
+      promptId: 'traceLetter',
+      promptText: `Обведи букву ${letter}`,
+      accent: 'rose',
+      phoneme,
+      focusWord: base.letterStep.soundFocusWord,
+    });
+  }
+
+  return {
+    id: 'letter',
+    testId: 'primer-step-letter',
+    label: 'Буква',
+    accent: 'rose',
+    rounds,
+  };
+}
+
+function buildSyllableRound(
+  base: PilotLessonBaseContent,
+  index: number,
+  salt: number
+): PrimerSyllableRound {
+  const n = base.lessonNumber;
+  const correct = base.syllableStep.correctChoice;
+  const cards = base.syllableStep.cards;
+  const legacyChoices = base.syllableStep.quizChoices;
+  const distractorPool = uniqueStrings([
+    ...legacyChoices,
+    ...base.spec.syllables,
+    ...cards.map((card) => card.label),
+  ]).filter((item) => item !== correct);
+  let choices: string[];
+  if (index === 0) {
+    choices = roundRotate(legacyChoices, n + salt);
+  } else {
+    const picked = roundRotate(distractorPool, n + index * 3 + salt).slice(0, 2);
+    while (picked.length < 2) picked.push(picked.length === 0 ? 'О' : 'У');
+    choices = roundRotate([correct, ...picked], n + index * 2 + salt);
+  }
+  while (choices.length < 3) choices.push(choices.includes('У') ? 'О' : 'У');
+  const cardsForRound =
+    index === 0 || cards.length <= 2
+      ? roundRotate(cards, index + salt)
+      : roundRotate(cards, index * 2 + salt).slice(0, Math.min(2, cards.length));
+  return {
+    kind: 'syllable',
+    id: `l${n}_syllable_${index}`,
+    promptId: base.syllableStep.promptId,
+    promptText: base.syllableStep.title,
+    spokenText: `${base.syllableStep.title}. ${base.syllableStep.quizPrompt}`,
+    accent: 'indigo',
+    title: base.syllableStep.title,
+    question: base.syllableStep.quizPrompt,
+    cards: cardsForRound,
+    choices,
+    correctChoice: correct,
+  };
+}
+
+function buildSyllablesStep(
+  base: PilotLessonBaseContent,
+  maxRounds = 3
+): PrimerLessonStep {
+  const rounds: PrimerTaskRound[] = [];
+  for (let index = 0; index < maxRounds; index++) {
+    rounds.push(buildSyllableRound(base, index, 0));
+  }
+  return {
+    id: 'syllables',
+    testId: 'primer-step-syllables',
+    label: 'Слоги',
+    accent: 'indigo',
+    rounds,
+  };
+}
+
+const ABSTRACT_WORD_TARGETS = new Set([
+  'ау', 'уа', 'иа', 'аы', 'оы', 'эа', 'эо', 'эи', 'ай', 'ой', 'уй', 'ей', 'ый', 'ий',
+  'мы', 'ты', 'вы', 'он', 'она', 'они', 'это', 'эта', 'эти', 'как', 'там', 'тут',
+  'тот', 'том', 'топ', 'ток', 'бак', 'бок', 'сам', 'сама', 'сами', 'нет',
+]);
+
+const CORE_PICTURE_WORDS = [
+  'мама', 'папа', 'баба', 'деда', 'дом', 'дома', 'обед', 'да', 'дам',
+];
+
+function collectReadableWordCandidates(base: PilotLessonBaseContent): string[] {
+  const unlocked = base.spec.unlockedLetters;
+  const candidates: string[] = [];
+  const add = (raw: string, allowAbstract = false) => {
+    const word = raw.trim().toLowerCase();
+    if (!word || !/^[а-яё-]+$/i.test(word)) return;
+    if (!isTextDecodable(word, unlocked)) return;
+    if (!hasBundledClip(word)) return;
+    if (!allowAbstract && ABSTRACT_WORD_TARGETS.has(word)) return;
+    if (!candidates.includes(word)) candidates.push(word);
+  };
+
+  for (const word of base.wordStep.displayWords) add(word);
+  const bankWords = roundRotate(
+    listReadableWordBank(unlocked).map((entry) => entry.word),
+    base.lessonNumber * 3
+  );
+  for (const word of bankWords) add(word);
+  for (const word of roundRotate(CORE_PICTURE_WORDS, base.lessonNumber)) add(word);
+
+  if (candidates.length === 0) {
+    add(base.wordStep.displayWords[0] ?? '', true);
+    add(base.spec.words[0] ?? '', true);
+    add(base.sentenceStep.text.split(/\s+/)[0] ?? '', true);
+  }
+  if (candidates.length === 0) candidates.push('мама');
+  return candidates;
+}
+
+function buildWordsStep(base: PilotLessonBaseContent): PrimerLessonStep {
+  const n = base.lessonNumber;
+  const candidates = collectReadableWordCandidates(base);
+  const bankPool = listReadableWordBank(base.spec.unlockedLetters).map((entry) => entry.word);
+  const targetLetter = base.spec.targetLetter;
+  const rounds: PrimerTaskRound[] = [];
+
+  for (let index = 0; index < 3; index++) {
+    const target = candidates[index % candidates.length];
+    const distractors = pickSafeWordDistractors(
+      target,
+      2,
+      targetLetter,
+      [],
+      roundRotate(bankPool, n + index),
+      n + index
+    );
+    const options = makeRoundPictureOptions(
+      `word_l${n}_r${index}`,
+      target,
+      distractors,
+      true,
+      n + index * 2
+    );
+    const upper = target.toUpperCase();
+    rounds.push({
+      kind: 'word-picture',
+      id: `l${n}_word_${index}`,
+      promptId: 'readWholeWord',
+      promptText: `Прочитай слово «${upper}» и найди картинку`,
+      accent: 'emerald',
+      word: upper,
+      options,
+    });
+  }
+
+  return {
+    id: 'words',
+    testId: 'primer-step-words',
+    label: 'Слова',
+    accent: 'emerald',
+    rounds,
+  };
+}
+
+function buildReadingStep(base: PilotLessonBaseContent): PrimerLessonStep | null {
+  const n = base.lessonNumber;
+  const sentences = uniqueStrings([
+    base.sentenceStep.text,
+    ...base.spec.sentences,
+  ]).filter(
+    (text) =>
+      text.length > 0 &&
+      isTextDecodable(text, base.spec.unlockedLetters) &&
+      hasBundledClip(text)
+  );
+  if (sentences.length === 0) return null;
+
+  const rounds: PrimerTaskRound[] = sentences.slice(0, 1).map((text) => ({
+    kind: 'sentence-read',
+    id: `l${n}_reading_0`,
+    promptId: base.sentenceStep.promptId,
+    promptText: base.sentenceStep.title,
+    spokenText: `${base.sentenceStep.title}. ${base.sentenceStep.hint}`,
+    accent: 'amber',
+    title: base.sentenceStep.title,
+    text,
+    hint: base.sentenceStep.hint,
+  }));
+
+  // Дополнительные раунды чтения: слова из урока, которые уже озвучены локально.
+  const wordCandidates = roundRotate(
+    collectReadableWordCandidates(base).filter(
+      (word) =>
+        hasBundledClip(word) &&
+        word.length >= 2 &&
+        isTextDecodable(word, base.spec.unlockedLetters)
+    ),
+    n * 5 + 1
+  );
+  const sentenceTokens = new Set(
+    sentences[0]
+      .replace(/[.,!?;:—–-]/g, ' ')
+      .split(/\s+/)
+      .map((token) => token.toLowerCase())
+      .filter(Boolean)
+  );
+  const preferredWords = uniqueStrings([
+    ...wordCandidates.filter((word) => sentenceTokens.has(word)),
+    ...wordCandidates,
+  ]);
+  for (let index = 0; index < 2 && preferredWords.length > 0; index++) {
+    const word = preferredWords[index % preferredWords.length];
+    const upper = word.toUpperCase();
+    rounds.push({
+      kind: 'sentence-read',
+      id: `l${n}_reading_word_${index}`,
+      promptId: 'readWholeWord',
+      promptText: `Прочитай слово «${upper}»`,
+      accent: 'amber',
+      title: 'Прочитай слово',
+      text: upper,
+      hint: 'Прочитай слово целиком и нажми «Прочитано вслух!»',
+    });
+  }
+
+  return {
+    id: 'reading',
+    testId: 'primer-step-sentence',
+    label: 'Чтение',
+    accent: 'amber',
+    rounds,
+  };
+}
+
+function buildMeaningStep(base: PilotLessonBaseContent): PrimerLessonStep {
+  const n = base.lessonNumber;
+  const rounds: PrimerTaskRound[] = [];
+
+  const legacyOptions = roundRotate(
+    base.comprehensionStep.options.map((opt) => ({
+      id: opt.id,
+      label: opt.text,
+      audioText: opt.text.toLowerCase(),
+      emoji: opt.emoji,
+      iconKey: opt.iconKey,
+      isCorrect: opt.isCorrect,
+      showLabel: opt.showLabel ?? true,
+    })),
+    n
+  );
+  rounds.push({
+    kind: 'picture-choice',
+    id: `l${n}_meaning_0`,
+    variant: 'comprehension',
+    promptId: base.comprehensionStep.promptId,
+    promptText: base.comprehensionStep.question,
+    spokenText: base.comprehensionStep.question,
+    accent: 'violet',
+    options: legacyOptions,
+  });
+
+  const sentences = uniqueStrings([
+    base.sentenceStep.text,
+    ...base.spec.sentences,
+  ]).filter(
+    (text) =>
+      isTextDecodable(text, base.spec.unlockedLetters) &&
+      hasBundledClip(text)
+  );
+  const specWordsLower = new Set(base.spec.words.map((word) => word.toLowerCase()));
+  const extractMeaningTokens = (sentence: string) =>
+    uniqueStrings(
+      sentence
+        .replace(/[.,!?;:—–-]/g, ' ')
+        .split(/\s+/)
+        .map((token) => token.toLowerCase())
+        .filter(
+          (token) =>
+            token.length >= 2 &&
+            /^[а-яё]+$/i.test(token) &&
+            hasBundledClip(token) &&
+            (specWordsLower.has(token) ||
+              Boolean(getWordBankVisual(token)) ||
+              Boolean(getSeriesWordVisual(token)) ||
+              Boolean(FALLBACK_WORD_EMOJI[token]) ||
+              Boolean(EXTRA_WORD_EMOJI[token]))
+        )
+    );
+  let contextSentence = sentences[0] ?? base.sentenceStep.text;
+  let tokens = extractMeaningTokens(contextSentence);
+  if (tokens.length === 0) {
+    const orderedContexts =
+      sentences.length > 1 ? [...sentences.slice(1), sentences[0]] : sentences;
+    for (const sentence of orderedContexts) {
+      const candidateTokens = extractMeaningTokens(sentence);
+      if (candidateTokens.length > 0) {
+        contextSentence = sentence;
+        tokens = candidateTokens;
+        break;
+      }
+    }
+  }
+  const legacyCorrect = base.comprehensionStep.options
+    .find((option) => option.isCorrect)
+    ?.text.toLowerCase();
+  const correctToken =
+    tokens.find((token) => token !== legacyCorrect && token.length >= 3) ??
+    tokens.find((token) => token.length >= 3) ??
+    tokens[0];
+  if (correctToken) {
+    const bankPool = listReadableWordBank(base.spec.unlockedLetters).map(
+      (entry) => entry.word
+    );
+    const distractors = pickSafeWordDistractors(
+      correctToken,
+      2,
+      base.spec.targetLetter,
+      tokens,
+      roundRotate(bankPool, n),
+      n + 3
+    );
+    const options = makeRoundPictureOptions(
+      `l${n}_meaning_1`,
+      correctToken,
+      distractors,
+      true,
+      n + 4
+    );
+    rounds.push({
+      kind: 'picture-choice',
+      id: `l${n}_meaning_1`,
+      variant: 'comprehension',
+      promptId: 'answerQuestion',
+      promptText: 'Какое слово встретилось в предложении?',
+      spokenText: 'Какое слово встретилось в предложении?',
+      accent: 'violet',
+      context: contextSentence,
+      options,
+    });
+  }
+
+  return {
+    id: 'meaning',
+    testId: 'primer-step-comprehension',
+    label: 'Смысл',
+    accent: 'violet',
+    rounds,
+  };
+}
+
+function buildReviewStep(base: PilotLessonBaseContent): PrimerLessonStep {
+  const n = base.lessonNumber;
+  const legacy = base.reviewStep;
+  const rounds: PrimerTaskRound[] = [];
+
+  if (legacy.choiceMedia && legacy.choiceMedia.length > 0) {
+    rounds.push({
+      kind: 'picture-choice',
+      id: `l${n}_review_0`,
+      variant: 'review',
+      promptId: legacy.promptId,
+      promptText: legacy.challengeQuestion,
+      spokenText: legacy.challengeQuestion,
+      accent: 'amber',
+      options: roundRotate(legacy.choiceMedia, n),
+    });
+  } else {
+    const choices = roundRotate(legacy.choices, n);
+    rounds.push({
+      kind: 'text-choice',
+      id: `l${n}_review_0`,
+      variant: 'review',
+      promptId: legacy.promptId,
+      promptText: legacy.challengeQuestion,
+      spokenText: legacy.challengeQuestion,
+      accent: 'amber',
+      choices,
+      correctChoice: legacy.correctChoice,
+    });
+  }
+
+  const letter = base.spec.targetLetter ?? base.letterStep.correctChoice;
+  const pairRaw = getLetterRecognitionSeries(letter);
+  const pair: [string, string] = pairRaw ? [pairRaw[0], pairRaw[1]] : ['О', 'П'];
+  const letterChoicesRaw = [letter, pair[0], pair[1]];
+  for (const extra of ['М', 'А', 'П', 'Л', 'С']) {
+    if (letterChoicesRaw.length >= 3) break;
+    if (!letterChoicesRaw.includes(extra)) letterChoicesRaw.push(extra);
+  }
+  const letterChoices = roundRotate(uniqueStrings(letterChoicesRaw), n + 5);
+  rounds.push({
+    kind: 'letter-find',
+    id: `l${n}_review_1`,
+    promptId: 'findLetter',
+    promptText: `Найди букву ${letter}`,
+    spokenText: base.letterStep.instructionText,
+    accent: 'rose',
+    choices: letterChoices,
+    correctChoice: letter,
+  });
+
+  rounds.push(buildSyllableRound(base, 1, 7));
+
+  return {
+    id: 'review',
+    testId: 'primer-step-review',
+    label: 'Повторение',
+    accent: 'teal',
+    rounds,
+  };
+}
+
+function buildALessonSteps(base: PilotLessonBaseContent): PrimerLessonStep[] {
+  const n = base.lessonNumber;
+  const soundRounds: PrimerTaskRound[] = [buildSoundStep(base).rounds[0]];
+  const seriesA = getPictureSoundSeries('А');
+  const orderedSeries = n === 2 ? [...seriesA].reverse() : seriesA;
+  orderedSeries.slice(0, 2).forEach((round, index) => {
+    const options = makeRoundPictureOptions(
+      `l${n}_sound_${index + 1}`,
+      round.correct,
+      round.distractors,
+      false,
+      n + index * 2 + 1
+    );
+    soundRounds.push({
+      kind: 'picture-choice',
+      id: `l${n}_sound_${index + 1}`,
+      variant: 'sound',
+      promptId: base.warmup.promptId,
+      promptText: base.warmup.questionText,
+      spokenText: base.warmup.questionText,
+      accent: 'sky',
+      targetBadge: 'ааа',
+      options,
+    });
+  });
+
+  const letterStep = buildLetterStep(base);
+  const syllablesStep = buildSyllablesStep(base, 2);
+
+  const reviewRounds: PrimerTaskRound[] = [];
+  const legacyReviewChoices = roundRotate(base.reviewStep.choices, n + 1);
+  reviewRounds.push({
+    kind: 'letter-find',
+    id: `l${n}_review_0`,
+    promptId: base.reviewStep.promptId,
+    promptText: base.reviewStep.challengeQuestion,
+    spokenText: base.reviewStep.challengeQuestion,
+    accent: 'amber',
+    choices: legacyReviewChoices,
+    correctChoice: base.reviewStep.correctChoice,
+  });
+  reviewRounds.push({
+    kind: 'picture-choice',
+    id: `l${n}_review_1`,
+    variant: 'comprehension',
+    promptId: base.comprehensionStep.promptId,
+    promptText: base.comprehensionStep.question,
+    spokenText: base.comprehensionStep.question,
+    accent: 'violet',
+    options: roundRotate(
+      base.comprehensionStep.options.map((opt) => ({
+        id: opt.id,
+        label: opt.text,
+        audioText: opt.text.toLowerCase(),
+        emoji: opt.emoji,
+        iconKey: opt.iconKey,
+        isCorrect: opt.isCorrect,
+        showLabel: true,
+      })),
+      n + 2
+    ),
+  });
+  const finalCorrectWord =
+    n === 1 ? seriesA[1]?.correct ?? 'ананас' : seriesA[0]?.correct ?? 'аист';
+  reviewRounds.push({
+    kind: 'picture-choice',
+    id: `l${n}_review_2`,
+    variant: 'sound',
+    promptId: base.warmup.promptId,
+    promptText: base.warmup.questionText,
+    spokenText: base.warmup.questionText,
+    accent: 'sky',
+    targetBadge: 'ааа',
+    options: makeRoundPictureOptions(
+      `l${n}_review_2`,
+      finalCorrectWord,
+      n === 1 ? ['дом', 'кот'] : ['луна', 'мыло'],
+      false,
+      n + 3
+    ),
+  });
+
+  return [
+    { id: 'sound', testId: 'primer-step-warmup', label: 'Звук', accent: 'sky', rounds: soundRounds },
+    { ...letterStep, testId: 'primer-step-letter' },
+    { ...syllablesStep, label: 'Поём', testId: 'primer-step-syllables' },
+    { id: 'review', testId: 'primer-step-review', label: 'Повторение', accent: 'teal', rounds: reviewRounds },
+  ];
+}
+
+export function buildPrimerLessonSteps(base: PilotLessonBaseContent): PrimerLessonStep[] {
+  if (base.lessonNumber <= 2) return buildALessonSteps(base);
+  const steps: PrimerLessonStep[] = [
+    buildSoundStep(base),
+    buildLetterStep(base),
+    buildSyllablesStep(base),
+    buildWordsStep(base),
+  ];
+  const reading = buildReadingStep(base);
+  if (reading) steps.push(reading);
+  steps.push(buildMeaningStep(base));
+  steps.push(buildReviewStep(base));
+  return steps;
+}
+
+export function buildPilotLessonContent(lessonNumber: number): PilotLessonStepContent | null {
+  const base = buildPilotLessonContentBase(lessonNumber);
+  if (!base) return null;
+  return {
+    ...base,
+    steps: buildPrimerLessonSteps(base),
+  };
 }

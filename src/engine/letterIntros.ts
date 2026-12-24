@@ -307,7 +307,6 @@ function kindLabelFromLetterKind(kind: 'vowel' | 'consonant' | 'sign'): string {
 }
 
 export function getLetterIntro(levelNumber: number): LetterIntroContent {
-  if (levelNumber === 1) return { ...PREP_INTRO };
   const lesson = getPrimerLesson(levelNumber);
   if (!lesson) {
     return { ...PREP_INTRO, levelNumber };

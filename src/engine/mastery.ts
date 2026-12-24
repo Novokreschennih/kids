@@ -573,7 +573,17 @@ export function normalizeLearnerStateForToday(state: LearnerState, now = Date.no
       ? rawPrimer.currentStepIndex
       : 0;
   if (rawPrimerVersion < PRIMER_COURSE_VERSION) {
-    const mapped = new Set(rawCompletedLessonNumbers.map(migrateLegacyLessonNumber));
+    const mapped = new Set(
+      rawPrimerVersion < 2
+        ? rawCompletedLessonNumbers.map(migrateLegacyLessonNumber)
+        : rawCompletedLessonNumbers
+    );
+    // В версии 3 старый подготовительный урок 1 стал первым уроком буквы А.
+    // Если ребёнок прошёл только подготовку, открываем ему новый урок А заново;
+    // если уже прошёл старый урок «А» (номер 2), новые уроки 1–2 не тормозят прогресс.
+    if (rawPrimerVersion === 2 && mapped.has(1) && !mapped.has(2)) {
+      mapped.delete(1);
+    }
     const contiguous: number[] = [];
     for (let lesson = 1; lesson <= 40; lesson++) {
       if (mapped.has(lesson)) contiguous.push(lesson);

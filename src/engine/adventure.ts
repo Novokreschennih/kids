@@ -54,7 +54,7 @@ export const ADVENTURE_CHAPTERS: readonly AdventureChapterMeta[] = [
   {
     id: 1,
     title: 'Глава 1 · Первые буквы и слова',
-    subtitle: 'Поляны 1–8: подготовка, А, М, П, Б, Д, Е, О — МАМА, ПАПА, БАБА, ДЕДА, ДОМ',
+    subtitle: 'Поляны 1–8: А, М, П, Б, Д, Е, О — МАМА, ПАПА, БАБА, ДЕДА, ДОМ',
     storyGoal: 'Зажечь фонарики звуков в утреннем лесу',
     storyRewardTitle: 'Фонарик первых звуков',
     storyRewardEmoji: '🏮',
@@ -684,7 +684,14 @@ function buildOrderedLevelMeta(): AdventureLevelMeta[] {
   const ordered: AdventureLevelMeta[] = [];
   for (let levelNumber = 1; levelNumber <= 40; levelNumber++) {
     if (levelNumber === 1) {
-      ordered.push({ ...LEGACY_LEVEL_META_BY_LEVEL.get(1)!, levelNumber });
+      ordered.push({
+        levelNumber: 1,
+        title: 'Поляна звука [а]',
+        subtitle: 'Ловим звук «ааа» в словах и находим букву А',
+        theme: 'meadow',
+        syllableSource: 'quiz',
+        lastGate: 'comprehension',
+      });
       continue;
     }
     if (NEW_FIRST_CHAPTER_META[levelNumber]) {
@@ -1688,42 +1695,6 @@ function buildAdventureLevelInternal(meta: AdventureLevelMeta): AdventureLevelSp
       false
     )
   );
-
-  if (lessonNumber === 1) {
-    // Подготовительная поляна: рифма и последний звук — всё на слух и по картинкам.
-    gates.push(
-      buildChoiceGate(
-        'gate_rhyme',
-        'sound',
-        pilot.wordStep.title,
-        'picture',
-        fromPictureOptions(pilot.wordStep.options),
-        false
-      )
-    );
-    const media = pilot.reviewStep.choiceMedia ?? [];
-    gates.push(
-      buildChoiceGate(
-        'gate_review',
-        'review',
-        pilot.reviewStep.challengeQuestion,
-        'picture',
-        fromPictureOptions(media),
-        false
-      )
-    );
-    return {
-      levelNumber: lessonNumber,
-      primerLessonNumber: lessonNumber,
-      chapter: 1,
-      title: meta.title,
-      subtitle: meta.subtitle,
-      letter: null,
-      theme: meta.theme,
-      spec,
-      gates: applyPilotWorldGates(lessonNumber, gates),
-    };
-  }
 
   const letter = spec.targetLetter;
 

@@ -689,7 +689,9 @@ test('primer course defines 40 sequential lessons across 7 stages and all 33 let
   const introducedLetters = PRIMER_LESSONS.map((l) => l.targetLetter).filter(
     (l): l is string => l !== null
   );
-  assert.deepEqual(introducedLetters, expectedSequence);
+  // Первые два урока посвящены букве А: знакомство и закрепление.
+  assert.deepEqual(introducedLetters.slice(0, 2), ['А', 'А']);
+  assert.deepEqual(Array.from(new Set(introducedLetters)), expectedSequence);
 
   for (let i = 0; i < PRIMER_LESSONS.length; i++) {
     const lesson = PRIMER_LESSONS[i];
@@ -833,13 +835,42 @@ test('word bank: every extra word has a watercolor card and local voice-over, an
   );
 });
 
-test('prep lesson 1 keeps one focus sound and lesson 4 uses only introduced letters', () => {
+test('lesson 1 starts with letter А and has no unreadable reading tasks; lesson 4 uses introduced letters', () => {
   const lesson1 = buildPilotLessonContent(1);
   assert.ok(lesson1);
-  assert.equal(lesson1.letterStep.soundCue, 'ммм');
-  assert.match(lesson1.letterStep.instructionText.toLowerCase(), /ммм/);
-  const prepCorrect = lesson1.letterStep.letterChoiceMedia?.find((o) => o.isCorrect);
-  assert.equal(prepCorrect?.label, 'Мама');
+  assert.equal(lesson1.spec.targetLetter, 'А');
+  assert.equal(lesson1.spec.unlockedLetters.join(''), 'А');
+  assert.match(lesson1.warmup.questionText.toLowerCase(), /ааа/);
+  assert.deepEqual(
+    lesson1.steps.map((step) => step.id),
+    ['sound', 'letter', 'syllables', 'review']
+  );
+  assert.ok(
+    lesson1.steps.every((step) => step.rounds.length >= 2),
+    'Lesson 1 has several rounds in every step'
+  );
+  assert.ok(
+    lesson1.steps.every((step) =>
+      step.rounds.every((round) => round.kind !== 'sentence-read' && round.kind !== 'word-picture')
+    ),
+    'Lesson 1 does not ask to read words or sentences'
+  );
+
+  const lesson2 = buildPilotLessonContent(2);
+  assert.ok(lesson2);
+  assert.equal(lesson2.spec.targetLetter, 'А');
+  assert.equal(lesson2.steps.some((step) => step.id === 'reading'), false);
+
+  const lesson3 = buildPilotLessonContent(3);
+  assert.ok(lesson3);
+  assert.equal(lesson3.steps.some((step) => step.id === 'reading'), true);
+  const readingStep = lesson3.steps.find((step) => step.id === 'reading')!;
+  for (const round of readingStep.rounds) {
+    assert.equal(round.kind, 'sentence-read');
+    if (round.kind === 'sentence-read') {
+      assert.deepEqual(findUndecodableLetters(round.text, lesson3.spec.unlockedLetters), []);
+    }
+  }
 
   const lesson4 = buildPilotLessonContent(4);
   assert.ok(lesson4);
@@ -852,9 +883,64 @@ test('prep lesson 1 keeps one focus sound and lesson 4 uses only introduced lett
   );
 });
 
+test('all primer steps have varied multi-round tasks and reading text stays decodable', () => {
+  for (let n = 1; n <= 40; n++) {
+    const pilot = buildPilotLessonContent(n)!;
+    assert.ok(pilot.steps.length >= 4, `lesson ${n} steps`);
+    assert.equal(new Set(pilot.steps.map((step) => step.id)).size, pilot.steps.length);
+    for (const step of pilot.steps) {
+      const reviewLesson = [15, 23, 29, 36, 39, 40].includes(n);
+      const minRounds =
+        n <= 2
+          ? 2
+          : step.id === 'reading' || (reviewLesson && step.id === 'sound')
+            ? 1
+            : 2;
+      assert.ok(step.rounds.length >= minRounds, `lesson ${n} ${step.id} rounds`);
+      for (const round of step.rounds) {
+        if (round.kind === 'word-picture') {
+          assert.deepEqual(
+            findUndecodableLetters(round.word, pilot.spec.unlockedLetters),
+            [],
+            `lesson ${n} word round "${round.word}" must be decodable`
+          );
+        }
+        if (round.kind === 'sentence-read') {
+          assert.deepEqual(
+            findUndecodableLetters(round.text, pilot.spec.unlockedLetters),
+            [],
+            `lesson ${n} sentence "${round.text}" must be decodable`
+          );
+        }
+        if (round.kind === 'picture-choice') {
+          assert.equal(round.options.filter((option) => option.isCorrect).length, 1);
+        }
+        if (round.kind === 'word-picture') {
+          assert.equal(round.options.filter((option) => option.isCorrect).length, 1);
+        }
+        if (round.kind === 'letter-find') {
+          assert.ok(round.choices.includes(round.correctChoice));
+          assert.equal(new Set(round.choices).size, round.choices.length);
+        }
+        if (round.kind === 'syllable') {
+          assert.ok(round.choices.includes(round.correctChoice));
+          assert.equal(new Set(round.choices).size, round.choices.length);
+        }
+      }
+    }
+  }
+  for (let n = 3; n <= 40; n++) {
+    const pilot = buildPilotLessonContent(n)!;
+    const ids = pilot.steps.map((step) => step.id);
+    assert.ok(ids.includes('words'), `lesson ${n} has words step`);
+    const wordsStep = pilot.steps.find((step) => step.id === 'words')!;
+    assert.equal(wordsStep.rounds.length, 3, `lesson ${n} has 3 word rounds`);
+  }
+});
+
 test('primerCourse state backfills safely for legacy states and completes lessons idempotently', () => {
   const fresh = createInitialLearnerState(10_000);
-  assert.equal(fresh.primerCourse.courseVersion, 2);
+  assert.equal(fresh.primerCourse.courseVersion, 3);
   assert.equal(fresh.primerCourse.currentLessonNumber, 1);
   assert.deepEqual(fresh.primerCourse.completedLessonNumbers, []);
 
@@ -878,10 +964,45 @@ test('primerCourse state backfills safely for legacy states and completes lesson
     },
     25_000
   );
-  assert.equal(legacyCourse.primerCourse.courseVersion, 2);
+  assert.equal(legacyCourse.primerCourse.courseVersion, 3);
   assert.deepEqual(legacyCourse.primerCourse.completedLessonNumbers, [1, 2, 3]);
   assert.equal(legacyCourse.primerCourse.currentLessonNumber, 4);
   assert.equal(legacyCourse.primerCourse.currentStepIndex, 0);
+
+  // Версия 2 → 3: если ребёнок прошёл только старую подготовку, открываем новый урок А.
+  const prepOnly = normalizeLearnerStateForToday(
+    {
+      ...fresh,
+      primerCourse: {
+        courseVersion: 2,
+        currentLessonNumber: 2,
+        completedLessonNumbers: [1],
+        currentStepIndex: 2,
+      },
+    },
+    25_500
+  );
+  assert.equal(prepOnly.primerCourse.courseVersion, 3);
+  assert.deepEqual(prepOnly.primerCourse.completedLessonNumbers, []);
+  assert.equal(prepOnly.primerCourse.currentLessonNumber, 1);
+
+  // Если старый урок «А» уже был пройден, новые уроки 1–2 не тормозят прогресс.
+  const alreadyA = normalizeLearnerStateForToday(
+    {
+      ...fresh,
+      primerCourse: {
+        courseVersion: 2,
+        currentLessonNumber: 4,
+        completedLessonNumbers: [1, 2, 3],
+        currentStepIndex: 1,
+      },
+    },
+    25_600
+  );
+  assert.equal(alreadyA.primerCourse.courseVersion, 3);
+  assert.deepEqual(alreadyA.primerCourse.completedLessonNumbers, [1, 2, 3]);
+  assert.equal(alreadyA.primerCourse.currentLessonNumber, 4);
+  assert.equal(alreadyA.primerCourse.currentStepIndex, 0);
 
   const afterLesson1 = completePrimerLesson(migrated, 1);
   assert.equal(afterLesson1.primerCourse.currentLessonNumber, 2);
@@ -894,7 +1015,7 @@ test('primerCourse state backfills safely for legacy states and completes lesson
   assert.equal(afterRepeat.totalSessionsCompleted, 1);
 });
 
-test('primer step-gating helpers and Lesson 1 picture options enforce pre-reader progression', () => {
+test('primer step-gating helpers and Lesson 1 rounds enforce pre-reader progression', () => {
   assert.equal(canAdvancePrimerStep(false), false);
   assert.equal(canAdvancePrimerStep(true), true);
   assert.equal(canSelectPrimerStepTab(0, 0), true);
@@ -904,10 +1025,18 @@ test('primer step-gating helpers and Lesson 1 picture options enforce pre-reader
 
   const lesson1 = buildPilotLessonContent(1);
   assert.ok(lesson1);
-  assert.ok(lesson1.letterStep.letterChoiceMedia && lesson1.letterStep.letterChoiceMedia.length === 3);
-  assert.equal(lesson1.letterStep.letterChoiceMedia.filter((o) => o.isCorrect).length, 1);
-  assert.ok(lesson1.reviewStep.choiceMedia && lesson1.reviewStep.choiceMedia.length === 3);
-  assert.equal(lesson1.reviewStep.choiceMedia.filter((o) => o.isCorrect).length, 1);
+  const soundStep = lesson1.steps.find((step) => step.id === 'sound')!;
+  assert.equal(soundStep.rounds.length, 3);
+  for (const round of soundStep.rounds) {
+    assert.equal(round.kind, 'picture-choice');
+    if (round.kind === 'picture-choice') {
+      assert.equal(round.options.filter((o) => o.isCorrect).length, 1);
+    }
+  }
+  const reviewStep = lesson1.steps.find((step) => step.id === 'review')!;
+  assert.equal(reviewStep.rounds.length, 3);
+  assert.ok(reviewStep.rounds.some((round) => round.kind === 'picture-choice'));
+  assert.ok(reviewStep.rounds.some((round) => round.kind === 'letter-find'));
 });
 
 test('letter step needs both tracing and recognition; prep lesson only needs recognition', () => {
